@@ -39,7 +39,7 @@ const JENIS_MATERI: { cocok: RegExp; label: string; warna: string }[] = [
   { cocok: /\.(zip|rar|7z)$/i, label: "Arsip", warna: "#64748B" },
 ];
 
-function jenisMateri(berkas: string | null): { label: string; warna: string } {
+export function jenisMateri(berkas: string | null): { label: string; warna: string } {
   if (!berkas) return { label: "Teks", warna: "#3E03B3" };
   const bersih = berkas.split("?")[0];
   return JENIS_MATERI.find((j) => j.cocok.test(bersih)) ?? { label: "Berkas", warna: "#7C3AED" };

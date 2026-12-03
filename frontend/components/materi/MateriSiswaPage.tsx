@@ -6,11 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BookOpen, Search, FileText, AlertCircle, GraduationCap, CalendarDays, ChevronRight,
+  BookOpen, Search, FileText, AlertCircle, GraduationCap, CalendarDays, ChevronRight, Paperclip,
 } from "lucide-react";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import type { MateriItem } from "./MateriFormModal";
 import { namaOrang } from "@/lib/nama";
+import { jenisMateri } from "./MateriListPage";
+import { inisial, warnaInisial } from "@/lib/inisial";
 
 function chunkOf4<T>(items: T[]): T[][] {
   const out: T[][] = [];
@@ -143,49 +145,62 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
           )}
           {!loading && filtered.length > 0 && (
             <>
-            <table className="hidden w-full min-w-[720px] text-left text-sm sm:table">
-              <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
+            <table className="hidden w-full table-fixed text-left text-sm sm:table">
+              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
                 <tr>
-                  <th className="whitespace-nowrap px-5 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Materi</JudulKolom></th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Mata Pelajaran</JudulKolom></th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Dibuat Oleh</JudulKolom></th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal Dibuat</JudulKolom></th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Aksi</JudulKolom></th>
+                  <th className="whitespace-nowrap py-3 pl-5 pr-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><JudulKolom>Materi</JudulKolom></th>
+                  <th className="hidden w-[100px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400 2xl:table-cell"><JudulKolom>Jenis</JudulKolom></th>
+                  <th className="hidden whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400 xl:table-cell"><JudulKolom>Mata Pelajaran</JudulKolom></th>
+                  <th className="hidden whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400 lg:table-cell"><JudulKolom>Pengajar</JudulKolom></th>
+                  <th className="hidden w-[140px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400 xl:table-cell"><JudulKolom>Tanggal</JudulKolom></th>
+                  <th className="w-[150px] whitespace-nowrap px-5 py-3 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400"><JudulKolom kanan>Aksi</JudulKolom></th>
                 </tr>
               </thead>
-              <tbody>
-                {paginasi.items.map((m, idx) => {
-                  const rp = rowPalette(idx);
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                {paginasi.items.map((m) => {
+                  const jenis = jenisMateri(m.fileName ?? m.fileUrl);
+                  const pembuat = namaOrang(m.createdBy.nama);
                   return (
-                    <tr key={m.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{ background: rp.gradient }}>
-                            <FileText size={13} style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }} />
-                          </div>
-                          <p className="max-w-[220px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{m.judul}</p>
-                        </div>
+                    <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                      <td className="overflow-hidden py-3 pl-5 pr-3">
+                        <button data-keep-style type="button" onClick={() => router.push(`/siswa/materi/${m.id}`)} className="flex w-full min-w-0 items-center gap-3 text-left">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
+                            <FileText size={17} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-1 text-sm font-bold text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{m.judul}</span>
+                            <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <Paperclip size={10} className="shrink-0" />
+                              <span className="truncate">{m.fileName ?? (m.fileUrl ? "Berkas terlampir" : "Tanpa berkas")}</span>
+                            </span>
+                          </span>
+                        </button>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                          <GraduationCap size={10} /> {m.mapel}
+                      <td className="hidden overflow-hidden whitespace-nowrap px-3 py-3 2xl:table-cell">
+                        <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold" style={{ background: `${jenis.warna}1A`, color: jenis.warna }}>
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: jenis.warna }} />{jenis.label}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">{namaOrang(m.createdBy.nama)}</td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="flex items-center gap-1"><CalendarDays size={11} />{formatDate(m.createdAt)}</span>
+                      <td className="hidden overflow-hidden px-3 py-3 xl:table-cell">
+                        <span className="block truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={m.mapel}>{m.mapel}</span>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3.5">
+                      <td className="hidden overflow-hidden px-3 py-3 lg:table-cell">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ background: warnaInisial(pembuat) }}>{inisial(pembuat)}</span>
+                          <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
+                        </span>
+                      </td>
+                      <td className="hidden overflow-hidden whitespace-nowrap px-3 py-3 xl:table-cell">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#22A06B]/50 bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+                          <CalendarDays size={11} /> {formatDate(m.createdAt)}
+                        </span>
+                      </td>
+                      <td className="overflow-hidden whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end">
-                          {m.fileUrl ? (
-                            <button onClick={() => router.push(`/siswa/materi/${m.id}`)}
-                              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:brightness-105"
-                              style={{ background: "#3E03B3" }}>
-                              <BookOpen size={12} /> Buka Modul
-                            </button>
-                          ) : (
-                            <span className="text-xs text-slate-300 dark:text-slate-600">—</span>
-                          )}
+                          <button data-keep-style onClick={() => router.push(`/siswa/materi/${m.id}`)}
+                            className="flex h-8 items-center gap-1.5 rounded-full bg-[#3E03B3]/10 px-3 text-[11px] font-bold text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
+                            <BookOpen size={12} /> Buka Modul
+                          </button>
                         </div>
                       </td>
                     </tr>
