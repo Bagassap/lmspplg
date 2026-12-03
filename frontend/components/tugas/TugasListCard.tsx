@@ -12,6 +12,8 @@ import { formatTgl, isTugasActive, tipeLabel } from "./types";
 import type { TugasItem, TugasSubmisiItem } from "./types";
 import { AppDetailSheet } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
+import { paginate } from "@/components/shared/PageSizeToggle";
 import { namaOrang } from "@/lib/nama";
 import { inisial, warnaInisial } from "@/lib/inisial";
 import { AppFeaturedRow, AppListItem, relDeadline, type AppItemMeta } from "@/components/materi/AppMateriTugasUI";
@@ -59,6 +61,8 @@ export function TugasListCard({
   const search = controlledSearch ?? internalSearch;
   const setSearch = controlledOnSearchChange ?? setInternalSearch;
   const [mapelFilter, setMapelFilter] = useState<string | null>(null);
+  const [halaman, setHalaman] = useState(0);
+  const [ukuranHalaman, setUkuranHalaman] = useState(10);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [detailItem, setDetailItem] = useState<TugasItem | null>(null);
   const canEdit = (t: TugasItem) => !currentUserRole || currentUserRole === "ADMIN" || t.createdBy.id === currentUserId;
@@ -78,6 +82,9 @@ export function TugasListCard({
     const lewat = tugasList.filter((t) => !isTugasActive(t) && cocok(t)).sort((a, b) => +new Date(b.deadline) - +new Date(a.deadline));
     return [...aktif, ...lewat];
   }, [tugasList, mapelFilter, search]);
+  const jumlahHalaman = Number.isFinite(ukuranHalaman) ? Math.max(1, Math.ceil(shown.length / ukuranHalaman)) : 1;
+  const halamanAman = Math.min(halaman, jumlahHalaman - 1);
+  const halamanTabel = paginate(shown, halamanAman, ukuranHalaman);
   const metaApp = (t: TugasItem): AppItemMeta => {
     const n = submisiList.filter((s) => s.tugasId === t.id).length;
     return isTugasActive(t) ? { icon: Clock, text: relDeadline(t.deadline) } : { icon: CheckCircle2, text: `Selesai · ${n} terkumpul`, done: true };
@@ -145,7 +152,7 @@ export function TugasListCard({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-              {shown.map((t) => {
+              {halamanTabel.pageItems.map((t) => {
                 const cnt = submisiList.filter((s) => s.tugasId === t.id).length;
                 const jenis = WARNA_TIPE[t.tipe] ?? { warna: "#3E03B3", icon: ClipboardList };
                 const IkonJenis = jenis.icon;
@@ -226,6 +233,8 @@ export function TugasListCard({
           </table>
         )}
       </div>
+      <TabelPaginasi total={shown.length} start={halamanTabel.start} end={halamanTabel.end} page={halamanAman} pageCount={halamanTabel.pageCount}
+        onPage={setHalaman} pageSize={ukuranHalaman} onPageSize={setUkuranHalaman} />
     </div>
 
     {mobileNative && appMode && (

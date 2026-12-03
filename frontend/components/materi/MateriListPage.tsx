@@ -13,6 +13,8 @@ import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { MateriFormModal, type MateriItem } from "./MateriFormModal";
 import { AppDetailSheet } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
+import { paginate } from "@/components/shared/PageSizeToggle";
 import { namaOrang } from "@/lib/nama";
 import { AppFeaturedRow, AppListItem } from "./AppMateriTugasUI";
 import { inisial, warnaInisial } from "@/lib/inisial";
@@ -114,6 +116,11 @@ export function MateriListPage({
     });
   }, [list, search, mapelFilter]);
 
+  const [halaman, setHalaman] = useState(0);
+  const [ukuranHalaman, setUkuranHalaman] = useState(10);
+  const jumlahHalaman = Number.isFinite(ukuranHalaman) ? Math.max(1, Math.ceil(filtered.length / ukuranHalaman)) : 1;
+  const halamanAman = Math.min(halaman, jumlahHalaman - 1);
+  const halamanTabel = paginate(filtered, halamanAman, ukuranHalaman);
   const chunked = useMemo(() => chunkOf4(filtered), [filtered]);
   const terbaru = useMemo(() => [...filtered].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)), [filtered]);
 
@@ -193,7 +200,7 @@ export function MateriListPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {filtered.map((m) => {
+                {halamanTabel.pageItems.map((m) => {
                   const jenis = jenisMateri(m.fileName ?? m.fileUrl);
                   const pembuat = namaOrang(m.createdBy.nama);
                   return (
@@ -271,6 +278,8 @@ export function MateriListPage({
             </table>
           )}
         </div>
+        <TabelPaginasi total={filtered.length} start={halamanTabel.start} end={halamanTabel.end} page={halamanAman} pageCount={halamanTabel.pageCount}
+          onPage={setHalaman} pageSize={ukuranHalaman} onPageSize={setUkuranHalaman} />
       </div>
       </div>
 
