@@ -5,13 +5,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList, Search, Plus, Pencil, Trash2, Send, CalendarClock, GraduationCap, Code2, ListChecks, PenLine,
   SlidersHorizontal, CheckCircle, X, ChevronRight,
-  Clock, CheckCircle2,
+  Clock, CheckCircle2, Eye,
 } from "lucide-react";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { formatTgl, isTugasActive, tipeLabel } from "./types";
 import type { TugasItem, TugasSubmisiItem } from "./types";
 import { AppDetailSheet } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { namaOrang } from "@/lib/nama";
+import { inisial, warnaInisial } from "@/lib/inisial";
 import { AppFeaturedRow, AppListItem, relDeadline, type AppItemMeta } from "@/components/materi/AppMateriTugasUI";
 
 function chunkOf4<T>(items: T[]): T[][] {
@@ -26,14 +28,11 @@ const TIPE_BADGE: Record<string, { icon: typeof Code2; cls: string }> = {
   ESSAY: { icon: PenLine, cls: "bg-[#F1EDFA] text-[#2D0281] dark:bg-slate-700 dark:text-[#8F6DD3]" },
 };
 
-const ROW_PALETTES = [
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-];
-function rowPalette(i: number) { return ROW_PALETTES[i % ROW_PALETTES.length]; }
+const WARNA_TIPE: Record<string, { warna: string; icon: typeof Code2 }> = {
+  PRAKTIK: { warna: "#0EA5E9", icon: Code2 },
+  PILIHAN_GANDA: { warna: "#A855F7", icon: ListChecks },
+  ESSAY: { warna: "#F26A3D", icon: PenLine },
+};
 
 export function TugasListCard({
   tugasList, submisiList, loading, onAddTugas, onEditTugas, onDeleteTugas, onLihatSubmisi,
@@ -123,7 +122,7 @@ export function TugasListCard({
         </div>
       </div>
 
-      <div className="max-h-[420px] overflow-auto">
+      <div className="max-h-[560px] overflow-auto">
         {loading && <div className="px-5 py-10 text-center text-sm text-slate-400">Memuat data...</div>}
         {!loading && shown.length === 0 && (
           <div className="px-5 py-12 text-center">
@@ -132,78 +131,85 @@ export function TugasListCard({
           </div>
         )}
         {!loading && shown.length > 0 && (
-          <table className="w-full min-w-170 text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
+          <table className="w-full min-w-[900px] text-left text-sm">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
               <tr>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tugas</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mapel</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Kelas Target</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Deadline</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Terkumpul</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Aksi</th>
+                {["Tugas", "Jenis", "Mata Pelajaran", "Kelas", "Pengajar", "Deadline", "Terkumpul"].map((h) => (
+                  <th key={h} className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
+                ))}
+                <th className="whitespace-nowrap px-5 py-3 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
               </tr>
             </thead>
-            <tbody>
-              {shown.map((t, idx) => {
-                const rp = rowPalette(idx);
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+              {shown.map((t) => {
                 const cnt = submisiList.filter((s) => s.tugasId === t.id).length;
+                const jenis = WARNA_TIPE[t.tipe] ?? { warna: "#3E03B3", icon: ClipboardList };
+                const IkonJenis = jenis.icon;
+                const pembuat = namaOrang(t.createdBy.nama);
+                const aktif = isTugasActive(t);
                 return (
-                  <tr key={t.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{ background: rp.gradient }}>
-                          <span className="text-xs font-bold" style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }}>{idx + 1}</span>
-                        </div>
-                        <p className="max-w-[180px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</p>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                          <GraduationCap size={10} /> {t.mapel}
+                  <tr key={t.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                    <td className="py-3 pl-5 pr-3">
+                      <button type="button" onClick={() => onLihatSubmisi(t)} className="flex max-w-[280px] items-center gap-3 text-left">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
+                          <IkonJenis size={17} />
                         </span>
-                        {TIPE_BADGE[t.tipe] && (
-                          <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ${TIPE_BADGE[t.tipe].cls}`}>
-                            {(() => { const Icon = TIPE_BADGE[t.tipe].icon; return <Icon size={10} />; })()} {tipeLabel(t.tipe)}
+                        <span className="min-w-0">
+                          <span className="line-clamp-1 text-sm font-bold text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{t.judul}</span>
+                          <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            <Clock size={10} className="shrink-0" />
+                            <span className="truncate">{aktif ? relDeadline(t.deadline) : "Sudah berakhir"}</span>
                           </span>
-                        )}
-                      </div>
+                        </span>
+                      </button>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-                      {t.kelasList.length ? (
-                        <div className="flex flex-wrap gap-1">
-                          {t.kelasList.map((k) => (
-                            <span key={k.id} className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                              {k.nama}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        "Semua Kelas"
-                      )}
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold" style={{ background: `${jenis.warna}1A`, color: jenis.warna }}>
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: jenis.warna }} />{tipeLabel(t.tipe)}
+                      </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="flex items-center gap-1"><CalendarClock size={11} />{formatTgl(t.deadline)}</span>
+                    <td className="px-3 py-3">
+                      <span className="block max-w-[160px] truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={t.mapel}>{t.mapel}</span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className="text-xs font-bold" style={{ color: rp.bar }}>{cnt} siswa</span>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span title={t.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
+                        {t.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{t.kelasList.length}</span>}
+                        <span className={t.kelasList.length ? "" : "pl-1.5"}>{t.kelasList.length ? "Kelas" : "Semua kelas"}</span>
+                      </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => onLihatSubmisi(t)} data-row-act
-                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all">
-                          <Send size={11} /> Lihat
-                          {cnt > 0 && <span className="rounded-lg px-1.5 py-0.5 text-[9px] font-bold text-white" style={{ backgroundColor: rp.bar }}>{cnt}</span>}
+                    <td className="px-3 py-3">
+                      <span className="flex max-w-[170px] items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ background: warnaInisial(pembuat) }}>{inisial(pembuat)}</span>
+                        <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${aktif ? "border-[#22A06B]/50 bg-[#22A06B]/10 text-[#15803D] dark:text-[#86EFAC]" : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}>
+                        <CalendarClock size={11} /> {formatTgl(t.deadline)}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#A855F7]/50 bg-[#A855F7]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#7E22CE] dark:text-[#D8B4FE]">
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#A855F7] px-1 text-[10px] font-extrabold text-white">{cnt}</span>
+                        Siswa
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button onClick={() => onLihatSubmisi(t)} title="Lihat pengumpulan" aria-label="Lihat pengumpulan"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
+                          <Eye size={14} />
                         </button>
                         {canEdit(t) && (
                           <>
-                            <button onClick={() => onEditTugas(t)} data-row-act
-                              className="rounded-lg p-1.5">
-                              <Pencil size={12} />
+                            <button onClick={() => onEditTugas(t)} title="Edit" aria-label="Edit"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                              <Pencil size={14} />
                             </button>
-                            <button onClick={() => onDeleteTugas(t.id)}
-                              data-row-act className="rounded-lg p-1.5">
-                              <Trash2 size={12} />
+                            <button onClick={() => onDeleteTugas(t.id)} title="Hapus" aria-label="Hapus"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
+                              <Trash2 size={14} />
                             </button>
                           </>
                         )}
