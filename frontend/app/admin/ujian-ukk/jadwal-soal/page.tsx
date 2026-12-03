@@ -1,7 +1,7 @@
 "use client";
 
 import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
-import { JudulKolom } from "@/components/shared/JudulKolom";
+import { KategoriUkk, UkkSelInfo, UkkSelProgres, UkkThead } from "@/components/ukk/UkkTabel";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { UnduhSemuaTask } from "@/components/ukk/UnduhSemuaTask";
 import { NilaiSemuaModal } from "@/components/ukk/NilaiSemuaModal";
@@ -747,34 +747,10 @@ export default function AdminJadwalSoalPage() {
 
           <div className="mb-8 grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[280px_1fr]">
             <div>
-            <div className="hidden rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
-              <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
-                <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setOpenNilai(true)}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left text-white transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{ background: "#3E03B3", boxShadow: "0 8px 24px rgba(0,0,0,0.15)" }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <Download size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Nilai<span className="text-white/70"> Siswa</span></p>
-                </div>
-              </button>
-
-              <button type="button" onClick={() => { setSoalSoalIdx(0); setOpenSoalModal(true); }}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{ background: "#F26A3D", color: "#FFFFFF", boxShadow: "0 8px 24px rgba(0,0,0,0.15)" }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <FileText size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Soal<span className="text-white/70"> UKK</span></p>
-                </div>
-              </button>
-                </div>
-              </div>
+            <KategoriUkk items={[
+              { label: "Nilai Siswa", ikon: Download, warna: "#3E03B3", info: "Rekap nilai semua task", onClick: () => setOpenNilai(true) },
+              { label: "Soal UKK", ikon: FileText, warna: "#F26A3D", info: `${totalSoal} soal`, onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
+            ]} />
 
               {appMode && (
                 <div className="space-y-5 lg:hidden">
@@ -939,7 +915,7 @@ export default function AdminJadwalSoalPage() {
               </div>
             </div>
 
-            <div className="max-h-[330px] overflow-auto">
+            <div className="max-h-[560px] overflow-auto">
               {loading && <div className="px-5 py-10 text-center text-sm text-slate-400">Memuat data...</div>}
               {!loading && shown.length === 0 && (
                 <div className="px-5 py-12 text-center">
@@ -950,63 +926,31 @@ export default function AdminJadwalSoalPage() {
               {!loading && shown.length > 0 && (
                 <>
                 <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-170 text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
-                    <tr>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Task</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Waktu</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Lokasi</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Penguji</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Terkumpul</JudulKolom></th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Aksi</JudulKolom></th>
-                    </tr>
-                  </thead>
+                <table className="w-full table-fixed text-left text-sm">
+                  <UkkThead lebarAksi="w-[176px]" />
                   <tbody>
                     {paginasi.items.map((t, idx) => {
                       const rp  = rowPalette(idx);
                       const sudahKumpul = submisiList.filter((x) => x.tahapan?.id === t.id).length;
                       const pct = Math.min(Math.round((sudahKumpul / Math.max(totalSiswaAll, 1)) * 100), 100);
                       return (
-                        <tr key={t.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2.5">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{background:rp.gradient}}>
-                                <span className="text-xs font-bold" style={{color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF"}}>{idx+1}</span>
-                              </div>
-                              <p className="max-w-[160px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</p>
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{formatRentang(t)}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.jamMulai}–{t.jamSelesai}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.lokasi}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.penguji || "—"}</td>
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <div className="h-1.5 w-16 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700">
-                                <div className="h-full rounded-xl" style={{width:`${pct}%`, background:rp.gradient}}/>
-                              </div>
-                              <span className="text-xs font-bold" style={{color:rp.bar}}>{pct}%</span>
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <div className="flex items-center justify-end gap-1">
-                              <button onClick={() => setSubmisiModalTahapan(t)}
-                                className="flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all"
-                                style={{borderColor:rp.bar, color:rp.bar, backgroundColor:rp.bg}}>
-                                <BookOpen size={11}/>
-                                Lihat
-                                {sudahKumpul > 0 && (
-                                  <span className="rounded-lg px-1.5 py-0.5 text-[10px] font-bold" style={{backgroundColor:rp.bar, color:"#FFFFFF"}}>{sudahKumpul}</span>
-                                )}
+                        <tr key={t.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                          <UkkSelInfo t={t} nomor={paginasi.offset + idx + 1} />
+                          <UkkSelProgres persen={pct} />
+                          <td className="overflow-hidden whitespace-nowrap px-5 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button data-keep-style onClick={() => setSubmisiModalTahapan(t)} title="Lihat pengumpulan"
+                                className="flex h-8 items-center gap-1 rounded-full bg-[#3E03B3]/10 px-3 text-[11px] font-bold text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
+                                <BookOpen size={12}/> Lihat
+                                {sudahKumpul > 0 && <span className="rounded-full bg-[#3E03B3] px-1.5 text-[10px] font-bold text-white">{sudahKumpul}</span>}
                               </button>
-                              <button onClick={() => { setEditTarget(t); setOpenTahapan(true); }}
-                                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700">
-                                <Pencil size={12}/>
+                              <button data-keep-style onClick={() => { setEditTarget(t); setOpenTahapan(true); }} title="Edit" aria-label="Edit"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                                <Pencil size={13}/>
                               </button>
-                              <button onClick={() => deleteTahapan(t.id)}
-                                className="rounded-lg p-1.5 text-slate-300 hover:bg-[#F6FEE8] hover:text-[#5D900F] hover:dark:text-[#C4B5FD] dark:hover:bg-slate-600">
-                                <Trash2 size={12}/>
+                              <button data-keep-style onClick={() => deleteTahapan(t.id)} title="Hapus" aria-label="Hapus"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
+                                <Trash2 size={13}/>
                               </button>
                             </div>
                           </td>

@@ -1,7 +1,6 @@
 "use client";
 
 import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
-import { JudulKolom } from "@/components/shared/JudulKolom";
 import type { PenilaianUkk } from "@/lib/ukkAspek";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { isTaskAktif, formatRentang, daftarTanggal, statusPengumpulan } from "@/lib/ukkWaktu";
@@ -9,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
+import { KategoriUkk, UkkSelInfo, UkkSelProgres, UkkThead } from "@/components/ukk/UkkTabel";
 import { CalendarDays, FileText, Send, BookOpen, Loader2, ChevronLeft, ChevronRight, X, Search, MapPin, User, Clock, CheckCircle, AlertCircle, Link2, ExternalLink } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { todayJakarta } from "@/components/absensi-harian/shared";
@@ -385,7 +385,13 @@ export default function SiswaJadwalSoalPage() {
           </AnimatePresence>
 
           <div className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[280px_1fr]">
-            <div className={`rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:col-start-1 lg:row-start-1 ${appMode ? "max-lg:hidden" : ""}`}>
+            <div className="hidden lg:col-start-1 lg:row-start-1 lg:block">
+            <KategoriUkk items={[
+              { label: "Jadwal UKK", ikon: CalendarDays, warna: "#3E03B3", info: "Lihat jadwal ujian", onClick: () => { setSoalJadwalIdx(0); setOpenJadwalModal(true); } },
+              { label: "Soal UKK", ikon: FileText, warna: "#F26A3D", info: "Berkas soal", onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
+            ]} />
+            </div>
+            <div className={`rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:hidden ${appMode ? "max-lg:hidden" : ""}`}>
               <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
                 <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-col lg:gap-4">
               <button type="button" onClick={()=>{ setSoalJadwalIdx(0); setOpenJadwalModal(true); }}
@@ -460,18 +466,8 @@ export default function SiswaJadwalSoalPage() {
                 )}
                 {!loading && shown.length > 0 && (
                   <>
-                  <table className="w-full min-w-170 text-left text-sm">
-                    <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
-                      <tr>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Task</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Waktu</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Lokasi</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Penguji</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Progress</JudulKolom></th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Status</JudulKolom></th>
-                      </tr>
-                    </thead>
+                  <table className="w-full table-fixed text-left text-sm">
+                    <UkkThead aksi="Status" progres="Progress" lebarAksi="w-[150px]" />
                     <tbody>
                       {paginasi.items.map((t, idx) => {
                         const rp        = rowPalette(idx);
@@ -492,31 +488,13 @@ export default function SiswaJadwalSoalPage() {
                           : { label: statusPengumpulan(t) === "buka" ? "Kirim" : statusPengumpulan(t) === "belum" ? "Belum dibuka" : "Ditutup", icon:<Send size={11}/>, bg:"#F1EDFA", clr:"#3E03B3", border:"#F26A3D", onClick:()=>openSubmit(t) };
 
                         return (
-                          <tr key={t.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{background: rp.gradient}}>
-                                  <span className="text-xs font-bold" style={{color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF"}}>{idx+1}</span>
-                                </div>
-                                <p className="max-w-40 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</p>
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{formatRentang(t)}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.jamMulai}–{t.jamSelesai}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.lokasi}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t.penguji || "—"}</td>
-                            <td className="whitespace-nowrap px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-16 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700">
-                                  <div className="h-full rounded-xl" style={{width:`${pct}%`, background: isDiterima?"#F26A3D":isRevisi?"#F26A3D":rp.gradient}}/>
-                                </div>
-                                <span className="text-xs font-bold" style={{color: isDiterima?"#F26A3D":isRevisi?"#F26A3D":rp.bar}}>{pct}%</span>
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-right">
-                              <button onClick={btn.onClick}
-                                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all hover:brightness-95"
-                                style={{borderColor:btn.border, color:btn.clr, backgroundColor:btn.bg}}>
+                          <tr key={t.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                            <UkkSelInfo t={t} nomor={paginasi.offset + idx + 1} />
+                            <UkkSelProgres persen={pct} warna={isDiterima ? "#22A06B" : isRevisi ? "#F26A3D" : "#A855F7"} />
+                            <td className="overflow-hidden whitespace-nowrap px-5 py-3 text-right">
+                              <button data-keep-style onClick={btn.onClick}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-all hover:brightness-95"
+                                style={{borderColor:`${btn.border}80`, color:btn.clr, backgroundColor:btn.bg}}>
                                 {btn.icon}{btn.label}
                               </button>
                             </td>
