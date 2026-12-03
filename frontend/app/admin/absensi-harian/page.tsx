@@ -12,6 +12,7 @@ import { ExportButtons } from "@/components/absensi-harian/ExportButtons";
 import { useExportRange } from "@/components/absensi-harian/useExportRange";
 import { AbsensiHarianTable } from "@/components/absensi-harian/AbsensiHarianTable";
 import { AbsensiDesktopShell } from "@/components/absensi-harian/AbsensiDesktopShell";
+import { UnduhLaporanButton } from "@/components/absensi-harian/UnduhLaporanButton";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
 import { LaporanSeringTidakHadir } from "@/components/absensi-harian/LaporanSeringTidakHadir";
 import { JadwalAbsenCard } from "@/components/absensi-harian/JadwalAbsenCard";
@@ -381,6 +382,7 @@ export default function AdminAbsensiHarianPage() {
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
                 <Settings2 size={14} /> Kelola Kelas
               </button>
+              <UnduhLaporanButton tanggal={tanggal} kelasId={selectedId} kelasNama={selected?.kelas.nama ?? "Kelas"} siswaList={siswaList} />
               <button type="button" onClick={loadRekap} disabled={loading}
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
                 <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
@@ -422,47 +424,6 @@ export default function AdminAbsensiHarianPage() {
           statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
           samping={<>
               <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} />
-        <div className="card-pisah rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#EFE9FD" }}>
-              <FileText size={18} />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-slate-800 dark:text-white">Unduh Laporan</p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            {RANGE_MODE_CARDS.map((opt) => (
-              <OptionCard3D key={opt.key} icon={opt.icon} tone={opt.tone} label={opt.label} caption={opt.caption}
-                active={exportRange.rangeMode === opt.key} onClick={() => exportRange.setRangeMode(opt.key)} />
-            ))}
-          </div>
-
-          {exportRange.rangeMode === "mingguan" && (
-            <DateInputID value={exportRange.weekAnchor} onChange={(v) => exportRange.setWeekAnchor(v)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
-          )}
-
-          {exportRange.rangeMode === "bulanan" && (
-            <div className="mt-2 flex items-center gap-1.5">
-              <select value={exportRange.bulan} onChange={(e) => exportRange.setBulan(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                {MONTH_NAMES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-              </select>
-              <select value={exportRange.tahun} onChange={(e) => exportRange.setTahun(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-            </div>
-          )}
-
-          <div className="mt-3">
-            <ExportButtons kelasId={selectedId} kelasNama={selected?.kelas.nama ?? "Kelas"} range={exportRange.range} siswaList={siswaList} />
-          </div>
-          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-            <Download size={11} className="shrink-0 text-primary" />
-            Pilih Harian, Mingguan, atau Bulanan, lalu klik PDF atau Excel — per kelas (semua siswa) atau per siswa.
-          </p>
-        </div>
 
               <JadwalAbsenCard />
             </>}
