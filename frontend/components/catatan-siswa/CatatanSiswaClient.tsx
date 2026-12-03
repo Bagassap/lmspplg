@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { DateInputID } from "@/components/shared/DateInputID";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -243,11 +244,11 @@ export function CatatanSiswaClient() {
                   <div className="grid items-center gap-3 px-5 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
                     <span />
                     <span />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white">Catatan Terakhir</span>
-                    <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white">Jumlah</span>
-                    <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white">Total Poin</span>
-                    <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white">Aksi</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Siswa</JudulKolom></span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Catatan Terakhir</JudulKolom></span>
+                    <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>Jumlah</JudulKolom></span>
+                    <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>Total Poin</JudulKolom></span>
+                    <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom kanan>Aksi</JudulKolom></span>
                   </div>
                   <div className="divide-y divide-slate-50 dark:divide-slate-700/30">
                     {pageItems.map((s, idx) => (

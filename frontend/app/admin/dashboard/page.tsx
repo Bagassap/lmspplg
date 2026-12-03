@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -340,10 +341,10 @@ export default function AdminDashboardPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase text-slate-400 dark:border-slate-700/40 dark:text-slate-500">
-                    <th className="py-3 pl-7.5 text-left">Kelas</th>
-                    <th className="py-3 text-center">Hadir</th>
-                    <th className="py-3 text-center" style={{ color: G }}>%</th>
-                    <th className="py-3 pr-7.5 text-center" style={{ color: R }}>Tidak</th>
+                    <th className="py-3 pl-7.5 text-left"><JudulKolom>Kelas</JudulKolom></th>
+                    <th className="py-3 text-center"><JudulKolom tengah>Hadir</JudulKolom></th>
+                    <th className="py-3 text-center" style={{ color: G }}><JudulKolom tengah>%</JudulKolom></th>
+                    <th className="py-3 pr-7.5 text-center" style={{ color: R }}><JudulKolom tengah>Tidak</JudulKolom></th>
                   </tr>
                 </thead>
                 <tbody>

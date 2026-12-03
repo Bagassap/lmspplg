@@ -1,5 +1,7 @@
 "use client";
 
+import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { Users, Eye, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { avatarColorFor } from "@/components/data-siswa/shared";
@@ -15,6 +17,7 @@ const STATUS_CFG: Record<string, { label: string; bg: string; clr: string; icon:
 export function LaporanAkhirTable({ loading, rows, showPembimbing = false, onOpen, mobileNative = false }: {
   loading: boolean; rows: LaporanAkhirRow[]; showPembimbing?: boolean; onOpen: (row: LaporanAkhirRow) => void; mobileNative?: boolean;
 }) {
+  const paginasi = usePaginasi(rows);
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
       {loading ? (
@@ -40,14 +43,14 @@ export function LaporanAkhirTable({ loading, rows, showPembimbing = false, onOpe
             <table className="w-full min-w-175 text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-100 dark:border-slate-700/40 dark:bg-slate-700">
                 <tr>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500">Siswa</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500">Tempat PKL{showPembimbing ? " & Pembimbing" : ""}</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500">Status</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500">Aksi</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500"><JudulKolom>Siswa</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500"><JudulKolom>Tempat PKL{showPembimbing ? " & Pembimbing" : ""}</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500"><JudulKolom>Status</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold tracking-wide text-slate-400 uppercase dark:text-slate-500"><JudulKolom>Aksi</JudulKolom></th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => {
+                {paginasi.items.map((r) => {
                   const nama = namaSiswa(r.siswa.nama ?? "—");
                   const cfg = r.laporan ? STATUS_CFG[r.laporan.status] : null;
                   return (
@@ -95,6 +98,7 @@ export function LaporanAkhirTable({ loading, rows, showPembimbing = false, onOpe
               </tbody>
             </table>
           </div>
+          <TabelPaginasi className={mobileNative ? "hidden lg:flex" : "flex"} {...paginasi.props} />
 
           {mobileNative && (
             <div className="divide-y divide-slate-100 lg:hidden dark:divide-slate-700/40">

@@ -388,6 +388,18 @@ html [class*="backdrop-blur"]:not(.fixed):not([class*="inset-0"]) { backdrop-fil
 html.dark [data-row-act] { background: #334155 !important; color: #cbd5e1 !important; }
 html.dark [data-row-act] * { color: #cbd5e1 !important; }
 html.dark [data-row-act]:hover:not(:disabled) { background: #475569 !important; }
+
+@media (min-width: 1024px) {
+  html:not([data-app-mode]) [data-row-act] { --aksi: #3E03B3; --aksi-muda: #C4B5FD; background: color-mix(in srgb, var(--aksi) 11%, transparent) !important; color: var(--aksi) !important; border-radius: 9999px !important; transition: background-color .15s, color .15s; }
+  html:not([data-app-mode]) [data-row-act] * { color: inherit !important; }
+  html:not([data-app-mode]) [data-row-act]:hover:not(:disabled) { background: var(--aksi) !important; color: #ffffff !important; }
+  html:not([data-app-mode]) [data-row-act="hapus"] { --aksi: #DC2626; --aksi-muda: #FCA5A5; }
+  html:not([data-app-mode]) [data-row-act="edit"] { --aksi: #D97706; --aksi-muda: #FCD34D; }
+  html:not([data-app-mode]) [data-row-act="unduh"] { --aksi: #0284C7; --aksi-muda: #7DD3FC; }
+  html:not([data-app-mode]) [data-row-act="setuju"] { --aksi: #16A34A; --aksi-muda: #86EFAC; }
+  html.dark:not([data-app-mode]) [data-row-act] { background: color-mix(in srgb, var(--aksi) 34%, transparent) !important; color: var(--aksi-muda) !important; }
+  html.dark:not([data-app-mode]) [data-row-act]:hover:not(:disabled) { background: var(--aksi) !important; color: #ffffff !important; }
+}
 html.dark [class*="bg-white/"]:not(.fixed):not([class*="inset-0"]):not([class*="pointer-events-none"]):not([class*="blur-"]):not(thead *) {
   background-color: #334155 !important; color: #e2e8f0 !important;
 }

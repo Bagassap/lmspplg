@@ -1,5 +1,7 @@
 "use client";
 
+import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -75,6 +77,7 @@ export function TugasListCardSiswa({
   const chunked = useMemo(() => chunkOf4(shown), [shown]);
   const detail = detailItem ? rowStatus(detailItem, onKumpulkan, onLihatDetail) : null;
 
+  const paginasi = usePaginasi(shown);
   return (
     <div className="min-w-0">
     <div className="hidden flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 lg:flex">
@@ -167,17 +170,18 @@ export function TugasListCardSiswa({
           </div>
         )}
         {!loading && shown.length > 0 && (
+          <>
           <table className="hidden w-full min-w-170 text-left text-sm sm:table">
             <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
               <tr>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tugas</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mapel</th>
-                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Deadline</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Status</th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tugas</JudulKolom></th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Mapel</JudulKolom></th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Deadline</JudulKolom></th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Status</JudulKolom></th>
               </tr>
             </thead>
             <tbody>
-              {shown.map((t, idx) => {
+              {paginasi.items.map((t, idx) => {
                 const rp = rowPalette(idx);
                 const { mySubmisi, btn } = rowStatus(t, onKumpulkan, onLihatDetail);
 
@@ -186,7 +190,7 @@ export function TugasListCardSiswa({
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{ background: rp.gradient }}>
-                          <span className="text-xs font-bold" style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }}>{idx + 1}</span>
+                          <span className="text-xs font-bold" style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }}>{paginasi.offset + idx + 1}</span>
                         </div>
                         <p className="max-w-[180px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</p>
                       </div>
@@ -231,6 +235,8 @@ export function TugasListCardSiswa({
               })}
             </tbody>
           </table>
+          <TabelPaginasi className="hidden sm:flex" {...paginasi.props} />
+          </>
         )}
       </div>
     </div>

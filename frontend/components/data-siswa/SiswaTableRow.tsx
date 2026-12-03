@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Eye, ScanEye, KeyRound, Lock, Pencil, Trash2, Download, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
@@ -74,11 +75,11 @@ export function SiswaTableHead() {
     <div className="grid items-center gap-3 px-5 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
       <span />
       <span />
-      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</span>
-      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Tempat &amp; Tgl Lahir</span>
-      <span className="text-[10px] font-bold uppercase tracking-wider text-white">No. HP</span>
-      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Kelengkapan Data</span>
-      <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white">Aksi</span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Siswa</JudulKolom></span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Tempat &amp; Tgl Lahir</JudulKolom></span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>No. HP</JudulKolom></span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Kelengkapan Data</JudulKolom></span>
+      <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom kanan>Aksi</JudulKolom></span>
     </div>
   );
 }

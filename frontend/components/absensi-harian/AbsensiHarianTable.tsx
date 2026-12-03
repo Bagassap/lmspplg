@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Users, Eye, ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
@@ -108,12 +109,12 @@ export function AbsensiHarianTable({
           <div className="grid items-center gap-2 px-3 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
             <span />
             <span />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">Nama</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">NIS</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">Status</span>
-            <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white">Waktu</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">Lokasi</span>
-            <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white">Aksi</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama</JudulKolom></span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>NIS</JudulKolom></span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Status</JudulKolom></span>
+            <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>Waktu</JudulKolom></span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Lokasi</JudulKolom></span>
+            <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom kanan>Aksi</JudulKolom></span>
           </div>
           <div className="divide-y divide-slate-50 dark:divide-slate-700/30">
             {pagedSiswa.map((s, idx) => {

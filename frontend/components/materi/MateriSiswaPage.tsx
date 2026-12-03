@@ -1,5 +1,7 @@
 "use client";
 
+import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -67,6 +69,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
 
   const chunked = useMemo(() => chunkOf4(filtered), [filtered]);
 
+  const paginasi = usePaginasi(filtered);
   return (
     <div className="min-w-0 space-y-5">
       <div className="hidden space-y-5 lg:block">
@@ -139,18 +142,19 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
             </div>
           )}
           {!loading && filtered.length > 0 && (
+            <>
             <table className="hidden w-full min-w-[720px] text-left text-sm sm:table">
               <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
                 <tr>
-                  <th className="whitespace-nowrap px-5 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Materi</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mata Pelajaran</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Dibuat Oleh</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanggal Dibuat</th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Aksi</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Materi</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Mata Pelajaran</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Dibuat Oleh</JudulKolom></th>
+                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal Dibuat</JudulKolom></th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Aksi</JudulKolom></th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((m, idx) => {
+                {paginasi.items.map((m, idx) => {
                   const rp = rowPalette(idx);
                   return (
                     <tr key={m.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
@@ -189,6 +193,8 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
                 })}
               </tbody>
             </table>
+            <TabelPaginasi className="hidden sm:flex" {...paginasi.props} />
+            </>
           )}
         </div>
       </div>

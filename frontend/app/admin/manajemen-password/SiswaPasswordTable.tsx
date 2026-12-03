@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, KeyRound, Lock, CheckCircle2, XCircle, Users } from "lucide-react";
@@ -77,9 +78,9 @@ export function SiswaPasswordTable({
           <div className="grid items-center gap-3 px-5 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#3E03B3" }}>
             <span />
             <span />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white">Status Password</span>
-            <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white">Aksi</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Siswa</JudulKolom></span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Status Password</JudulKolom></span>
+            <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom kanan>Aksi</JudulKolom></span>
           </div>
           <div className="divide-y divide-slate-50 dark:divide-slate-700/30">
             {pageItems.map((s, idx) => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { UnduhSemuaTask } from "@/components/ukk/UnduhSemuaTask";
 import { NilaiSemuaModal } from "@/components/ukk/NilaiSemuaModal";
@@ -585,6 +587,7 @@ export default function AdminJadwalSoalPage() {
   const revisi    = submisiList.filter((s) => s.status === "REVISI").length;
   const menunggu  = submisiList.filter((s) => s.status === "TERKIRIM").length;
 
+  const paginasi = usePaginasi(shown);
   return (
     <div className="space-y-5">
       <div className="flex flex-col xl:flex-row gap-6">
@@ -950,17 +953,17 @@ export default function AdminJadwalSoalPage() {
                 <table className="w-full min-w-170 text-left text-sm">
                   <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Task</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanggal</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Waktu</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Lokasi</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Penguji</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Terkumpul</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Aksi</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Task</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Waktu</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Lokasi</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Penguji</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Terkumpul</JudulKolom></th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Aksi</JudulKolom></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {shown.map((t, idx) => {
+                    {paginasi.items.map((t, idx) => {
                       const rp  = rowPalette(idx);
                       const sudahKumpul = submisiList.filter((x) => x.tahapan?.id === t.id).length;
                       const pct = Math.min(Math.round((sudahKumpul / Math.max(totalSiswaAll, 1)) * 100), 100);
@@ -1013,6 +1016,7 @@ export default function AdminJadwalSoalPage() {
                   </tbody>
                 </table>
                 </div>
+                <TabelPaginasi className="hidden lg:flex" {...paginasi.props} />
 
                 <div className="divide-y divide-slate-100 lg:hidden dark:divide-slate-700/40">
                   {shown.map((t, idx) => {

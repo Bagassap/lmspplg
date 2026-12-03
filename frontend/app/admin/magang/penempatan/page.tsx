@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
@@ -354,11 +355,11 @@ export default function AdminMagangPenempatanPage() {
         <div className="overflow-x-auto">
           <div className="min-w-[1040px]">
             <div className="grid items-center gap-3 px-4 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
-              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white">No</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white">Nama Tempat</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white">Alamat</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white">Status</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white">Aksi</span>
+              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>No</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Tempat</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Alamat</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Status</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Aksi</JudulKolom></span>
             </div>
             {loading ? (
               <div className="space-y-2 p-4">

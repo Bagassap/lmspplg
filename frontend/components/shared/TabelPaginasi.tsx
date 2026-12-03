@@ -1,15 +1,30 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageSizeToggle } from "./PageSizeToggle";
+import { PageSizeToggle, paginate } from "./PageSizeToggle";
 
-export function TabelPaginasi({ total, start, end, page, pageCount, onPage, pageSize, onPageSize }: {
+export function usePaginasi<T>(items: T[], ukuranAwal = 10) {
+  const [halaman, setHalaman] = useState(0);
+  const [ukuran, setUkuran] = useState(ukuranAwal);
+  const jumlah = Number.isFinite(ukuran) ? Math.max(1, Math.ceil(items.length / ukuran)) : 1;
+  const aman = Math.min(halaman, jumlah - 1);
+  const hasil = paginate(items, aman, ukuran);
+  return {
+    items: hasil.pageItems,
+    offset: Math.max(0, hasil.start - 1),
+    props: { total: items.length, start: hasil.start, end: hasil.end, page: aman, pageCount: hasil.pageCount, onPage: setHalaman, pageSize: ukuran, onPageSize: setUkuran },
+  };
+}
+
+export function TabelPaginasi({ total, start, end, page, pageCount, onPage, pageSize, onPageSize, className = "flex" }: {
+  className?: string;
   total: number; start: number; end: number; page: number; pageCount: number;
   onPage: (p: number) => void; pageSize: number; onPageSize: (n: number) => void;
 }) {
   if (total === 0) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 dark:border-slate-700/40">
+    <div className={`${className} flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 dark:border-slate-700/40`}>
       <span className="text-xs text-slate-400 dark:text-slate-500">{start}–{end} dari {total}</span>
       <div className="flex items-center gap-2.5">
         <PageSizeToggle value={pageSize} onChange={(n) => { onPageSize(n); onPage(0); }} />

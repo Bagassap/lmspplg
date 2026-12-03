@@ -1,5 +1,7 @@
 "use client";
 
+import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import type { PenilaianUkk } from "@/lib/ukkAspek";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { isTaskAktif, formatRentang, daftarTanggal, statusPengumpulan } from "@/lib/ukkWaktu";
@@ -277,6 +279,7 @@ export default function SiswaJadwalSoalPage() {
   const revisiCnt  = mySubmisi.filter(s=>s.status==="REVISI").length;
   const menungguCnt = mySubmisi.filter(s=>s.status==="TERKIRIM").length;
 
+  const paginasi = usePaginasi(shown);
   return (
     <div className="space-y-5">
       <div className="flex flex-col xl:flex-row gap-6">
@@ -456,20 +459,21 @@ export default function SiswaJadwalSoalPage() {
                   </div>
                 )}
                 {!loading && shown.length > 0 && (
+                  <>
                   <table className="w-full min-w-170 text-left text-sm">
                     <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
                       <tr>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Task</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanggal</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Waktu</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Lokasi</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Penguji</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Progress</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Status</th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Task</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Tanggal</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Waktu</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Lokasi</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Penguji</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom>Progress</JudulKolom></th>
+                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"><JudulKolom kanan>Status</JudulKolom></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {shown.map((t, idx) => {
+                      {paginasi.items.map((t, idx) => {
                         const rp        = rowPalette(idx);
                                                 const myS       = submisiMap.get(t.id);
                         const isDiterima = myS?.status === "DITERIMA";
@@ -521,6 +525,8 @@ export default function SiswaJadwalSoalPage() {
                       })}
                     </tbody>
                   </table>
+                  <TabelPaginasi {...paginasi.props} />
+                  </>
                 )}
               </div>
             </div>

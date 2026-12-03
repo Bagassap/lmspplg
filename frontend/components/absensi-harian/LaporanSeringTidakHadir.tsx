@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -308,10 +309,10 @@ export function LaporanSeringTidakHadir({ kelasId, kelasNama, compact, cta, sumb
                       style={{ gridTemplateColumns: GRID_COLS }}>
                       <span />
                       <span />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Siswa</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Kelas</span>
-                      <span className="text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Alpa</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Kehadiran</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"><JudulKolom>Siswa</JudulKolom></span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"><JudulKolom>Kelas</JudulKolom></span>
+                      <span className="text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"><JudulKolom tengah>Alpa</JudulKolom></span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"><JudulKolom>Kehadiran</JudulKolom></span>
                     </div>
                     <div className="divide-y divide-slate-100 dark:divide-slate-700">
                       {rows.map((r, i) => {
