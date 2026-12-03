@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronLeft, Search, Send } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, LayoutGrid, Search, Send } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { MateriListPage } from "./MateriListPage";
 import { TugasFormModal } from "@/components/tugas/TugasFormModal";
@@ -94,16 +94,25 @@ export function MateriTugasGuruPage() {
       <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_1fr]">
         <div>
           <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:block">
-            <p className="px-2 pb-3 pt-1 text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">Kategori</p>
-            <div className="flex flex-col gap-1">
-              {([["materi", "Materi", BookOpen, 0], ["tugas", "Tugas", Send, perluReview]] as const).map(([key, label, Ikon, badge]) => {
+            <div className="flex items-center gap-2 px-1 pb-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><LayoutGrid size={14} /></span>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Kategori</p>
+            </div>
+            <div className="space-y-2">
+              {([["materi", "Materi", BookOpen, "#3E03B3", 0], ["tugas", "Tugas", Send, "#F26A3D", perluReview]] as const).map(([key, label, Ikon, warna, badge]) => {
                 const aktif = category === key;
                 return (
                   <button key={key} type="button" onClick={() => setCategory(key)}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors ${aktif ? "bg-slate-100 font-bold text-slate-900 dark:bg-slate-900/70 dark:text-white" : "font-semibold text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900/40"}`}>
-                    <Ikon size={18} className={aktif ? "text-[#3E03B3] dark:text-[#C4B5FD]" : ""} />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
-                    {badge > 0 && <span className="rounded-md bg-[#3E03B3] px-1.5 py-0.5 text-[10px] font-bold text-white">{badge}</span>}
+                    className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-2.5 text-left transition-all ${aktif ? "shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-900/40"}`}
+                    style={aktif ? { background: `${warna}14` } : undefined}>
+                    {aktif && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ background: warna }} />}
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
+                      style={aktif ? { background: warna, color: "#fff" } : { background: `${warna}1A`, color: warna }}>
+                      <Ikon size={17} />
+                    </span>
+                    <span className={`min-w-0 flex-1 truncate text-sm ${aktif ? "font-extrabold text-slate-900 dark:text-white" : "font-semibold text-slate-600 dark:text-slate-300"}`}>{label}</span>
+                    {badge > 0 && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: warna }}>{badge}</span>}
+                    <ChevronRight size={15} className={`shrink-0 transition-transform ${aktif ? "translate-x-0" : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"}`} style={{ color: warna }} />
                   </button>
                 );
               })}
