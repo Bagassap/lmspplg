@@ -382,6 +382,7 @@ export default function AdminAbsensiHarianPage() {
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
                 <Settings2 size={14} /> Kelola Kelas
               </button>
+              <JadwalAbsenCard tombol />
               <UnduhLaporanButton tanggal={tanggal} kelasId={selectedId} kelasNama={selected?.kelas.nama ?? "Kelas"} siswaList={siswaList} />
               <button type="button" onClick={loadRekap} disabled={loading}
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
@@ -424,8 +425,6 @@ export default function AdminAbsensiHarianPage() {
           statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
           samping={<>
               <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} />
-
-              <JadwalAbsenCard />
             </>}
         />
       </div>

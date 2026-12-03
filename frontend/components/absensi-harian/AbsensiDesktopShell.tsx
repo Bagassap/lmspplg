@@ -61,9 +61,10 @@ function Petak({ label, nilai, warna }: { label: string; nilai: number; warna: s
 
 export function AbsensiDesktopShell({
   judul, aksi, kelasOptions, selectedId, onKelas, tanggal, onTanggal, filterOptions, activeFilter, onFilter,
-  onCari, ringkas, tabel, statistik, samping,
+  onCari, ringkas, tabel, statistik, samping, labelPilihan = "Kelas",
 }: {
   judul: string;
+  labelPilihan?: string;
   aksi?: ReactNode;
   kelasOptions: { id: string; nama: string }[];
   selectedId: string;
@@ -94,8 +95,8 @@ export function AbsensiDesktopShell({
           {aksi && <div className="flex shrink-0 items-center gap-2">{aksi}</div>}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-3">
-          <KotakPilihan label="Pilih Kelas" nilai={kelas?.nama ?? "Pilih kelas"}>
-            <select value={selectedId} onChange={(e) => onKelas(e.target.value)} aria-label="Pilih kelas"
+          <KotakPilihan label={`Pilih ${labelPilihan}`} nilai={kelas?.nama ?? `Pilih ${labelPilihan.toLowerCase()}`}>
+            <select value={selectedId} onChange={(e) => onKelas(e.target.value)} aria-label={`Pilih ${labelPilihan.toLowerCase()}`}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
               {kelasOptions.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
             </select>

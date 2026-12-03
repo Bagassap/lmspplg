@@ -10,6 +10,7 @@ import { MONTH_NAMES, type ExportRangeMode } from "./shared";
 import { useExportRange } from "./useExportRange";
 import { SiswaPickerModal } from "./ExportButtons";
 import { downloadAbsensiExcel, downloadAbsensiExcelSiswa, downloadAbsensiPdf, downloadAbsensiPdfSiswa } from "./downloadAbsensiPdf";
+import { downloadAbsensiMagangExcel, downloadAbsensiMagangExcelSiswa, downloadAbsensiMagangPdf, downloadAbsensiMagangPdfSiswa } from "@/components/absensi-magang/downloadAbsensiMagang";
 import type { SiswaAbsensi } from "./types";
 
 type Jenis = "pdf-kelas" | "pdf-siswa" | "excel-kelas" | "excel-siswa";
@@ -21,17 +22,18 @@ const PERIODE: { key: ExportRangeMode; label: string; icon: typeof CalendarDays 
 ];
 
 const PILIHAN: { key: Jenis; label: string; ikon: typeof FileText; sasaran: typeof Users; warna: string; latar: string }[] = [
-  { key: "pdf-kelas", label: "PDF satu kelas", ikon: FileText, sasaran: Users, warna: "#DC2626", latar: "#FEE2E2" },
+  { key: "pdf-kelas", label: "PDF semua siswa", ikon: FileText, sasaran: Users, warna: "#DC2626", latar: "#FEE2E2" },
   { key: "pdf-siswa", label: "PDF per siswa", ikon: FileText, sasaran: User, warna: "#DC2626", latar: "#FEE2E2" },
-  { key: "excel-kelas", label: "Excel satu kelas", ikon: FileSpreadsheet, sasaran: Users, warna: "#16A34A", latar: "#DCFCE7" },
+  { key: "excel-kelas", label: "Excel semua siswa", ikon: FileSpreadsheet, sasaran: Users, warna: "#16A34A", latar: "#DCFCE7" },
   { key: "excel-siswa", label: "Excel per siswa", ikon: FileSpreadsheet, sasaran: User, warna: "#16A34A", latar: "#DCFCE7" },
 ];
 
 const inputCls = "h-10 w-full rounded-xl border-0 bg-slate-50 px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary dark:bg-slate-800 dark:text-slate-100";
 
-export function UnduhLaporanButton({ tanggal, kelasId, kelasNama, siswaList }: {
-  tanggal: string; kelasId: string; kelasNama: string; siswaList: SiswaAbsensi[];
+export function UnduhLaporanButton({ tanggal, kelasId, kelasNama, siswaList, sumber }: {
+  tanggal: string; kelasId: string; kelasNama: string; siswaList: SiswaAbsensi[]; sumber?: "pkl";
 }) {
+  const pkl = sumber === "pkl";
   const toast = useToast();
   const exportRange = useExportRange(tanggal);
   const [buka, setBuka] = useState(false);
@@ -43,8 +45,14 @@ export function UnduhLaporanButton({ tanggal, kelasId, kelasNama, siswaList }: {
   async function unduhKelas(jenis: "pdf-kelas" | "excel-kelas") {
     setProses(jenis);
     try {
-      const args = { kelasId, range: exportRange.range, kelasNama };
-      const hasil = jenis === "pdf-kelas" ? await downloadAbsensiPdf(args) : await downloadAbsensiExcel(args);
+      const range = exportRange.range;
+      const hasil = pkl
+        ? jenis === "pdf-kelas"
+          ? await downloadAbsensiMagangPdf({ tempatMagangId: kelasId, range, tempatNama: kelasNama })
+          : await downloadAbsensiMagangExcel({ tempatMagangId: kelasId, range, tempatNama: kelasNama })
+        : jenis === "pdf-kelas"
+          ? await downloadAbsensiPdf({ kelasId, range, kelasNama })
+          : await downloadAbsensiExcel({ kelasId, range, kelasNama });
       if (!hasil.ok) toast.error(jenis === "pdf-kelas" ? "Gagal membuat PDF" : "Gagal membuat Excel", hasil.message);
     } finally {
       setProses(null);
@@ -56,7 +64,9 @@ export function UnduhLaporanButton({ tanggal, kelasId, kelasNama, siswaList }: {
     setProses(jenis);
     try {
       const args = { siswaId: s.siswaId, range: exportRange.range, siswaNama: s.nama };
-      const hasil = jenis === "pdf-siswa" ? await downloadAbsensiPdfSiswa(args) : await downloadAbsensiExcelSiswa(args);
+      const hasil = jenis === "pdf-siswa"
+        ? await (pkl ? downloadAbsensiMagangPdfSiswa : downloadAbsensiPdfSiswa)(args)
+        : await (pkl ? downloadAbsensiMagangExcelSiswa : downloadAbsensiExcelSiswa)(args);
       if (!hasil.ok) toast.error(jenis === "pdf-siswa" ? "Gagal membuat PDF" : "Gagal membuat Excel", hasil.message);
     } finally {
       setProses(null);
@@ -136,7 +146,7 @@ export function UnduhLaporanButton({ tanggal, kelasId, kelasNama, siswaList }: {
                       ))}
                     </div>
                     {kosong && (
-                      <p className="mt-2 text-xs font-semibold text-[#C2410C] dark:text-[#FDBA74]">Belum ada siswa di kelas ini</p>
+                      <p className="mt-2 text-xs font-semibold text-[#C2410C] dark:text-[#FDBA74]">{pkl ? "Belum ada siswa PKL di tempat ini" : "Belum ada siswa di kelas ini"}</p>
                     )}
                   </div>
                 </div>
