@@ -4,7 +4,8 @@ import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { BarChart3, Building2, ChevronLeft, ChevronRight, Clock, FileDown, FileText, Loader2, Search, Trash2, Users } from "lucide-react";
+import { BarChart3, Building2, ChevronLeft, ChevronRight, Clock, FileClock, FileDown, FileText, Loader2, Search, Trash2, Users } from "lucide-react";
+import { BelumIsiFormModal } from "@/components/magang/BelumIsiFormModal";
 import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
 import { useToast } from "@/components/shared/ToastSystem";
 
@@ -55,6 +56,7 @@ export default function AdminMagangPenempatanPage() {
   const [statusFilter, setStatusFilter] = useState<PenempatanStatusFilter>("");
   const [kelasFilter, setKelasFilter] = useState("");
   const [guruFilter, setGuruFilter] = useState("");
+  const [bukaBelumIsi, setBukaBelumIsi] = useState(false);
   const [bukaTempat, setBukaTempat] = useState<string | null>(null);
   const [terverifikasi, setTerverifikasi] = useState<PendaftaranMagang[]>([]);
   const [unduhId, setUnduhId] = useState<string | null>(null);
@@ -275,11 +277,12 @@ export default function AdminMagangPenempatanPage() {
   const kelasOpsi = Array.from(new Set(penempatanList.map((p) => p.siswa.kelas.nama))).sort((a, b) => a.localeCompare(b, "id"));
   const jumlahStatus = (st: StatusPenempatan) => penempatanList.filter((p) => p.status === st).length;
   const sudahIsiForm = new Set(penempatanList.filter((p) => p.status === "MENUNGGU" || p.status === "AKTIF").map((p) => p.siswa.id));
-  const belumIsiForm = terverifikasi.filter((d) => d.siswa && !sudahIsiForm.has(d.siswa.id)).length;
+  const daftarBelumIsi = terverifikasi.filter((d) => d.siswa && !sudahIsiForm.has(d.siswa.id));
+  const belumIsiForm = daftarBelumIsi.length;
   const berjalan = jumlahStatus("AKTIF") + jumlahStatus("SELESAI");
   const sasaran = berjalan + jumlahStatus("MENUNGGU") + belumIsiForm;
   const persenBerjalan = sasaran > 0 ? Math.round((berjalan / sasaran) * 100) : 0;
-  const perluProses = grup.filter((g) => g.rows.some((r) => r.status === "MENUNGGU")).slice(0, 5);
+  const perluProses = grup.filter((g) => g.rows.some((r) => r.status === "MENUNGGU"));
 
   const tabelTempat = (
         <div className="overflow-x-auto">
@@ -368,7 +371,17 @@ export default function AdminMagangPenempatanPage() {
           options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
         <PilihanSelect label="Guru Pembimbing" value={guruFilter} onChange={setGuruFilter}
           options={[{ value: "", label: "Semua guru" }, { value: "-", label: "Belum ada pembimbing" }, ...guruList.map((g) => ({ value: g.user.id, label: g.user.nama }))]} />
+        <button type="button" onClick={() => setBukaBelumIsi(true)}
+          className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-left transition-colors hover:bg-slate-100 dark:bg-slate-900/60 dark:hover:bg-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">Belum Isi Form</p>
+            <p className="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-white">{loading ? "…" : `${belumIsiForm} siswa`}</p>
+          </div>
+          <FileClock size={16} className="shrink-0 text-[#0EA5E9]" />
+        </button>
       </>}
+      kolomFilter={4}
+      sampingIkutTinggi
       judulData="Daftar Penempatan"
       jumlah={grup.length}
       cari={search}
@@ -394,8 +407,8 @@ export default function AdminMagangPenempatanPage() {
             <Petak label="Belum isi form" nilai={belumIsiForm} warna="#0EA5E9" satuan="siswa" />
           </div>
         </KartuSamping>
-        <KartuSamping judul="Perlu Diproses" ikon={<Clock size={18} />} warnaIkon="#FFE9E2">
-          <div className="mt-3 space-y-1">
+        <KartuSamping judul={`Perlu Diproses (${perluProses.length})`} ikon={<Clock size={18} />} warnaIkon="#FFE9E2" className="flex flex-col">
+          <div className="-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
             {perluProses.length === 0 ? (
               <p className="py-6 text-center text-xs font-semibold text-slate-400">Tidak ada instansi yang menunggu</p>
             ) : perluProses.map((g) => (
@@ -505,6 +518,9 @@ export default function AdminMagangPenempatanPage() {
       </div>
     </div>
 
+      <AnimatePresence>
+        {bukaBelumIsi && <BelumIsiFormModal rows={daftarBelumIsi} onClose={() => setBukaBelumIsi(false)} />}
+      </AnimatePresence>
       <AnimatePresence>
         {grupForm && (
           <FormSiswaModal judul={grupForm.nama} terkirim={grupForm.rows} belum={grupForm.belum}
