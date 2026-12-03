@@ -4,7 +4,8 @@ import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { Building2, ChevronLeft, Clock, FileDown, FileText, Loader2, Search, Trash2, Users } from "lucide-react";
+import { BarChart3, Building2, ChevronLeft, ChevronRight, Clock, FileDown, FileText, Loader2, Search, Trash2, Users } from "lucide-react";
+import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
 import { useToast } from "@/components/shared/ToastSystem";
 
 import { KelolaTempatModal } from "@/components/magang/KelolaTempatModal";
@@ -31,7 +32,7 @@ const CHIP_STATUS: { value: StatusPenempatan; label: string; bg: string; clr: st
   { value: "BATAL", label: "batal", bg: "#FEE2E2", clr: "#DC2626" },
 ];
 
-const GRID_COLS = "2.5rem minmax(9rem,1fr) minmax(10rem,1.3fr) 16rem 24rem";
+const GRID_COLS = "2.5rem minmax(9rem,1fr) minmax(10rem,1.3fr) minmax(9rem,13rem) 13.5rem";
 
 const STATUS_FILTER: Omit<StatusFilterItem<PenempatanStatusFilter>, "count">[] = [
   { value: "MENUNGGU", label: "Perlu diproses", bg: "#F1EDFA", clr: "#3E03B3", icon: Clock },
@@ -52,6 +53,8 @@ export default function AdminMagangPenempatanPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PenempatanStatusFilter>("");
+  const [kelasFilter, setKelasFilter] = useState("");
+  const [guruFilter, setGuruFilter] = useState("");
   const [bukaTempat, setBukaTempat] = useState<string | null>(null);
   const [terverifikasi, setTerverifikasi] = useState<PendaftaranMagang[]>([]);
   const [unduhId, setUnduhId] = useState<string | null>(null);
@@ -222,6 +225,8 @@ export default function AdminMagangPenempatanPage() {
     const cmp = (a: string, b: string) => a.localeCompare(b, "id");
     return penempatanList
       .filter((p) => (statusFilter ? p.status === statusFilter : true))
+      .filter((p) => !kelasFilter || p.siswa.kelas.nama === kelasFilter)
+      .filter((p) => !guruFilter || (guruFilter === "-" ? !p.guruPembimbing : p.guruPembimbing?.user.id === guruFilter))
       .filter((p) => {
         if (!q) return true;
         const nama = (p.siswa.nama ?? p.siswa.user?.nama ?? "").toLowerCase();
@@ -231,7 +236,7 @@ export default function AdminMagangPenempatanPage() {
         cmp(a.tempatMagang.namaTempat, b.tempatMagang.namaTempat)
         || cmp(a.guruPembimbing?.user.nama ?? "\uffff", b.guruPembimbing?.user.nama ?? "\uffff")
         || cmp(nm(a), nm(b)));
-  }, [penempatanList, search, statusFilter]);
+  }, [penempatanList, search, statusFilter, kelasFilter, guruFilter]);
 
   const grup = useMemo(() => {
     const map = new Map<string, { id: string; nama: string; alamat: string; rows: PenempatanMagang[]; terdaftar: number; belum: PendaftaranMagang[] }>();
@@ -245,6 +250,7 @@ export default function AdminMagangPenempatanPage() {
     terverifikasi.forEach((d) => {
       const t = d.tempatMagang;
       if (!t || (d.siswa && sudahIsi.has(d.siswa.id))) return;
+      if (guruFilter || (kelasFilter && d.siswa?.kelas?.nama !== kelasFilter)) return;
       if (!map.has(t.id)) {
         if (statusFilter) return;
         if (q && !t.namaTempat.toLowerCase().includes(q)) return;
@@ -259,15 +265,155 @@ export default function AdminMagangPenempatanPage() {
       .map((g) => ({ ...g, rows: [...g.rows].sort((a, b) => urut[a.status] - urut[b.status]) }))
       .sort((a, b) => Number(b.rows.some((r) => r.status === "MENUNGGU")) - Number(a.rows.some((r) => r.status === "MENUNGGU"))
         || a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }));
-  }, [displayList, terverifikasi, search, statusFilter, penempatanList]);
+  }, [displayList, terverifikasi, search, statusFilter, penempatanList, kelasFilter, guruFilter]);
 
   const grupForm = formTempat ? grup.find((g) => g.id === formTempat) ?? null : null;
   const grupBuka = bukaTempat ? grup.find((g) => g.id === bukaTempat) ?? null : null;
-  const pg = usePagedList(grup, `${statusFilter}|${search}`);
+  const pg = usePagedList(grup, `${statusFilter}|${search}|${kelasFilter}|${guruFilter}`);
   const tempatPenuh = useMemo(() => new Set(tempatList.filter((t) => t.penuh).map((t) => t.id)), [tempatList]);
 
+  const kelasOpsi = Array.from(new Set(penempatanList.map((p) => p.siswa.kelas.nama))).sort((a, b) => a.localeCompare(b, "id"));
+  const jumlahStatus = (st: StatusPenempatan) => penempatanList.filter((p) => p.status === st).length;
+  const sudahIsiForm = new Set(penempatanList.filter((p) => p.status === "MENUNGGU" || p.status === "AKTIF").map((p) => p.siswa.id));
+  const belumIsiForm = terverifikasi.filter((d) => d.siswa && !sudahIsiForm.has(d.siswa.id)).length;
+  const berjalan = jumlahStatus("AKTIF") + jumlahStatus("SELESAI");
+  const sasaran = berjalan + jumlahStatus("MENUNGGU") + belumIsiForm;
+  const persenBerjalan = sasaran > 0 ? Math.round((berjalan / sasaran) * 100) : 0;
+  const perluProses = grup.filter((g) => g.rows.some((r) => r.status === "MENUNGGU")).slice(0, 5);
+
+  const tabelTempat = (
+        <div className="overflow-x-auto">
+          <div className="min-w-[760px]">
+            <div className="grid items-center gap-3 px-4 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
+              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>No</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Tempat</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Alamat</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Status</JudulKolom></span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Aksi</JudulKolom></span>
+            </div>
+            {loading ? (
+              <div className="space-y-2 p-4">
+                {[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700" />)}
+              </div>
+            ) : grup.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm font-semibold text-slate-500 dark:text-slate-400">Tidak ada penempatan yang ditemukan</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-700/40">
+                {pg.pageItems.map((g, idx) => (
+                  <div key={g.id} className="grid items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                    style={{ gridTemplateColumns: GRID_COLS }}>
+                    <span className="text-center text-xs font-bold text-slate-400">{pg.start + idx}</span>
+                    <p className="truncate text-sm font-bold text-slate-800 dark:text-white" title={g.nama}>{g.nama}</p>
+                    <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300" title={g.alamat}>{g.alamat}</p>
+                    <div className="flex flex-wrap gap-1">
+                      {tempatPenuh.has(g.id) && <KuotaTerpenuhiChip />}
+                      {g.terdaftar > 0 && (
+                        <span className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: "#FFF4E0", color: "#D97706" }}>
+                          {g.terdaftar} menunggu form
+                        </span>
+                      )}
+                      {CHIP_STATUS.map((w) => {
+                        const n = g.rows.filter((r) => r.status === w.value).length;
+                        if (!n) return null;
+                        return (
+                          <span key={w.value} className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: w.bg, color: w.clr }}>
+                            {n} {w.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-start gap-1.5">
+                      <button type="button" onClick={() => unduhSurat(g.id)} disabled={unduhId === g.id}
+                        title="Unduh surat permohonan (Word)" aria-label="Unduh surat permohonan"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#22A06B] text-white disabled:opacity-50">
+                        {unduhId === g.id ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+                      </button>
+                      <button type="button" onClick={() => setBukaTempat(g.id)} disabled={g.rows.length === 0}
+                        className="flex h-8 items-center gap-1.5 rounded-lg bg-[#3E03B3] px-3 text-xs font-bold text-white disabled:opacity-40">
+                        <Users size={13} /> Siswa ({g.rows.length})
+                      </button>
+                      <button type="button" onClick={() => setFormTempat(g.id)} title="Lihat form" aria-label="Lihat form"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E0F2FE] text-[#0369A1] dark:text-[#7DD3FC]">
+                        <FileText size={13} />
+                      </button>
+                      <button type="button" onClick={() => hapusInstansi(g)} disabled={hapusId === g.id}
+                        title="Hapus instansi" aria-label="Hapus instansi"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FEE2E2] text-[#DC2626] disabled:opacity-50">
+                        {hapusId === g.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+  );
+
   return (
-    <div className="lg:p-1">
+    <>
+    <PanelDesktopShell
+      judul="Penempatan PKL"
+      aksi={<>
+        <button type="button" onClick={() => setShowKelolaTempat(true)}
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-[#FFE9E2] px-4 text-xs font-bold text-[#E8562B]">
+          <Building2 size={14} /> Kelola Tempat
+        </button>
+        <UnduhRekapPklButton className="px-4" />
+      </>}
+      filter={<>
+        <PilihanSelect label="Status" value={statusFilter} onChange={setStatusFilter}
+          options={STATUS_FILTER.map((w) => ({ value: w.value, label: `${w.label} (${w.value ? jumlahStatus(w.value) : penempatanList.length})` }))} />
+        <PilihanSelect label="Kelas" value={kelasFilter} onChange={setKelasFilter}
+          options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
+        <PilihanSelect label="Guru Pembimbing" value={guruFilter} onChange={setGuruFilter}
+          options={[{ value: "", label: "Semua guru" }, { value: "-", label: "Belum ada pembimbing" }, ...guruList.map((g) => ({ value: g.user.id, label: g.user.nama }))]} />
+      </>}
+      judulData="Daftar Penempatan"
+      jumlah={grup.length}
+      cari={search}
+      onCari={setSearch}
+      placeholderCari="Cari tempat, siswa, NIS…"
+      tabel={<>
+        {tabelTempat}
+        {!loading && <TablePager pg={pg} className="px-5 py-3" />}
+      </>}
+      samping={<>
+        <KartuSamping judul="Statistik Penempatan" ikon={<BarChart3 size={18} />}>
+          <div className="mt-4"><Gauge persen={persenBerjalan} /></div>
+          <div className="-mt-4 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+              <span className={`h-2 w-2 rounded-full ${jumlahStatus("MENUNGGU") === 0 ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
+              {jumlahStatus("MENUNGGU") === 0 ? "Tidak ada yang menunggu" : `${jumlahStatus("MENUNGGU")} perlu diverifikasi`}
+            </span>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <Petak label="Menunggu" nilai={jumlahStatus("MENUNGGU")} warna="#3E03B3" satuan="siswa" />
+            <Petak label="Aktif" nilai={jumlahStatus("AKTIF")} warna="#22A06B" satuan="siswa" />
+            <Petak label="Selesai" nilai={jumlahStatus("SELESAI")} warna="#D97706" satuan="siswa" />
+            <Petak label="Belum isi form" nilai={belumIsiForm} warna="#0EA5E9" satuan="siswa" />
+          </div>
+        </KartuSamping>
+        <KartuSamping judul="Perlu Diproses" ikon={<Clock size={18} />} warnaIkon="#FFE9E2">
+          <div className="mt-3 space-y-1">
+            {perluProses.length === 0 ? (
+              <p className="py-6 text-center text-xs font-semibold text-slate-400">Tidak ada instansi yang menunggu</p>
+            ) : perluProses.map((g) => (
+              <button key={g.id} type="button" onClick={() => setBukaTempat(g.id)}
+                className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9E2] text-[#E8562B] dark:bg-slate-700 dark:text-[#FDBA74]"><Building2 size={15} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{g.nama}</span>
+                  <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{g.rows.filter((r) => r.status === "MENUNGGU").length} siswa menunggu verifikasi</span>
+                </span>
+                <ChevronRight size={14} className="shrink-0 text-slate-400" />
+              </button>
+            ))}
+          </div>
+        </KartuSamping>
+      </>}
+    />
+    <div className="lg:hidden">
 
       <div className="relative -mx-4 -mt-4 lg:hidden" style={{ background: "#3E03B3" }}>
         <div data-pkl-header className="app-header-row relative flex items-center px-4 pb-3 pt-4">
@@ -280,7 +426,7 @@ export default function AdminMagangPenempatanPage() {
         <div className="h-7 rounded-t-[28px] bg-surface dark:bg-[#0F172A]" />
       </div>
 
-      <div className="mt-0 grid grid-cols-1 items-start gap-5 lg:mt-5 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="mt-0 grid grid-cols-1 items-start gap-5">
       <StatusFilterCard
         items={STATUS_FILTER.map((w) => ({ ...w, count: w.value ? penempatanList.filter((p) => p.status === w.value).length : penempatanList.length }))}
         value={statusFilter} onChange={setStatusFilter}
@@ -292,7 +438,7 @@ export default function AdminMagangPenempatanPage() {
           <UnduhRekapPklButton />
         </>} />
 
-      <div className="min-w-0 lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm lg:dark:bg-slate-800">
+      <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#FFE9E2", color: "#E8562B" }}><Building2 size={18} /></span>
           <p className="min-w-0 flex-1 text-base font-extrabold text-slate-900 dark:text-white">
@@ -352,76 +498,12 @@ export default function AdminMagangPenempatanPage() {
         </div>
 
         <div className="hidden overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-700 md:block">
-        <div className="overflow-x-auto">
-          <div className="min-w-[1040px]">
-            <div className="grid items-center gap-3 px-4 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
-              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>No</JudulKolom></span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama Tempat</JudulKolom></span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Alamat</JudulKolom></span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Status</JudulKolom></span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Aksi</JudulKolom></span>
-            </div>
-            {loading ? (
-              <div className="space-y-2 p-4">
-                {[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700" />)}
-              </div>
-            ) : grup.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm font-semibold text-slate-500 dark:text-slate-400">Tidak ada penempatan yang ditemukan</p>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-700/40">
-                {pg.pageItems.map((g, idx) => (
-                  <div key={g.id} className="grid items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50"
-                    style={{ gridTemplateColumns: GRID_COLS }}>
-                    <span className="text-center text-xs font-bold text-slate-400">{pg.start + idx}</span>
-                    <p className="truncate text-sm font-bold text-slate-800 dark:text-white" title={g.nama}>{g.nama}</p>
-                    <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300" title={g.alamat}>{g.alamat}</p>
-                    <div className="flex flex-wrap gap-1">
-                      {tempatPenuh.has(g.id) && <KuotaTerpenuhiChip />}
-                      {g.terdaftar > 0 && (
-                        <span className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: "#FFF4E0", color: "#D97706" }}>
-                          {g.terdaftar} menunggu form
-                        </span>
-                      )}
-                      {CHIP_STATUS.map((w) => {
-                        const n = g.rows.filter((r) => r.status === w.value).length;
-                        if (!n) return null;
-                        return (
-                          <span key={w.value} className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: w.bg, color: w.clr }}>
-                            {n} {w.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-start gap-1.5">
-                      <button type="button" onClick={() => unduhSurat(g.id)} disabled={unduhId === g.id}
-                        title="Unduh surat permohonan (Word)"
-                        className="flex h-8 items-center gap-1.5 rounded-lg bg-[#22A06B] px-3 text-xs font-bold text-white disabled:opacity-50">
-                        {unduhId === g.id ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />} Unduh surat
-                      </button>
-                      <button type="button" onClick={() => setBukaTempat(g.id)} disabled={g.rows.length === 0}
-                        className="flex h-8 items-center gap-1.5 rounded-lg bg-[#3E03B3] px-3 text-xs font-bold text-white disabled:opacity-40">
-                        <Users size={13} /> Siswa ({g.rows.length})
-                      </button>
-                      <button type="button" onClick={() => setFormTempat(g.id)}
-                        className="flex h-8 items-center gap-1.5 rounded-lg bg-[#E0F2FE] px-3 text-xs font-bold text-[#0369A1] dark:text-[#7DD3FC]">
-                        <FileText size={13} /> Lihat form
-                      </button>
-                      <button type="button" onClick={() => hapusInstansi(g)} disabled={hapusId === g.id}
-                        title="Hapus instansi" aria-label="Hapus instansi"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FEE2E2] text-[#DC2626] disabled:opacity-50">
-                        {hapusId === g.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        {tabelTempat}
         </div>
         {!loading && <TablePager pg={pg} className="mt-3" />}
       </div>
       </div>
+    </div>
 
       <AnimatePresence>
         {grupForm && (
@@ -474,6 +556,6 @@ export default function AdminMagangPenempatanPage() {
           />
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }

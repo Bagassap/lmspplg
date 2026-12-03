@@ -3,7 +3,8 @@
 import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { CheckCircle2, ClipboardList, Clock, Search, Users, XCircle } from "lucide-react";
+import { BarChart3, CheckCircle2, ClipboardList, Clock, Search, Users, XCircle } from "lucide-react";
+import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
 import { useToast } from "@/components/shared/ToastSystem";
 import { PendaftarTempatModal, namaPendaftar } from "@/components/magang/PendaftarTempatModal";
 import { DaftarInstansiList, useDaftarInstansi } from "@/components/magang/DaftarInstansiList";
@@ -41,6 +42,8 @@ export default function AdminPendaftaranPklPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<StatusPendaftaran | "">("MENUNGGU");
   const [q, setQ] = useState("");
+  const [kelasFilter, setKelasFilter] = useState("");
+  const [genderFilter, setGenderFilter] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tolakTarget, setTolakTarget] = useState<PendaftaranMagang | null>(null);
   const [bukaKey, setBukaKey] = useState<string | null>(null);
@@ -91,6 +94,7 @@ export default function AdminPendaftaranPklPage() {
     const map = new Map<string, { key: string; nama: string; kuota: number | null; jenisKelamin: string | null; rows: PendaftaranMagang[] }>();
     list
       .filter((p) => (tab ? p.status === tab : true))
+      .filter((p) => !kelasFilter || p.siswa?.kelas?.nama === kelasFilter)
       .filter((p) => !k
         || namaSiswa(p).toLowerCase().includes(k)
         || (p.siswa?.nis ?? "").includes(k)
@@ -106,65 +110,18 @@ export default function AdminPendaftaranPklPage() {
       (a.siswa?.kelas?.nama ?? "").localeCompare(b.siswa?.kelas?.nama ?? "", "id") || namaSiswa(a).localeCompare(namaSiswa(b), "id", { sensitivity: "base" });
     return [...map.values()]
       .map((g) => ({ ...g, rows: g.rows.sort(cmpSiswa) }))
+      .filter((g) => !genderFilter || (genderFilter === "campur" ? !g.jenisKelamin : g.jenisKelamin === genderFilter))
       .sort((a, b) => Number(a.key === TANPA) - Number(b.key === TANPA) || a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }));
-  }, [list, tab, q]);
+  }, [list, tab, q, kelasFilter, genderFilter]);
+
+  const kelasOpsi = useMemo(() => Array.from(new Set(list.map((p) => p.siswa?.kelas?.nama).filter((k): k is string => !!k))).sort((a, b) => a.localeCompare(b, "id")), [list]);
+  const persenVerif = list.length > 0 ? Math.round((hitung.DITERIMA / list.length) * 100) : 0;
 
   const grupBuka = bukaKey ? grup.find((g) => g.key === bukaKey) ?? null : null;
-  const pg = usePagedList(grup, `${tab}|${q}`);
+  const pg = usePagedList(grup, `${tab}|${q}|${kelasFilter}|${genderFilter}`);
   const kuotaPeta = useMemo(() => new Map(instansi.list.map((i) => [i.id, i])), [instansi.list]);
 
-  return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)_17rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:p-1">
-      <div className="flex min-w-0 flex-col gap-4">
-        <StatusFilterCard items={TABS.map((t) => ({ ...t, count: hitung[t.value] }))} value={tab} onChange={setTab} aksi={<UnduhRekapPklButton />} />
-        <BelumDaftarPklCard />
-      </div>
-
-      <div className="min-w-0 lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm lg:dark:bg-slate-800">
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#E0F2FE", color: "#0EA5E9" }}><ClipboardList size={18} /></span>
-          <p className="min-w-0 flex-1 text-base font-extrabold text-slate-900 dark:text-white">Pendaftaran PKL</p>
-          <div className="relative w-full sm:w-72">
-            <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari tempat, siswa, NIS, kelas…"
-              className="h-10 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3] dark:bg-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400" />
-          </div>
-        </div>
-
-
-
-        <div className="space-y-2 md:hidden">
-          {loading ? (
-            [0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />)
-          ) : grup.length === 0 ? (
-            <p className="py-10 text-center text-sm font-semibold text-slate-500 dark:text-slate-400">Tidak ada pendaftaran</p>
-          ) : pg.pageItems.map((g) => (
-            <div key={g.key} className="rounded-3xl bg-white p-3.5 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]">
-              <p className={`text-sm font-bold ${g.key === TANPA ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-white"}`}>{g.nama}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-1">
-                {g.key !== TANPA && <span className="rounded-lg bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-600 dark:text-slate-200">Kuota {kuotaPeta.has(g.key) ? `${kuotaPeta.get(g.key)!.terisi}/${g.kuota ?? "-"}` : g.kuota ?? "-"}</span>}
-                {g.key !== TANPA && <GenderChip jk={g.jenisKelamin} />}
-                {kuotaPeta.get(g.key)?.penuh && <KuotaTerpenuhiChip />}
-                {(["MENUNGGU", "DITERIMA", "DITOLAK"] as StatusPendaftaran[]).map((st) => {
-                  const n = g.rows.filter((r) => r.status === st).length;
-                  if (!n) return null;
-                  const cfg = STATUS_PENDAFTARAN_CFG[st];
-                  return (
-                    <span key={st} className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: cfg.bg, color: cfg.clr }}>
-                      {n} {st === "MENUNGGU" ? "menunggu" : st === "DITERIMA" ? "terverifikasi" : "ditolak"}
-                    </span>
-                  );
-                })}
-              </div>
-              <button type="button" onClick={() => setBukaKey(g.key)}
-                className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#3E03B3] text-xs font-bold text-white">
-                <Users size={13} /> Lihat siswa ({g.rows.length})
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-700 md:block">
+  const tabelInstansi = (
           <div className="overflow-x-auto">
             <div className="min-w-[720px]">
               <div className="grid items-center gap-3 px-4 py-3" style={{ gridTemplateColumns: GRID_COLS, backgroundColor: "#0F172A" }}>
@@ -219,11 +176,108 @@ export default function AdminPendaftaranPklPage() {
               )}
             </div>
           </div>
+  );
+
+  return (
+    <>
+    <PanelDesktopShell
+      judul="Pendaftaran PKL"
+      aksi={<UnduhRekapPklButton className="px-4" />}
+      filter={<>
+        <PilihanSelect label="Status" value={tab} onChange={setTab}
+          options={TABS.map((t) => ({ value: t.value, label: `${t.label} (${hitung[t.value]})` }))} />
+        <PilihanSelect label="Kelas" value={kelasFilter} onChange={setKelasFilter}
+          options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
+        <PilihanSelect label="Kebutuhan Instansi" value={genderFilter} onChange={setGenderFilter}
+          options={[{ value: "", label: "Semua" }, { value: "Laki-laki", label: "Putra" }, { value: "Perempuan", label: "Putri" }, { value: "campur", label: "Putra/Putri" }]} />
+      </>}
+      judulData="Daftar Instansi"
+      jumlah={grup.length}
+      cari={q}
+      onCari={setQ}
+      placeholderCari="Cari tempat, siswa, NIS, kelas…"
+      tabel={<>
+        {tabelInstansi}
+        {!loading && <TablePager pg={pg} className="px-5 py-3" />}
+      </>}
+      samping={<>
+        <KartuSamping judul="Statistik Pendaftaran" ikon={<BarChart3 size={18} />}>
+          <div className="mt-4"><Gauge persen={persenVerif} /></div>
+          <div className="-mt-4 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+              <span className={`h-2 w-2 rounded-full ${hitung.MENUNGGU === 0 ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
+              {hitung.MENUNGGU === 0 ? "Semua sudah diproses" : `${hitung.MENUNGGU} menunggu verifikasi`}
+            </span>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <Petak label="Menunggu" nilai={hitung.MENUNGGU} warna="#3E03B3" satuan="siswa" />
+            <Petak label="Terverifikasi" nilai={hitung.DITERIMA} warna="#22A06B" satuan="siswa" />
+            <Petak label="Ditolak" nilai={hitung.DITOLAK} warna="#DC2626" satuan="siswa" />
+            <Petak label="Instansi" nilai={grup.filter((g) => g.key !== TANPA).length} warna="#0EA5E9" />
+          </div>
+        </KartuSamping>
+        <BelumDaftarPklCard />
+        <DaftarInstansiList list={instansi.list} loading={instansi.loading} pagerLengkap />
+      </>}
+    />
+    <div className="grid grid-cols-1 items-start gap-5 lg:hidden">
+      <div className="flex min-w-0 flex-col gap-4">
+        <StatusFilterCard items={TABS.map((t) => ({ ...t, count: hitung[t.value] }))} value={tab} onChange={setTab} aksi={<UnduhRekapPklButton />} />
+        <BelumDaftarPklCard />
+      </div>
+
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#E0F2FE", color: "#0EA5E9" }}><ClipboardList size={18} /></span>
+          <p className="min-w-0 flex-1 text-base font-extrabold text-slate-900 dark:text-white">Pendaftaran PKL</p>
+          <div className="relative w-full sm:w-72">
+            <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari tempat, siswa, NIS, kelas…"
+              className="h-10 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3] dark:bg-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400" />
+          </div>
+        </div>
+
+
+
+        <div className="space-y-2 md:hidden">
+          {loading ? (
+            [0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />)
+          ) : grup.length === 0 ? (
+            <p className="py-10 text-center text-sm font-semibold text-slate-500 dark:text-slate-400">Tidak ada pendaftaran</p>
+          ) : pg.pageItems.map((g) => (
+            <div key={g.key} className="rounded-3xl bg-white p-3.5 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]">
+              <p className={`text-sm font-bold ${g.key === TANPA ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-white"}`}>{g.nama}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-1">
+                {g.key !== TANPA && <span className="rounded-lg bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-600 dark:text-slate-200">Kuota {kuotaPeta.has(g.key) ? `${kuotaPeta.get(g.key)!.terisi}/${g.kuota ?? "-"}` : g.kuota ?? "-"}</span>}
+                {g.key !== TANPA && <GenderChip jk={g.jenisKelamin} />}
+                {kuotaPeta.get(g.key)?.penuh && <KuotaTerpenuhiChip />}
+                {(["MENUNGGU", "DITERIMA", "DITOLAK"] as StatusPendaftaran[]).map((st) => {
+                  const n = g.rows.filter((r) => r.status === st).length;
+                  if (!n) return null;
+                  const cfg = STATUS_PENDAFTARAN_CFG[st];
+                  return (
+                    <span key={st} className="rounded-lg px-2 py-0.5 text-[10px] font-bold" style={{ background: cfg.bg, color: cfg.clr }}>
+                      {n} {st === "MENUNGGU" ? "menunggu" : st === "DITERIMA" ? "terverifikasi" : "ditolak"}
+                    </span>
+                  );
+                })}
+              </div>
+              <button type="button" onClick={() => setBukaKey(g.key)}
+                className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#3E03B3] text-xs font-bold text-white">
+                <Users size={13} /> Lihat siswa ({g.rows.length})
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-700 md:block">
+          {tabelInstansi}
         </div>
         {!loading && <TablePager pg={pg} className="mt-3" />}
       </div>
 
       <DaftarInstansiList list={instansi.list} loading={instansi.loading} pagerLengkap />
+    </div>
 
       <AnimatePresence>
         {grupBuka && (
@@ -238,6 +292,6 @@ export default function AdminPendaftaranPklPage() {
             onTolak={async (alasan) => { if (await aksi(tolakTarget, "tolak", { alasan })) setTolakTarget(null); }} />
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }

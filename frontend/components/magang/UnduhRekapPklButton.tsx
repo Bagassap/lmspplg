@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileSpreadsheet, Loader2 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 
-export function UnduhRekapPklButton() {
+export function UnduhRekapPklButton({ className = "w-full" }: { className?: string } = {}) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +36,7 @@ export function UnduhRekapPklButton() {
 
   return (
     <button type="button" onClick={unduh} disabled={busy}
-      className="flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#3E03B3] text-xs font-bold text-white disabled:opacity-60">
+      className={`flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#3E03B3] text-xs font-bold text-white disabled:opacity-60 ${className}`}>
       {busy ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />} Unduh Rekap Excel
     </button>
   );
