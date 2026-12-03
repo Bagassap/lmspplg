@@ -88,13 +88,14 @@ export function AbsensiDesktopShell({
   const lengkap = statistik.total > 0 && statistik.sudahAbsen >= statistik.total;
 
   return (
-    <div className="hidden space-y-4 p-1 lg:block">
+    <div className="hidden grid-cols-[minmax(0,1fr)_19rem] items-stretch gap-4 p-1 lg:grid xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-4">
       <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">{judul}</h1>
-          {aksi && <div className="flex shrink-0 items-center gap-2">{aksi}</div>}
+          {aksi && <div className="flex flex-wrap items-center justify-end gap-2">{aksi}</div>}
         </div>
-        <div className={`mt-4 grid gap-3 ${filterTambahan ? "grid-cols-5" : "grid-cols-3"}`}>
+        <div className={`mt-4 grid gap-3 ${filterTambahan ? "grid-cols-3 2xl:grid-cols-5" : "grid-cols-3"}`}>
           <KotakPilihan label={`Pilih ${labelPilihan}`} nilai={kelas?.nama ?? `Pilih ${labelPilihan.toLowerCase()}`}>
             <select value={selectedId} onChange={(e) => onKelas(e.target.value)} aria-label={`Pilih ${labelPilihan.toLowerCase()}`}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
@@ -115,8 +116,7 @@ export function AbsensiDesktopShell({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800">
+        <div className="min-w-0 flex-1 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800">
           <div className="flex items-center gap-3 px-5 py-4">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#22A06B]" />
             <p className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -133,6 +133,7 @@ export function AbsensiDesktopShell({
           </div>
           {tabel}
         </div>
+      </div>
 
         <div className="flex min-w-0 flex-col gap-4">
           <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
@@ -167,9 +168,8 @@ export function AbsensiDesktopShell({
               </div>
             </div>
           </div>
-          {samping}
+          {samping && <div className="flex min-h-0 flex-1 flex-col [&>*]:flex-1">{samping}</div>}
         </div>
-      </div>
     </div>
   );
 }
