@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList, Search, Plus, Pencil, Trash2, Send, CalendarClock, GraduationCap, Code2, ListChecks, PenLine,
   SlidersHorizontal, CheckCircle, X, ChevronRight,
-  Clock, CheckCircle2, Eye,
+  Clock, CheckCircle2, Eye, Tag, Users, UserRound, Inbox, Settings2,
 } from "lucide-react";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { formatTgl, isTugasActive, tipeLabel } from "./types";
@@ -134,14 +134,14 @@ export function TugasListCard({
           <table className="w-full table-fixed text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
               <tr>
-                <th className="whitespace-nowrap pl-5 pr-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Tugas</th>
-                <th className="hidden w-[132px] 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Jenis</th>
-                <th className="hidden xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Mata Pelajaran</th>
-                <th className="w-[124px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Kelas</th>
-                <th className="hidden 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Pengajar</th>
-                <th className="hidden w-[140px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Deadline</th>
-                <th className="hidden w-[112px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Terkumpul</th>
-                <th className="w-[156px] whitespace-nowrap px-5 text-right py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
+                <th className="whitespace-nowrap pl-5 pr-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><ClipboardList size={13} className="shrink-0 text-[#8B5CF6]" />Tugas</span></th>
+                <th className="hidden w-[132px] 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><Tag size={13} className="shrink-0 text-[#8B5CF6]" />Jenis</span></th>
+                <th className="hidden xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><GraduationCap size={13} className="shrink-0 text-[#8B5CF6]" />Mata Pelajaran</span></th>
+                <th className="w-[124px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><Users size={13} className="shrink-0 text-[#8B5CF6]" />Kelas</span></th>
+                <th className="hidden 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><UserRound size={13} className="shrink-0 text-[#8B5CF6]" />Pengajar</span></th>
+                <th className="hidden w-[140px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><CalendarClock size={13} className="shrink-0 text-[#8B5CF6]" />Deadline</span></th>
+                <th className="hidden w-[112px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5"><Inbox size={13} className="shrink-0 text-[#8B5CF6]" />Terkumpul</span></th>
+                <th className="w-[156px] whitespace-nowrap px-5 text-right py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400"><span className="flex items-center gap-1.5 justify-end"><Settings2 size={13} className="shrink-0 text-[#8B5CF6]" />Aksi</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
