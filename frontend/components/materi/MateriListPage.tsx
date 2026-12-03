@@ -180,13 +180,16 @@ export function MateriListPage({
             </div>
           )}
           {!loading && filtered.length > 0 && (
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full table-fixed text-left text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
                 <tr>
-                  {["Materi", "Jenis", "Mata Pelajaran", "Kelas", "Pengajar", "Tanggal"].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
-                  ))}
-                  <th className="sticky right-0 whitespace-nowrap bg-slate-50 px-5 py-3 text-right text-[11px] font-bold text-slate-500 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-700 dark:text-slate-400">Aksi</th>
+                  <th className="whitespace-nowrap pl-5 pr-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Materi</th>
+                  <th className="hidden w-[100px] 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Jenis</th>
+                  <th className="hidden xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Mata Pelajaran</th>
+                  <th className="w-[124px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Kelas</th>
+                  <th className="hidden 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Pengajar</th>
+                  <th className="hidden w-[140px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Tanggal</th>
+                  <th className="w-[192px] whitespace-nowrap px-5 text-right py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -195,12 +198,12 @@ export function MateriListPage({
                   const pembuat = namaOrang(m.createdBy.nama);
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                      <td className="py-3 pl-5 pr-3">
-                        <button type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="flex max-w-[300px] items-center gap-3 text-left">
+                      <td className="overflow-hidden py-3 pl-5 pr-3">
+                        <button data-keep-style type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="flex w-full min-w-0 items-center gap-3 text-left">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
                             <FileText size={17} />
                           </span>
-                          <span className="min-w-0">
+                          <span className="min-w-0 flex-1">
                             <span className="line-clamp-1 text-sm font-bold text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{m.judul}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                               <Paperclip size={10} className="shrink-0" />
@@ -209,51 +212,51 @@ export function MateriListPage({
                           </span>
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="hidden 2xl:table-cell overflow-hidden whitespace-nowrap px-3 py-3">
                         <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold" style={{ background: `${jenis.warna}1A`, color: jenis.warna }}>
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: jenis.warna }} />{jenis.label}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="hidden xl:table-cell overflow-hidden px-3 py-3">
                         <span className="block max-w-[170px] truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={m.mapel}>{m.mapel}</span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="overflow-hidden whitespace-nowrap px-3 py-3">
                         <span title={m.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
                           {m.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{m.kelasList.length}</span>}
                           <span className={m.kelasList.length ? "" : "pl-1.5"}>{m.kelasList.length ? "Kelas" : "Semua kelas"}</span>
                         </span>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="hidden 2xl:table-cell overflow-hidden px-3 py-3">
                         <span className="flex max-w-[180px] items-center gap-2">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ background: warnaInisial(pembuat) }}>{inisial(pembuat)}</span>
                           <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="hidden xl:table-cell overflow-hidden whitespace-nowrap px-3 py-3">
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#22A06B]/50 bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
                           <CalendarDays size={11} /> {formatDate(m.createdAt)}
                         </span>
                       </td>
-                      <td className="sticky right-0 whitespace-nowrap bg-white px-5 py-3 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-800">
+                      <td className="overflow-hidden whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
+                          <button data-keep-style onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
                             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                             <Eye size={14} />
                           </button>
                           {m.fileUrl && (
-                            <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" title="Unduh file" aria-label="Unduh file"
+                            <a data-keep-style href={m.fileUrl} target="_blank" rel="noopener noreferrer" title="Unduh file" aria-label="Unduh file"
                               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0EA5E9]/10 text-[#0284C7] transition-colors hover:bg-[#0EA5E9] hover:text-white dark:bg-[#0EA5E9]/20 dark:text-[#7DD3FC]">
                               <Download size={14} />
                             </a>
                           )}
                           {canEdit(m) && (
                             <>
-                              <button onClick={() => { setEditItem(m); setModalOpen(true); }} title="Edit" aria-label="Edit"
+                              <button data-keep-style onClick={() => { setEditItem(m); setModalOpen(true); }} title="Edit" aria-label="Edit"
                                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
                                 <Pencil size={14} />
                               </button>
-                              <button onClick={() => handleDelete(m)} title="Hapus" aria-label="Hapus"
+                              <button data-keep-style onClick={() => handleDelete(m)} title="Hapus" aria-label="Hapus"
                                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
                                 <Trash2 size={14} />
                               </button>

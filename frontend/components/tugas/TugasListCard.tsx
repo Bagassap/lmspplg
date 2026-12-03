@@ -131,13 +131,17 @@ export function TugasListCard({
           </div>
         )}
         {!loading && shown.length > 0 && (
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full table-fixed text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
               <tr>
-                {["Tugas", "Jenis", "Mata Pelajaran", "Kelas", "Pengajar", "Deadline", "Terkumpul"].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
-                ))}
-                <th className="sticky right-0 whitespace-nowrap bg-slate-50 px-5 py-3 text-right text-[11px] font-bold text-slate-500 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-700 dark:text-slate-400">Aksi</th>
+                <th className="whitespace-nowrap pl-5 pr-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Tugas</th>
+                <th className="hidden w-[132px] 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Jenis</th>
+                <th className="hidden xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Mata Pelajaran</th>
+                <th className="w-[124px] whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Kelas</th>
+                <th className="hidden 2xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Pengajar</th>
+                <th className="hidden w-[140px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Deadline</th>
+                <th className="hidden w-[112px] xl:table-cell whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Terkumpul</th>
+                <th className="w-[156px] whitespace-nowrap px-5 text-right py-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -149,12 +153,12 @@ export function TugasListCard({
                 const aktif = isTugasActive(t);
                 return (
                   <tr key={t.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                    <td className="py-3 pl-5 pr-3">
-                      <button type="button" onClick={() => onLihatSubmisi(t)} className="flex max-w-[280px] items-center gap-3 text-left">
+                    <td className="overflow-hidden py-3 pl-5 pr-3">
+                      <button data-keep-style type="button" onClick={() => onLihatSubmisi(t)} className="flex w-full min-w-0 items-center gap-3 text-left">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
                           <IkonJenis size={17} />
                         </span>
-                        <span className="min-w-0">
+                        <span className="min-w-0 flex-1">
                           <span className="line-clamp-1 text-sm font-bold text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{t.judul}</span>
                           <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             <Clock size={10} className="shrink-0" />
@@ -163,51 +167,51 @@ export function TugasListCard({
                         </span>
                       </button>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td className="hidden 2xl:table-cell overflow-hidden whitespace-nowrap px-3 py-3">
                       <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold" style={{ background: `${jenis.warna}1A`, color: jenis.warna }}>
                         <span className="h-1.5 w-1.5 rounded-full" style={{ background: jenis.warna }} />{tipeLabel(t.tipe)}
                       </span>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="hidden xl:table-cell overflow-hidden px-3 py-3">
                       <span className="block max-w-[160px] truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={t.mapel}>{t.mapel}</span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td className="overflow-hidden whitespace-nowrap px-3 py-3">
                       <span title={t.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
                         {t.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{t.kelasList.length}</span>}
                         <span className={t.kelasList.length ? "" : "pl-1.5"}>{t.kelasList.length ? "Kelas" : "Semua kelas"}</span>
                       </span>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="hidden 2xl:table-cell overflow-hidden px-3 py-3">
                       <span className="flex max-w-[170px] items-center gap-2">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ background: warnaInisial(pembuat) }}>{inisial(pembuat)}</span>
                         <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td className="hidden xl:table-cell overflow-hidden whitespace-nowrap px-3 py-3">
                       <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${aktif ? "border-[#22A06B]/50 bg-[#22A06B]/10 text-[#15803D] dark:text-[#86EFAC]" : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}>
                         <CalendarClock size={11} /> {formatTgl(t.deadline)}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td className="hidden xl:table-cell overflow-hidden whitespace-nowrap px-3 py-3">
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#A855F7]/50 bg-[#A855F7]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#7E22CE] dark:text-[#D8B4FE]">
                         <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#A855F7] px-1 text-[10px] font-extrabold text-white">{cnt}</span>
                         Siswa
                       </span>
                     </td>
-                    <td className="sticky right-0 whitespace-nowrap bg-white px-5 py-3 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-800">
+                    <td className="overflow-hidden whitespace-nowrap px-5 py-3">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button onClick={() => onLihatSubmisi(t)} title="Lihat pengumpulan" aria-label="Lihat pengumpulan"
+                        <button data-keep-style onClick={() => onLihatSubmisi(t)} title="Lihat pengumpulan" aria-label="Lihat pengumpulan"
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                           <Eye size={14} />
                         </button>
                         {canEdit(t) && (
                           <>
-                            <button onClick={() => onEditTugas(t)} title="Edit" aria-label="Edit"
+                            <button data-keep-style onClick={() => onEditTugas(t)} title="Edit" aria-label="Edit"
                               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => onDeleteTugas(t.id)} title="Hapus" aria-label="Hapus"
+                            <button data-keep-style onClick={() => onDeleteTugas(t.id)} title="Hapus" aria-label="Hapus"
                               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
                               <Trash2 size={14} />
                             </button>
