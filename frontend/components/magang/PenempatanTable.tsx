@@ -14,8 +14,9 @@ import { namaSiswa, namaOrang } from "@/lib/nama";
 const PAGE_SIZE = 10;
 
 export function PenempatanTable({
-  loading, list, busyId, canManage = true, mobileNative = false, onUbahStatus, onEdit, onHapus, onTetapkanTempat,
+  loading, list, busyId, canManage = true, mobileNative = false, onUbahStatus, onEdit, onHapus, onTetapkanTempat, tanpaBingkai = false,
 }: {
+  tanpaBingkai?: boolean;
   loading: boolean;
   list: PenempatanMagang[];
   busyId?: string | null;
@@ -61,7 +62,7 @@ export function PenempatanTable({
   };
 
   return (
-    <div className={app && mobileNative ? "lg:overflow-hidden lg:rounded-3xl lg:border lg:border-slate-100 lg:bg-white lg:shadow-sm dark:lg:border-slate-700 dark:lg:bg-slate-800" : "overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"}>
+    <div className={tanpaBingkai ? "" : app && mobileNative ? "lg:overflow-hidden lg:rounded-3xl lg:border lg:border-slate-100 lg:bg-white lg:shadow-sm dark:lg:border-slate-700 dark:lg:bg-slate-800" : "overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"}>
       {loading ? (
         <div className="space-y-3 p-6">
           {Array.from({ length: 4 }).map((_, i) => (

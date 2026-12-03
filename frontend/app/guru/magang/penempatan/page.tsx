@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Briefcase, ChevronLeft } from "lucide-react";
+import { BarChart3, Briefcase, Building2, ChevronLeft, ChevronRight } from "lucide-react";
+import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
+import { STATUS_PENEMPATAN_CFG, type StatusPenempatan } from "@/components/magang/types";
+import { namaSiswa } from "@/lib/nama";
 import { PenempatanTable } from "@/components/magang/PenempatanTable";
 import type { PenempatanMagang } from "@/components/magang/types";
 import { AppEmpty } from "@/components/app/AppUI";
@@ -25,8 +28,97 @@ export default function GuruMagangPenempatanPage() {
   useEffect(() => { muat(); }, [muat]);
   useAutoRefresh(muat);
 
+  const [cari, setCari] = useState("");
+  const [status, setStatus] = useState<StatusPenempatan | "">("");
+  const [instansi, setInstansi] = useState("");
+  const [kelas, setKelas] = useState("");
+  const jumlah = (st: StatusPenempatan) => list.filter((p) => p.status === st).length;
+  const daftarInstansi = useMemo(() => {
+    const peta = new Map<string, { id: string; nama: string; n: number }>();
+    list.forEach((p) => {
+      const g = peta.get(p.tempatMagang.id) ?? { id: p.tempatMagang.id, nama: p.tempatMagang.namaTempat, n: 0 };
+      g.n += 1;
+      peta.set(p.tempatMagang.id, g);
+    });
+    return [...peta.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }));
+  }, [list]);
+  const kelasOpsi = useMemo(() => Array.from(new Set(list.map((p) => p.siswa.kelas.nama))).sort((a, b) => a.localeCompare(b, "id")), [list]);
+  const tersaring = useMemo(() => {
+    const k = cari.trim().toLowerCase();
+    return list.filter((p) => (!status || p.status === status)
+      && (!instansi || p.tempatMagang.id === instansi)
+      && (!kelas || p.siswa.kelas.nama === kelas)
+      && (!k || namaSiswa(p.siswa.nama ?? p.siswa.user?.nama ?? "").toLowerCase().includes(k) || p.siswa.nis.includes(k) || p.tempatMagang.namaTempat.toLowerCase().includes(k)));
+  }, [list, status, instansi, kelas, cari]);
+  const bukanBatal = list.length - jumlah("BATAL");
+  const persenAktif = bukanBatal > 0 ? Math.round(((jumlah("AKTIF") + jumlah("SELESAI")) / bukanBatal) * 100) : 0;
+  const STATUS_OPSI: StatusPenempatan[] = ["AKTIF", "MENUNGGU", "SELESAI", "BATAL"];
+
   return (
-    <div className="lg:p-1">
+    <>
+    <PanelDesktopShell
+      judul="Siswa Bimbingan PKL"
+      filter={<>
+        <PilihanSelect label="Status" value={status} onChange={setStatus}
+          options={[{ value: "", label: `Semua (${list.length})` }, ...STATUS_OPSI.map((st) => ({ value: st, label: `${STATUS_PENEMPATAN_CFG[st].label} (${jumlah(st)})` }))]} />
+        <PilihanSelect label="Instansi" value={instansi} onChange={setInstansi}
+          options={[{ value: "", label: "Semua instansi" }, ...daftarInstansi.map((i) => ({ value: i.id, label: i.nama }))]} />
+        <PilihanSelect label="Kelas" value={kelas} onChange={setKelas}
+          options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
+      </>}
+      sampingIkutTinggi
+      judulData="Daftar Siswa Bimbingan"
+      jumlah={tersaring.length}
+      cari={cari}
+      onCari={setCari}
+      placeholderCari="Cari siswa, NIS, instansi…"
+      tabel={!loading && list.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-700">
+            <Briefcase size={24} className="text-slate-300 dark:text-slate-500" />
+          </div>
+          <p className="text-sm font-semibold text-slate-500 dark:text-slate-300">Belum ada siswa bimbingan PKL</p>
+          <p className="max-w-sm text-xs text-slate-400">Admin akan menetapkan Anda sebagai pembimbing saat menempatkan siswa ke tempat magang.</p>
+        </div>
+      ) : <PenempatanTable loading={loading} list={tersaring} canManage={false} tanpaBingkai />}
+      samping={<>
+        <KartuSamping judul="Statistik Bimbingan" ikon={<BarChart3 size={18} />}>
+          <StatistikRingkas
+            persen={persenAktif}
+            labelPersen="siswa sudah berjalan PKL"
+            status={{ teks: jumlah("MENUNGGU") === 0 ? "Semua terverifikasi" : `${jumlah("MENUNGGU")} menunggu`, ok: jumlah("MENUNGGU") === 0 }}
+            segmen={[
+              { label: "Aktif", nilai: jumlah("AKTIF"), warna: "#22A06B" },
+              { label: "Selesai", nilai: jumlah("SELESAI"), warna: "#D97706" },
+              { label: "Menunggu", nilai: jumlah("MENUNGGU"), warna: "#8B5CF6" },
+              { label: "Batal", nilai: jumlah("BATAL"), warna: "#EF4444" },
+            ]}
+            kaki={[
+              { label: "Total siswa", nilai: `${list.length}` },
+              { label: "Instansi", nilai: `${daftarInstansi.length}` },
+            ]}
+          />
+        </KartuSamping>
+        <KartuSamping judul={`Instansi Bimbingan (${daftarInstansi.length})`} ikon={<Building2 size={18} />} warnaIkon="#FFE9E2" className="flex flex-col">
+          <div className="-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
+            {daftarInstansi.length === 0 ? (
+              <p className="py-6 text-center text-xs font-semibold text-slate-400">Belum ada instansi</p>
+            ) : daftarInstansi.map((i) => (
+              <button key={i.id} type="button" onClick={() => setInstansi(instansi === i.id ? "" : i.id)}
+                className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors ${instansi === i.id ? "bg-[#3E03B3]/10 dark:bg-[#3E03B3]/30" : "hover:bg-slate-50 dark:hover:bg-slate-700/50"}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9E2] text-[#E8562B] dark:bg-slate-700 dark:text-[#FDBA74]"><Building2 size={15} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{i.nama}</span>
+                  <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{i.n} siswa bimbingan</span>
+                </span>
+                <ChevronRight size={14} className="shrink-0 text-slate-400" />
+              </button>
+            ))}
+          </div>
+        </KartuSamping>
+      </>}
+    />
+    <div className="lg:hidden">
 
       {appMode ? (
         <div data-pkl-header className="mb-5 lg:hidden">
@@ -62,5 +154,6 @@ export default function GuruMagangPenempatanPage() {
         )}
       </div>
     </div>
+    </>
   );
 }
