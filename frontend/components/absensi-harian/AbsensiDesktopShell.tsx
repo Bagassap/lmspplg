@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { BarChart3, CalendarDays, ChevronDown, Search } from "lucide-react";
 import { formatTglSlash } from "./shared";
+import { StatistikRingkas } from "@/components/shared/PanelDesktop";
 import type { FilterAbsensi } from "./types";
 
 type OpsiFilter = { key: FilterAbsensi | null; label: string; count: number };
@@ -20,41 +21,6 @@ function KotakPilihan({ label, nilai, ikon, children }: { label: string; nilai: 
       </div>
       {ikon ?? <ChevronDown size={16} className="shrink-0 text-slate-400" />}
       {children}
-    </div>
-  );
-}
-
-function Gauge({ persen }: { persen: number }) {
-  const r = 70;
-  const keliling = 2 * Math.PI * r;
-  const busur = keliling * 0.75;
-  const isi = busur * Math.min(100, Math.max(0, persen)) / 100;
-  return (
-    <div className="relative mx-auto h-44 w-44">
-      <svg viewBox="0 0 180 180" className="h-full w-full rotate-[135deg]">
-        <circle cx="90" cy="90" r={r} fill="none" strokeWidth="14" strokeLinecap="round"
-          className="stroke-slate-100 dark:stroke-slate-700" strokeDasharray={`${busur} ${keliling}`} />
-        <circle cx="90" cy="90" r={r} fill="none" strokeWidth="14" strokeLinecap="round" stroke="url(#gaugeAbsensi)"
-          strokeDasharray={`${isi} ${keliling}`} className="transition-all duration-700" />
-        <defs>
-          <linearGradient id="gaugeAbsensi" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#7C3AED" />
-            <stop offset="100%" stopColor="#3E03B3" />
-          </linearGradient>
-        </defs>
-      </svg>
-      <p className="absolute inset-0 flex items-center justify-center text-3xl font-black tabular-nums text-slate-900 dark:text-white">{persen}%</p>
-    </div>
-  );
-}
-
-function Petak({ label, nilai, warna }: { label: string; nilai: number; warna: string }) {
-  return (
-    <div className="rounded-2xl p-3.5" style={{ background: `${warna}1F` }}>
-      <p className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: warna }}>{label}</p>
-      <p className="mt-1.5 text-2xl font-black leading-none tabular-nums text-slate-900 dark:text-white">
-        {nilai} <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">siswa</span>
-      </p>
     </div>
   );
 }
@@ -84,7 +50,6 @@ export function AbsensiDesktopShell({
   const kelas = kelasOptions.find((k) => k.id === selectedId);
   const filterAktif = filterOptions.find((f) => f.key === activeFilter) ?? filterOptions[0];
   const persen = statistik.total > 0 ? Math.round((statistik.hadir / statistik.total) * 100) : 0;
-  const persenAbsen = statistik.total > 0 ? Math.round((statistik.sudahAbsen / statistik.total) * 100) : 0;
   const lengkap = statistik.total > 0 && statistik.sudahAbsen >= statistik.total;
 
   return (
@@ -144,29 +109,22 @@ export function AbsensiDesktopShell({
               <p className="min-w-0 flex-1 truncate text-base font-extrabold text-slate-900 dark:text-white">Statistik Kehadiran</p>
             </div>
 
-            <div className="mt-4"><Gauge persen={persen} /></div>
-            <div className="-mt-4 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-                <span className={`h-2 w-2 rounded-full ${lengkap ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
-                {lengkap ? "Absensi lengkap" : "Belum lengkap"}
-              </span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Petak label="Hadir" nilai={statistik.hadir} warna="#22A06B" />
-              <Petak label="Izin" nilai={statistik.izin} warna="#3B82F6" />
-              <Petak label="Sakit" nilai={statistik.sakit} warna="#F26A3D" />
-              <Petak label="Alpa" nilai={statistik.alpa} warna="#94A3B8" />
-            </div>
-
-            <div className="mt-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-900/60">
-              <p className="text-sm font-black tabular-nums text-slate-900 dark:text-white">
-                {statistik.sudahAbsen} / {statistik.total} <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">siswa sudah absen · {statistik.pulang} pulang</span>
-              </p>
-              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                <div className="h-full rounded-full transition-all" style={{ width: `${persenAbsen}%`, background: "#3E03B3" }} />
-              </div>
-            </div>
+            <StatistikRingkas
+              persen={persen}
+              labelPersen="siswa hadir hari ini"
+              status={{ teks: lengkap ? "Absensi lengkap" : "Belum lengkap", ok: lengkap }}
+              segmen={[
+                { label: "Hadir", nilai: statistik.hadir, warna: "#22A06B" },
+                { label: "Izin", nilai: statistik.izin, warna: "#3B82F6" },
+                { label: "Sakit", nilai: statistik.sakit, warna: "#F26A3D" },
+                { label: "Alpa", nilai: statistik.alpa, warna: "#94A3B8" },
+                { label: "Belum absen", nilai: Math.max(0, statistik.total - statistik.sudahAbsen), warna: "#8B5CF6" },
+              ]}
+              kaki={[
+                { label: "Sudah absen", nilai: `${statistik.sudahAbsen}/${statistik.total}` },
+                { label: "Sudah pulang", nilai: `${statistik.pulang}` },
+              ]}
+            />
           </div>
           {samping && <div className="flex min-h-0 flex-1 flex-col [&>*]:flex-1">{samping}</div>}
         </div>

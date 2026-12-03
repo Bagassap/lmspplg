@@ -4,7 +4,7 @@ import { JudulKolom } from "@/components/shared/JudulKolom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { BarChart3, CheckCircle2, ClipboardList, Clock, Search, Users, XCircle } from "lucide-react";
-import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
+import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
 import { useToast } from "@/components/shared/ToastSystem";
 import { PendaftarTempatModal, namaPendaftar } from "@/components/magang/PendaftarTempatModal";
 import { DaftarInstansiList, useDaftarInstansi } from "@/components/magang/DaftarInstansiList";
@@ -205,19 +205,20 @@ export default function AdminPendaftaranPklPage() {
       </>}
       samping={<>
         <KartuSamping judul="Statistik Pendaftaran" ikon={<BarChart3 size={18} />}>
-          <div className="mt-4"><Gauge persen={persenVerif} /></div>
-          <div className="-mt-4 flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-              <span className={`h-2 w-2 rounded-full ${hitung.MENUNGGU === 0 ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
-              {hitung.MENUNGGU === 0 ? "Semua sudah diproses" : `${hitung.MENUNGGU} menunggu verifikasi`}
-            </span>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <Petak label="Menunggu" nilai={hitung.MENUNGGU} warna="#3E03B3" satuan="siswa" />
-            <Petak label="Terverifikasi" nilai={hitung.DITERIMA} warna="#22A06B" satuan="siswa" />
-            <Petak label="Ditolak" nilai={hitung.DITOLAK} warna="#DC2626" satuan="siswa" />
-            <Petak label="Instansi" nilai={grup.filter((g) => g.key !== TANPA).length} warna="#0EA5E9" />
-          </div>
+          <StatistikRingkas
+            persen={persenVerif}
+            labelPersen="pendaftar terverifikasi"
+            status={{ teks: hitung.MENUNGGU === 0 ? "Semua diproses" : `${hitung.MENUNGGU} menunggu`, ok: hitung.MENUNGGU === 0 }}
+            segmen={[
+              { label: "Terverifikasi", nilai: hitung.DITERIMA, warna: "#22A06B" },
+              { label: "Menunggu", nilai: hitung.MENUNGGU, warna: "#8B5CF6" },
+              { label: "Ditolak", nilai: hitung.DITOLAK, warna: "#EF4444" },
+            ]}
+            kaki={[
+              { label: "Total pendaftar", nilai: `${list.length}` },
+              { label: "Instansi dipilih", nilai: `${grup.filter((g) => g.key !== TANPA).length}` },
+            ]}
+          />
         </KartuSamping>
         <DaftarInstansiList list={instansi.list} loading={instansi.loading} pagerLengkap />
       </>}

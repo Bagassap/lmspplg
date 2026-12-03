@@ -66,6 +66,60 @@ export function Petak({ label, nilai, warna, satuan }: { label: string; nilai: n
   );
 }
 
+export type SegmenStat = { label: string; nilai: number; warna: string };
+
+export function StatistikRingkas({ persen, labelPersen, status, segmen, kaki }: {
+  persen: number;
+  labelPersen: string;
+  status: { teks: string; ok: boolean };
+  segmen: SegmenStat[];
+  kaki?: { label: string; nilai: string }[];
+}) {
+  const total = segmen.reduce((n, x) => n + x.nilai, 0);
+  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+  return (
+    <div className="mt-4">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[40px] font-black leading-none tabular-nums text-slate-900 dark:text-white">{persen}<span className="text-xl text-slate-400">%</span></p>
+          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{labelPersen}</p>
+        </div>
+        <span className={`mb-1 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold ${status.ok ? "bg-[#22A06B]/12 text-[#15803D] dark:text-[#86EFAC]" : "bg-[#F26A3D]/12 text-[#C2410C] dark:text-[#FDBA74]"}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${status.ok ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />{status.teks}
+        </span>
+      </div>
+
+      <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+        {segmen.filter((x) => x.nilai > 0).map((x) => (
+          <div key={x.label} className="h-full transition-all duration-700 first:rounded-l-full last:rounded-r-full" style={{ width: `${(x.nilai / Math.max(total, 1)) * 100}%`, background: x.warna }} title={`${x.label}: ${x.nilai}`} />
+        ))}
+      </div>
+
+      <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-700/60">
+        {segmen.map((x) => (
+          <div key={x.label} className="flex items-center gap-2.5 py-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-[4px]" style={{ background: x.warna }} />
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-600 dark:text-slate-300">{x.label}</span>
+            <span className="text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">{x.nilai}</span>
+            <span className="w-10 text-right text-[11px] font-semibold tabular-nums text-slate-400">{pct(x.nilai)}%</span>
+          </div>
+        ))}
+      </div>
+
+      {kaki && kaki.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {kaki.map((k) => (
+            <div key={k.label} className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-900/60">
+              <p className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{k.label}</p>
+              <p className="mt-0.5 truncate text-base font-black tabular-nums text-slate-900 dark:text-white">{k.nilai}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function KartuSamping({ judul, ikon, warnaIkon = "#EFE9FD", aksi, children, className = "" }: {
   judul: string; ikon: ReactNode; warnaIkon?: string; aksi?: ReactNode; children: ReactNode; className?: string;
 }) {

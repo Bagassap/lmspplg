@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { BarChart3, Building2, ChevronLeft, ChevronRight, Clock, FileClock, FileDown, FileText, Loader2, Search, Trash2, Users } from "lucide-react";
 import { BelumIsiFormModal } from "@/components/magang/BelumIsiFormModal";
-import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
+import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
 import { useToast } from "@/components/shared/ToastSystem";
 
 import { KelolaTempatModal } from "@/components/magang/KelolaTempatModal";
@@ -393,19 +393,21 @@ export default function AdminMagangPenempatanPage() {
       </>}
       samping={<>
         <KartuSamping judul="Statistik Penempatan" ikon={<BarChart3 size={18} />}>
-          <div className="mt-4"><Gauge persen={persenBerjalan} /></div>
-          <div className="-mt-4 flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-              <span className={`h-2 w-2 rounded-full ${jumlahStatus("MENUNGGU") === 0 ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
-              {jumlahStatus("MENUNGGU") === 0 ? "Tidak ada yang menunggu" : `${jumlahStatus("MENUNGGU")} perlu diverifikasi`}
-            </span>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <Petak label="Menunggu" nilai={jumlahStatus("MENUNGGU")} warna="#3E03B3" satuan="siswa" />
-            <Petak label="Aktif" nilai={jumlahStatus("AKTIF")} warna="#22A06B" satuan="siswa" />
-            <Petak label="Selesai" nilai={jumlahStatus("SELESAI")} warna="#D97706" satuan="siswa" />
-            <Petak label="Belum isi form" nilai={belumIsiForm} warna="#0EA5E9" satuan="siswa" />
-          </div>
+          <StatistikRingkas
+            persen={persenBerjalan}
+            labelPersen="siswa sudah berjalan PKL"
+            status={{ teks: jumlahStatus("MENUNGGU") === 0 ? "Tidak ada antrean" : `${jumlahStatus("MENUNGGU")} perlu verifikasi`, ok: jumlahStatus("MENUNGGU") === 0 }}
+            segmen={[
+              { label: "Aktif", nilai: jumlahStatus("AKTIF"), warna: "#22A06B" },
+              { label: "Selesai", nilai: jumlahStatus("SELESAI"), warna: "#D97706" },
+              { label: "Menunggu verifikasi", nilai: jumlahStatus("MENUNGGU"), warna: "#8B5CF6" },
+              { label: "Belum isi form", nilai: belumIsiForm, warna: "#0EA5E9" },
+            ]}
+            kaki={[
+              { label: "Instansi", nilai: `${grup.length}` },
+              { label: "Tanpa pembimbing", nilai: `${penempatanList.filter((p) => p.status === "AKTIF" && !p.guruPembimbing).length}` },
+            ]}
+          />
         </KartuSamping>
         <KartuSamping judul={`Perlu Diproses (${perluProses.length})`} ikon={<Clock size={18} />} warnaIkon="#FFE9E2" className="flex flex-col">
           <div className="-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
