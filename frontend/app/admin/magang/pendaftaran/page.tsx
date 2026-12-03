@@ -40,7 +40,7 @@ export default function AdminPendaftaranPklPage() {
   const instansi = useDaftarInstansi();
   const [list, setList] = useState<PendaftaranMagang[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<StatusPendaftaran | "">("MENUNGGU");
+  const [tab, setTab] = useState<StatusPendaftaran | "">("");
   const [q, setQ] = useState("");
   const [kelasFilter, setKelasFilter] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
