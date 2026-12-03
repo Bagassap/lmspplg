@@ -91,44 +91,22 @@ export function MateriTugasGuruPage() {
   return (
     <div className="space-y-6">
 
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[280px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_1fr]">
         <div>
-          <div className="hidden rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
-            <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
-            <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setCategory("materi")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left text-white transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#3E03B3",
-                  boxShadow: category === "materi" ? "0 8px 24px rgba(62,3,179,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "materi" ? "2px solid #3E03B3" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <BookOpen size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Materi</p>
-                </div>
-              </button>
-
-              <button type="button" onClick={() => setCategory("tugas")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#F26A3D", color: "#FFFFFF",
-                  boxShadow: category === "tugas" ? "0 8px 24px rgba(242,106,61,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "tugas" ? "2px solid #F26A3D" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <Send size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Tugas</p>
-                </div>
-              </button>
+          <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:block">
+            <p className="px-2 pb-3 pt-1 text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">Kategori</p>
+            <div className="flex flex-col gap-1">
+              {([["materi", "Materi", BookOpen, 0], ["tugas", "Tugas", Send, perluReview]] as const).map(([key, label, Ikon, badge]) => {
+                const aktif = category === key;
+                return (
+                  <button key={key} type="button" onClick={() => setCategory(key)}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors ${aktif ? "bg-slate-100 font-bold text-slate-900 dark:bg-slate-900/70 dark:text-white" : "font-semibold text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900/40"}`}>
+                    <Ikon size={18} className={aktif ? "text-[#3E03B3] dark:text-[#C4B5FD]" : ""} />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    {badge > 0 && <span className="rounded-md bg-[#3E03B3] px-1.5 py-0.5 text-[10px] font-bold text-white">{badge}</span>}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
