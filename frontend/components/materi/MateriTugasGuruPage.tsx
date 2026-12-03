@@ -12,6 +12,7 @@ import type { TugasItem, TugasSubmisiItem } from "@/components/tugas/types";
 import { AppUnderlineTabs } from "./AppMateriTugasUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { TugasSubmisiPage } from "@/components/tugas/TugasSubmisiPage";
+import { PilihanSelect } from "@/components/shared/PanelDesktop";
 
 type Category = "materi" | "tugas";
 
@@ -87,51 +88,16 @@ export function MateriTugasGuruPage() {
   }
 
   const perluReview = submisiList.filter((s) => s.status === "TERKIRIM").length;
+  const kategoriPilihan = (
+    <PilihanSelect label="Kategori" value={category} onChange={setCategory}
+      options={[{ value: "materi", label: "Materi" }, { value: "tugas", label: perluReview > 0 ? `Tugas (${perluReview} perlu dinilai)` : "Tugas" }]} />
+  );
 
   return (
     <div className="space-y-6">
 
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[280px_1fr]">
-        <div>
-          <div className="hidden rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
-            <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
-            <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setCategory("materi")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left text-white transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#3E03B3",
-                  boxShadow: category === "materi" ? "0 8px 24px rgba(62,3,179,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "materi" ? "2px solid #3E03B3" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <BookOpen size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Materi</p>
-                </div>
-              </button>
-
-              <button type="button" onClick={() => setCategory("tugas")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#F26A3D", color: "#FFFFFF",
-                  boxShadow: category === "tugas" ? "0 8px 24px rgba(242,106,61,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "tugas" ? "2px solid #F26A3D" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <Send size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Tugas</p>
-                </div>
-              </button>
-            </div>
-          </div>
-
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:block">
+        <div className="lg:hidden">
           {appMode ? (
             <div className="space-y-5 lg:hidden">
               <div>
@@ -207,6 +173,7 @@ export function MateriTugasGuruPage() {
 
         {category === "materi" ? (
           <MateriListPage
+            desktopKategori={kategoriPilihan}
             embedded
             mobileNative
             currentUserId={currentUserId}
@@ -218,6 +185,7 @@ export function MateriTugasGuruPage() {
           />
         ) : (
           <TugasListCard
+            desktopKategori={kategoriPilihan}
             tugasList={tugasList}
             submisiList={submisiList}
             loading={loading}
