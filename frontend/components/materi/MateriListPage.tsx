@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen, Plus, Search, FileText, Download, Pencil, Trash2, Eye,
   AlertCircle, GraduationCap, CalendarDays, ChevronRight,
-  Clock,
+  Clock, Paperclip,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
@@ -42,9 +42,17 @@ function jenisMateri(berkas: string | null): { label: string; warna: string } {
   return JENIS_MATERI.find((j) => j.cocok.test(bersih)) ?? { label: "Berkas", warna: "#7C3AED" };
 }
 
-function pisahGelar(nama: string): [string, string] {
-  const i = nama.indexOf(",");
-  return i < 0 ? [nama, ""] : [nama.slice(0, i).trim(), nama.slice(i + 1).trim()];
+const WARNA_INISIAL = ["#3E03B3", "#F26A3D", "#0EA5E9", "#22A06B", "#A855F7", "#D97706"];
+
+function inisial(nama: string): string {
+  const kata = nama.split(",")[0].replace(/[^A-Za-z\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+  return ((kata[0]?.[0] ?? "") + (kata.length > 1 ? kata[kata.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+function warnaInisial(nama: string): string {
+  let h = 0;
+  for (const c of nama) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return WARNA_INISIAL[h % WARNA_INISIAL.length];
 }
 
 export function MateriListPage({
@@ -183,75 +191,84 @@ export function MateriListPage({
             </div>
           )}
           {!loading && filtered.length > 0 && (
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
                 <tr>
-                  {["No", "Materi", "Jenis", "Mata Pelajaran", "Kelas", "Dibuat Oleh", "Tanggal"].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-3 py-3 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
+                  {["Materi", "Jenis", "Mata Pelajaran", "Kelas", "Pengajar", "Tanggal"].map((h) => (
+                    <th key={h} className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
                   ))}
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksi</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {filtered.map((m, idx) => {
+                {filtered.map((m) => {
                   const jenis = jenisMateri(m.fileName ?? m.fileUrl);
-                  const [namaPembuat, gelar] = pisahGelar(namaOrang(m.createdBy.nama));
+                  const pembuat = namaOrang(m.createdBy.nama);
+                  const kelasTampil = m.kelasList.slice(0, 2);
+                  const sisaKelas = m.kelasList.length - kelasTampil.length;
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                      <td className="py-3.5 pl-5 pr-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold tabular-nums text-slate-600 dark:bg-slate-700 dark:text-slate-200">{idx + 1}</span>
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <button type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="block max-w-[260px] text-left">
-                          <span className="line-clamp-2 text-[13px] font-extrabold uppercase leading-snug text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{m.judul}</span>
-                          <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${m.fileUrl ? "bg-[#22A06B]" : "bg-slate-400"}`} />
-                            <span className="truncate">{m.fileName ?? (m.fileUrl ? "Berkas terlampir" : "Tanpa berkas")}</span>
+                      <td className="py-3 pl-5 pr-3">
+                        <button type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="flex max-w-[300px] items-center gap-3 text-left">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
+                            <FileText size={17} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="line-clamp-1 text-sm font-bold text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{m.judul}</span>
+                            <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <Paperclip size={10} className="shrink-0" />
+                              <span className="truncate">{m.fileName ?? (m.fileUrl ? "Berkas terlampir" : "Tanpa berkas")}</span>
+                            </span>
                           </span>
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3.5">
-                        <span className="inline-flex rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-white" style={{ background: jenis.warna }}>{jenis.label}</span>
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <span className="block max-w-[180px] truncate text-[13px] font-semibold text-slate-700 dark:text-slate-200" title={m.mapel}>{m.mapel}</span>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3.5">
-                        <span title={m.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
-                          {m.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{m.kelasList.length}</span>}
-                          <span className={m.kelasList.length ? "" : "pl-1.5"}>{m.kelasList.length ? "Kelas" : "Semua kelas"}</span>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold" style={{ background: `${jenis.warna}1A`, color: jenis.warna }}>
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: jenis.warna }} />{jenis.label}
                         </span>
                       </td>
-                      <td className="px-3 py-3.5">
-                        <span className="block max-w-[170px] truncate text-[11.5px] font-extrabold uppercase text-slate-800 dark:text-slate-100">{namaPembuat}</span>
-                        {gelar && <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{gelar}</span>}
+                      <td className="px-3 py-3">
+                        <span className="block max-w-[170px] truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={m.mapel}>{m.mapel}</span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#22A06B]/50 bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
-                          <CalendarDays size={11} /> {formatDate(m.createdAt)}
+                      <td className="px-3 py-3">
+                        {m.kelasList.length ? (
+                          <div className="flex flex-wrap items-center gap-1" title={m.kelasList.map((k) => k.nama).join(", ")}>
+                            {kelasTampil.map((k) => (
+                              <span key={k.id} className="rounded-md bg-[#3E03B3]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">{k.nama}</span>
+                            ))}
+                            {sisaKelas > 0 && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">+{sisaKelas}</span>}
+                          </div>
+                        ) : <span className="text-xs text-slate-400">Semua kelas</span>}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="flex max-w-[180px] items-center gap-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ background: warnaInisial(pembuat) }}>{inisial(pembuat)}</span>
+                          <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3.5">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="flex items-center gap-1.5"><CalendarDays size={12} className="text-[#F26A3D]" />{formatDate(m.createdAt)}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <button onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                             <Eye size={14} />
                           </button>
                           {m.fileUrl && (
                             <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" title="Unduh file" aria-label="Unduh file"
-                              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6]/10 text-[#2563EB] transition-colors hover:bg-[#3B82F6] hover:text-white dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]">
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0EA5E9]/10 text-[#0284C7] transition-colors hover:bg-[#0EA5E9] hover:text-white dark:bg-[#0EA5E9]/20 dark:text-[#7DD3FC]">
                               <Download size={14} />
                             </a>
                           )}
                           {canEdit(m) && (
                             <>
                               <button onClick={() => { setEditItem(m); setModalOpen(true); }} title="Edit" aria-label="Edit"
-                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
                                 <Pencil size={14} />
                               </button>
                               <button onClick={() => handleDelete(m)} title="Hapus" aria-label="Hapus"
-                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
                                 <Trash2 size={14} />
                               </button>
                             </>
