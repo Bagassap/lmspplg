@@ -61,7 +61,7 @@ function Petak({ label, nilai, warna }: { label: string; nilai: number; warna: s
 
 export function AbsensiDesktopShell({
   judul, aksi, kelasOptions, selectedId, onKelas, tanggal, onTanggal, filterOptions, activeFilter, onFilter,
-  onCari, ringkas, tabel, statistik, samping, labelPilihan = "Kelas",
+  onCari, filterTambahan, tabel, statistik, samping, labelPilihan = "Kelas",
 }: {
   judul: string;
   labelPilihan?: string;
@@ -75,7 +75,7 @@ export function AbsensiDesktopShell({
   activeFilter: FilterAbsensi | null;
   onFilter: (v: FilterAbsensi | null) => void;
   onCari: (q: string) => void;
-  ringkas?: ReactNode;
+  filterTambahan?: ReactNode;
   tabel: ReactNode;
   statistik: Statistik;
   samping?: ReactNode;
@@ -94,7 +94,7 @@ export function AbsensiDesktopShell({
           <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">{judul}</h1>
           {aksi && <div className="flex shrink-0 items-center gap-2">{aksi}</div>}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className={`mt-4 grid gap-3 ${filterTambahan ? "grid-cols-5" : "grid-cols-3"}`}>
           <KotakPilihan label={`Pilih ${labelPilihan}`} nilai={kelas?.nama ?? `Pilih ${labelPilihan.toLowerCase()}`}>
             <select value={selectedId} onChange={(e) => onKelas(e.target.value)} aria-label={`Pilih ${labelPilihan.toLowerCase()}`}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
@@ -111,6 +111,7 @@ export function AbsensiDesktopShell({
               {filterOptions.map((f) => <option key={String(f.key)} value={f.key ?? ""}>{f.label} ({f.count})</option>)}
             </select>
           </KotakPilihan>
+          {filterTambahan}
         </div>
       </div>
 
@@ -130,7 +131,6 @@ export function AbsensiDesktopShell({
               <button type="submit" className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white">Cari</button>
             </form>
           </div>
-          {ringkas && <div className="grid grid-cols-3 gap-3 px-5 pb-4">{ringkas}</div>}
           {tabel}
         </div>
 

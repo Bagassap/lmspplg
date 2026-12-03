@@ -429,10 +429,7 @@ export default function GuruAbsensiHarianPage() {
           activeFilter={activeFilter}
           onFilter={setActiveFilter}
           onCari={setCari}
-          ringkas={<>
-              <KirimPengingatCard kelasId={selectedId} tanggal={tanggal} siswaList={siswaList} />
-              <BelumAbsenPanel siswaList={siswaList} inline />
-            </>}
+          filterTambahan={<BelumAbsenPanel siswaList={siswaList} kotak />}
           tabel={
             <AbsensiHarianTable
             loading={loading}

@@ -417,10 +417,7 @@ export default function GuruMagangAbsensiPage() {
           activeFilter={activeFilter}
           onFilter={setActiveFilter}
           onCari={setCari}
-          ringkas={<>
-              <KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} />
-              <BelumAbsenPanel siswaList={siswaList} inline />
-            </>}
+          filterTambahan={<BelumAbsenPanel siswaList={siswaList} kotak />}
           tabel={
             <AbsensiMagangTable
               loading={loading}

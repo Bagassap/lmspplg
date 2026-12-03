@@ -391,10 +391,7 @@ export default function AdminMagangAbsensiPage() {
           activeFilter={activeFilter}
           onFilter={setActiveFilter}
           onCari={setCari}
-          ringkas={<>
-              {rekapAll.length > 0 ? <KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} /> : <span />}
-              <BelumAbsenPanel siswaList={siswaList} inline />
-            </>}
+          filterTambahan={<BelumAbsenPanel siswaList={siswaList} kotak />}
           tabel={
             <AbsensiMagangTable
               loading={loading}

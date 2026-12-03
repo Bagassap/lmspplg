@@ -19,8 +19,9 @@ function formatJam(waktu?: string | null) {
 }
 
 function StatTrigger({
-  title, compactTitle, icon: Icon, gradient, accent, pastel, items, total, hint, onOpen, compact, tone = "amber",
+  title, compactTitle, icon: Icon, gradient, accent, pastel, items, total, hint, onOpen, compact, kotak, tone = "amber",
 }: {
+  kotak?: boolean;
   tone?: Tone3D;
   title: string;
   compactTitle?: string;
@@ -35,6 +36,21 @@ function StatTrigger({
   compact?: boolean;
 }) {
   const pct = total > 0 ? Math.round((items.length / total) * 100) : 0;
+
+  if (kotak) {
+    return (
+      <button type="button" onClick={onOpen}
+        className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-left transition-colors hover:bg-slate-100 dark:bg-slate-900/60 dark:hover:bg-slate-900">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{title}</p>
+          <p className="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+            {items.length} siswa <span className="text-[11px] font-semibold text-slate-400">· {pct}%</span>
+          </p>
+        </div>
+        <Icon size={16} className="shrink-0" style={{ color: accent }} />
+      </button>
+    );
+  }
 
   if (compact) {
     return (
@@ -239,7 +255,7 @@ function DetailModal({
   );
 }
 
-export function BelumAbsenPanel({ siswaList, compact, inline }: { siswaList: SiswaAbsensi[]; compact?: boolean; inline?: boolean }) {
+export function BelumAbsenPanel({ siswaList, compact, inline, kotak }: { siswaList: SiswaAbsensi[]; compact?: boolean; inline?: boolean; kotak?: boolean }) {
   const [activeModal, setActiveModal] = useState<"hadir" | "pulang" | null>(null);
 
   const belumHadir = siswaList.filter((s) => !s.status || s.status === "ALPA");
@@ -249,7 +265,7 @@ export function BelumAbsenPanel({ siswaList, compact, inline }: { siswaList: Sis
 
   return (
     <>
-      <div className={inline ? "contents" : compact ? "grid grid-cols-2 gap-2.5" : "flex h-full flex-col justify-center gap-3"}>
+      <div className={inline || kotak ? "contents" : compact ? "grid grid-cols-2 gap-2.5" : "flex h-full flex-col justify-center gap-3"}>
         <StatTrigger
           title="Belum Absen Hadir"
           compactTitle="Belum Hadir"
@@ -262,6 +278,7 @@ export function BelumAbsenPanel({ siswaList, compact, inline }: { siswaList: Sis
           hint="Perlu tindak lanjut segera →"
           onOpen={() => setActiveModal("hadir")}
           compact={compact}
+          kotak={kotak}
           tone="violet"
         />
         <StatTrigger
@@ -276,6 +293,7 @@ export function BelumAbsenPanel({ siswaList, compact, inline }: { siswaList: Sis
           hint="Klik untuk kirim pengingat →"
           onOpen={() => setActiveModal("pulang")}
           compact={compact}
+          kotak={kotak}
           tone="amber"
         />
       </div>
