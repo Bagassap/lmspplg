@@ -5,12 +5,13 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ClipboardCheck, CalendarDays, BookOpen, Settings2, ArrowRight, ChevronLeft, ChevronRight, ChevronDown, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check } from "lucide-react";
+import { ClipboardCheck, CalendarDays, BookOpen, Settings2, ArrowRight, ChevronLeft, ChevronRight, ChevronDown, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { ExportButtons } from "@/components/absensi-harian/ExportButtons";
 import { useExportRange } from "@/components/absensi-harian/useExportRange";
 import { AbsensiHarianTable } from "@/components/absensi-harian/AbsensiHarianTable";
+import { AbsensiDesktopShell } from "@/components/absensi-harian/AbsensiDesktopShell";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
 import { LaporanSeringTidakHadir } from "@/components/absensi-harian/LaporanSeringTidakHadir";
 import { JadwalAbsenCard } from "@/components/absensi-harian/JadwalAbsenCard";
@@ -272,8 +273,6 @@ function MobileSiswaCard({
   );
 }
 
-const KELAS_WARNA = ["#3E03B3", "#F26A3D"];
-
 export default function AdminAbsensiHarianPage() {
   const router = useRouter();
   const appMode = useIsAppMode();
@@ -288,14 +287,13 @@ export default function AdminAbsensiHarianPage() {
   const [dokumenSiswa, setDokumenSiswa] = useState<SiswaAbsensi | null>(null);
   const [dokumenSource, setDokumenSource] = useState<"hadir" | "pulang">("hadir");
   const [showKelola, setShowKelola] = useState(false);
-  const [kelasPage, setKelasPage] = useState(0);
   const [activeFilter, setActiveFilter] = useState<FilterAbsensi | null>(null);
+  const [cari, setCari] = useState("");
   const [tablePage, setTablePage] = useState(0);
   const [tablePageSize, setTablePageSize] = useState<number>(10);
   const [laporanOpen, setLaporanOpen] = useState(false);
   const [statusPageOpen, setStatusPageOpen] = useState(false);
   const [kelasPickerOpen, setKelasPickerOpen] = useState(false);
-  const KELAS_PER_PAGE = 4;
 
   const loadKelasList = useCallback(async () => {
     const res = await fetch("/api/kelas");
@@ -310,11 +308,6 @@ export default function AdminAbsensiHarianPage() {
   }, []);
 
   useEffect(() => { loadKelasList(); loadGuruList(); }, [loadKelasList, loadGuruList]);
-
-  useEffect(() => {
-    const maxPage = Math.max(0, Math.ceil(kelasList.length / KELAS_PER_PAGE) - 1);
-    setKelasPage((p) => Math.min(p, maxPage));
-  }, [kelasList.length]);
 
   const loadRekap = useCallback(async () => {
     setLoading(true);
@@ -333,7 +326,7 @@ export default function AdminAbsensiHarianPage() {
 
   useEffect(() => { loadRekap(); }, [loadRekap]);
 
-  useEffect(() => { setTablePage(0); }, [selectedId, tanggal, activeFilter, tablePageSize]);
+  useEffect(() => { setTablePage(0); }, [selectedId, tanggal, activeFilter, tablePageSize, cari]);
 
   const selected = rekapAll.find((r) => r.kelasId === selectedId) ?? null;
   const siswaList = selected?.siswa ?? [];
@@ -351,14 +344,16 @@ export default function AdminAbsensiHarianPage() {
     const tt = r?.siswa.length ?? k._count?.siswa ?? 0;
     return { idx: idx < 0 ? 0 : idx, hd, iz, sk, al, tt, pct: tt > 0 ? Math.round((hd / tt) * 100) : 0 };
   }
-  const kelasPageSlice = kelasList.slice(kelasPage * KELAS_PER_PAGE, kelasPage * KELAS_PER_PAGE + KELAS_PER_PAGE);
-  const kelasPageCount = Math.ceil(kelasList.length / KELAS_PER_PAGE);
 
-  const filteredSiswa = !activeFilter
+  const statusSiswa = !activeFilter
     ? siswaList
     : activeFilter === "PULANG"
       ? siswaList.filter((s) => !!s.waktuPulang)
       : siswaList.filter((s) => s.status === activeFilter);
+  const kataCari = cari.toLowerCase();
+  const filteredSiswa = kataCari
+    ? statusSiswa.filter((s) => s.nama.toLowerCase().includes(kataCari) || (s.nis ?? "").toLowerCase().includes(kataCari))
+    : statusSiswa;
   const { pageItems: pagedSiswa, pageCount: tablePageCount, start: tableStart, end: tableEnd } = paginate(filteredSiswa, tablePage, tablePageSize);
 
   function toggleFilter(key: FilterAbsensi) {
@@ -378,179 +373,100 @@ export default function AdminAbsensiHarianPage() {
 
   return (
     <>
-      <div className="hidden space-y-5 p-1 lg:block">
-        <div id="status-kehadiran-hari-ini" className="mb-4 grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_17rem] xl:grid-cols-[17rem_minmax(0,1fr)_20rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kelas</p>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => setShowKelola(true)}
-                    className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600">
-                    <Settings2 size={12} /> Kelola Kelas
-                  </button>
-                  {kelasPageCount > 1 && (
-                    <span className="text-xs font-semibold text-slate-400">{kelasPage + 1} / {kelasPageCount}</span>
-                  )}
-                  <button type="button" onClick={() => setKelasPage((p) => Math.max(0, p - 1))} disabled={kelasPage === 0}
-                    className="flex h-6 w-6 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">
-                    <ChevronLeft size={13} />
-                  </button>
-                  <button type="button" onClick={() => setKelasPage((p) => (p + 1 < kelasPageCount ? p + 1 : p))} disabled={kelasPage + 1 >= kelasPageCount}
-                    className="flex h-6 w-6 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">
-                    <ChevronRight size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {kelasList.length === 0 ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {kelasPageSlice.map((k, i) => {
-                    const s = kelasStat(k);
-                    const warna = KELAS_WARNA[i % KELAS_WARNA.length];
-                    const isSelected = k.id === selectedId;
-                    return (
-                      <button type="button" key={k.id} onClick={() => setSelectedId(k.id)}
-                        className="relative flex h-20 items-center gap-3 overflow-hidden rounded-2xl px-4 py-4 text-left text-white transition-all hover:scale-[1.01] active:scale-[0.99]"
-                        style={{
-                          background: warna,
-                          boxShadow: isSelected ? `0 8px 24px ${warna}59` : "0 8px 24px rgba(0,0,0,0.15)",
-                          outline: isSelected ? `2px solid ${warna}` : "none",
-                          outlineOffset: "3px",
-                        }}>
-                        <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-                        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                          <BookOpen size={16} />
-                        </div>
-                        <div className="relative min-w-0 flex-1">
-                          <p className="truncate text-base font-black leading-tight">{k.nama}</p>
-                          <p className="mt-0.5 truncate text-[11px] font-medium text-white/75">{s.hd}/{s.tt} hadir</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <JadwalAbsenCard />
-          </div>
-
-          <div className="flex min-w-0 flex-col self-start rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-800 dark:text-white">
-                  Status Kehadiran Hari Ini <span className="font-medium text-slate-400">({total})</span>
-                </p>
-              </div>
-              <div className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-600 dark:bg-slate-700 sm:w-full sm:max-w-xs">
-                <CalendarDays size={14} className="shrink-0 text-slate-400" />
-                <span className="pointer-events-none w-full min-w-0 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {formatTglSlash(tanggal)}
-                </span>
-                <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)}
-                  aria-label="Pilih tanggal"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              {rekapAll.length > 0 ? (
-                <KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} />
-              ) : <span />}
+      <div id="status-kehadiran-hari-ini">
+        <AbsensiDesktopShell
+          judul="Absensi Harian"
+          aksi={<>
+              <button type="button" onClick={() => setShowKelola(true)}
+                className="flex h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
+                <Settings2 size={14} /> Kelola Kelas
+              </button>
+              <button type="button" onClick={loadRekap} disabled={loading}
+                className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
+                <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+              </button>
+            </>}
+          kelasOptions={kelasList.map((k) => ({ id: k.id, nama: k.nama }))}
+          selectedId={selectedId}
+          onKelas={setSelectedId}
+          tanggal={tanggal}
+          onTanggal={setTanggal}
+          filterOptions={filterOptions}
+          activeFilter={activeFilter}
+          onFilter={setActiveFilter}
+          onCari={setCari}
+          ringkas={<>
+              {rekapAll.length > 0 ? <KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} /> : <span />}
               <BelumAbsenPanel siswaList={siswaList} inline />
-            </div>
-            <div className="mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
-              {filterOptions.map((opt) => {
-                const active = activeFilter === opt.key;
-                return (
-                  <button key={String(opt.key)} type="button"
-                    onClick={() => (opt.key === null ? setActiveFilter(null) : toggleFilter(opt.key))}
-                    className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                    style={active ? { backgroundColor: opt.color, color: "#fff" } : {}}>
-                    <span className={`flex items-center gap-1 sm:gap-2 ${active ? "text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white"}`}>
-                      <opt.icon size={13} />
-                      {opt.label}
-                      <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-100 dark:bg-slate-700"}`}>
-                        {opt.count}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 -mx-5 -mb-5 overflow-hidden rounded-b-3xl border-t border-slate-100 dark:border-slate-700">
-              <AbsensiHarianTable
-                loading={loading}
-                hasSiswa={siswaList.length > 0}
-                filteredSiswa={filteredSiswa}
-                pagedSiswa={pagedSiswa}
-                tableStart={tableStart}
-                tableEnd={tableEnd}
-                activeFilter={activeFilter}
-                tablePage={tablePage}
-                setTablePage={setTablePage}
-                tablePageCount={tablePageCount}
-                tablePageSize={tablePageSize}
-                setTablePageSize={setTablePageSize}
-                onOpenDokumen={(s, source) => { setDokumenSiswa(s); setDokumenSource(source); }}
-                kelasId={selectedId}
-                tanggal={tanggal}
-                onStatusUpdated={loadRekap}
-              />
+            </>}
+          tabel={
+            <AbsensiHarianTable
+            loading={loading}
+            hasSiswa={siswaList.length > 0}
+            filteredSiswa={filteredSiswa}
+            pagedSiswa={pagedSiswa}
+            tableStart={tableStart}
+            tableEnd={tableEnd}
+            activeFilter={activeFilter}
+            tablePage={tablePage}
+            setTablePage={setTablePage}
+            tablePageCount={tablePageCount}
+            tablePageSize={tablePageSize}
+            setTablePageSize={setTablePageSize}
+            onOpenDokumen={(s, source) => { setDokumenSiswa(s); setDokumenSource(source); }}
+            kelasId={selectedId}
+            tanggal={tanggal}
+            onStatusUpdated={loadRekap}
+          />
+          }
+          statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
+          samping={<>
+              <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} />
+        <div className="card-pisah rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#EFE9FD" }}>
+              <FileText size={18} />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-slate-800 dark:text-white">Unduh Laporan</p>
             </div>
           </div>
-
-          <div className="flex min-w-0 flex-col gap-4">
-            <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} />
-            <div className="card-pisah rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-              <div className="mb-3 flex items-center gap-2.5">
-                <span className="icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#EFE9FD" }}>
-                  <FileText size={18} />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-800 dark:text-white">Unduh Laporan</p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                {RANGE_MODE_CARDS.map((opt) => (
-                  <OptionCard3D key={opt.key} icon={opt.icon} tone={opt.tone} label={opt.label} caption={opt.caption}
-                    active={exportRange.rangeMode === opt.key} onClick={() => exportRange.setRangeMode(opt.key)} />
-                ))}
-              </div>
-
-              {exportRange.rangeMode === "mingguan" && (
-                <DateInputID value={exportRange.weekAnchor} onChange={(v) => exportRange.setWeekAnchor(v)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
-              )}
-
-              {exportRange.rangeMode === "bulanan" && (
-                <div className="mt-2 flex items-center gap-1.5">
-                  <select value={exportRange.bulan} onChange={(e) => exportRange.setBulan(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                    {MONTH_NAMES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                  </select>
-                  <select value={exportRange.tahun} onChange={(e) => exportRange.setTahun(Number(e.target.value))}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                    {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map((y) => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </div>
-              )}
-
-              <div className="mt-3">
-                <ExportButtons kelasId={selectedId} kelasNama={selected?.kelas.nama ?? "Kelas"} range={exportRange.range} siswaList={siswaList} />
-              </div>
-              <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-                <Download size={11} className="shrink-0 text-primary" />
-                Pilih Harian, Mingguan, atau Bulanan, lalu klik PDF atau Excel — per kelas (semua siswa) atau per siswa.
-              </p>
-            </div>
+          <div className="flex flex-col gap-2">
+            {RANGE_MODE_CARDS.map((opt) => (
+              <OptionCard3D key={opt.key} icon={opt.icon} tone={opt.tone} label={opt.label} caption={opt.caption}
+                active={exportRange.rangeMode === opt.key} onClick={() => exportRange.setRangeMode(opt.key)} />
+            ))}
           </div>
+
+          {exportRange.rangeMode === "mingguan" && (
+            <DateInputID value={exportRange.weekAnchor} onChange={(v) => exportRange.setWeekAnchor(v)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
+          )}
+
+          {exportRange.rangeMode === "bulanan" && (
+            <div className="mt-2 flex items-center gap-1.5">
+              <select value={exportRange.bulan} onChange={(e) => exportRange.setBulan(Number(e.target.value))}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                {MONTH_NAMES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+              </select>
+              <select value={exportRange.tahun} onChange={(e) => exportRange.setTahun(Number(e.target.value))}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+          )}
+
+          <div className="mt-3">
+            <ExportButtons kelasId={selectedId} kelasNama={selected?.kelas.nama ?? "Kelas"} range={exportRange.range} siswaList={siswaList} />
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+            <Download size={11} className="shrink-0 text-primary" />
+            Pilih Harian, Mingguan, atau Bulanan, lalu klik PDF atau Excel — per kelas (semua siswa) atau per siswa.
+          </p>
         </div>
+
+              <JadwalAbsenCard />
+            </>}
+        />
       </div>
 
       {appMode && (
