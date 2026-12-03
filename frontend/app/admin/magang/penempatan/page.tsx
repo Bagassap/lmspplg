@@ -36,8 +36,8 @@ const CHIP_STATUS: { value: StatusPenempatan; label: string; bg: string; clr: st
 const GRID_COLS = "2.5rem minmax(9rem,1fr) minmax(10rem,1.3fr) minmax(9rem,13rem) 13.5rem";
 
 const STATUS_FILTER: Omit<StatusFilterItem<PenempatanStatusFilter>, "count">[] = [
-  { value: "MENUNGGU", label: "Perlu diproses", bg: "#F1EDFA", clr: "#3E03B3", icon: Clock },
   { value: "", label: "Semua", bg: "#E0F2FE", clr: "#0EA5E9", icon: Users },
+  { value: "MENUNGGU", label: "Perlu diproses", bg: "#F1EDFA", clr: "#3E03B3", icon: Clock },
 ];
 
 export default function AdminMagangPenempatanPage() {

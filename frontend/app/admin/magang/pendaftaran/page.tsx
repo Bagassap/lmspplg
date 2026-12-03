@@ -19,10 +19,10 @@ import { STATUS_PENDAFTARAN_CFG, type PendaftaranMagang, type StatusPendaftaran 
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 
 const TABS: Omit<StatusFilterItem<StatusPendaftaran | "">, "count">[] = [
+  { value: "", label: "Semua", bg: "#E0F2FE", clr: "#0EA5E9", icon: Users },
   { value: "MENUNGGU", label: "Menunggu", bg: STATUS_PENDAFTARAN_CFG.MENUNGGU.bg, clr: STATUS_PENDAFTARAN_CFG.MENUNGGU.clr, icon: Clock },
   { value: "DITERIMA", label: "Terverifikasi", bg: STATUS_PENDAFTARAN_CFG.DITERIMA.bg, clr: STATUS_PENDAFTARAN_CFG.DITERIMA.clr, icon: CheckCircle2 },
   { value: "DITOLAK", label: "Ditolak", bg: STATUS_PENDAFTARAN_CFG.DITOLAK.bg, clr: STATUS_PENDAFTARAN_CFG.DITOLAK.clr, icon: XCircle },
-  { value: "", label: "Semua", bg: "#E0F2FE", clr: "#0EA5E9", icon: Users },
 ];
 
 const namaSiswa = namaPendaftar;
