@@ -180,13 +180,13 @@ export function MateriListPage({
             </div>
           )}
           {!loading && filtered.length > 0 && (
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
                 <tr>
                   {["Materi", "Jenis", "Mata Pelajaran", "Kelas", "Pengajar", "Tanggal"].map((h) => (
                     <th key={h} className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
                   ))}
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400">Aksi</th>
+                  <th className="sticky right-0 whitespace-nowrap bg-slate-50 px-5 py-3 text-right text-[11px] font-bold text-slate-500 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-700 dark:text-slate-400">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -235,7 +235,7 @@ export function MateriListPage({
                           <CalendarDays size={11} /> {formatDate(m.createdAt)}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3">
+                      <td className="sticky right-0 whitespace-nowrap bg-white px-5 py-3 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)] dark:bg-slate-800">
                         <div className="flex items-center justify-end gap-1.5">
                           <button onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
                             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
