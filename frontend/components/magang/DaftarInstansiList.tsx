@@ -74,7 +74,7 @@ export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL
           className="h-9 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-3 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3] dark:bg-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400" />
       </div>
 
-      <div className="-mr-2 space-y-2 overflow-y-auto pr-2 lg:max-h-[calc(100dvh-260px)]">
+      <div className="-mr-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2 lg:max-h-[calc(100dvh-260px)]">
         {loading ? (
           [0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700" />)
         ) : tampil.length === 0 ? (

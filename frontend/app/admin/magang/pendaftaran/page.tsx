@@ -190,7 +190,10 @@ export default function AdminPendaftaranPklPage() {
           options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
         <PilihanSelect label="Kebutuhan Instansi" value={genderFilter} onChange={setGenderFilter}
           options={[{ value: "", label: "Semua" }, { value: "Laki-laki", label: "Putra" }, { value: "Perempuan", label: "Putri" }, { value: "campur", label: "Putra/Putri" }]} />
+        <BelumDaftarPklCard kotak />
       </>}
+      kolomFilter={4}
+      sampingIkutTinggi
       judulData="Daftar Instansi"
       jumlah={grup.length}
       cari={q}
@@ -216,7 +219,6 @@ export default function AdminPendaftaranPklPage() {
             <Petak label="Instansi" nilai={grup.filter((g) => g.key !== TANPA).length} warna="#0EA5E9" />
           </div>
         </KartuSamping>
-        <BelumDaftarPklCard />
         <DaftarInstansiList list={instansi.list} loading={instansi.loading} pagerLengkap />
       </>}
     />

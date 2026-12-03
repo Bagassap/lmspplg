@@ -82,8 +82,9 @@ export function KartuSamping({ judul, ikon, warnaIkon = "#EFE9FD", aksi, childre
 }
 
 export function PanelDesktopShell({
-  judul, aksi, filter, kolomFilter = 3, judulData, jumlah, cari, onCari, placeholderCari, pemberitahuan, tabel, samping,
+  judul, aksi, filter, kolomFilter = 3, judulData, jumlah, cari, onCari, placeholderCari, pemberitahuan, tabel, samping, sampingIkutTinggi = false,
 }: {
+  sampingIkutTinggi?: boolean;
   judul: string;
   aksi?: ReactNode;
   filter: ReactNode;
@@ -105,7 +106,7 @@ export function PanelDesktopShell({
             <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">{judul}</h1>
             {aksi && <div className="flex flex-wrap items-center justify-end gap-2">{aksi}</div>}
           </div>
-          <div className={`mt-4 grid gap-3 ${kolomFilter === 4 ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-3"}`}>{filter}</div>
+          <div className={`mt-4 grid gap-3 ${kolomFilter === 4 ? "grid-cols-4" : "grid-cols-3"}`}>{filter}</div>
         </div>
 
         <div className="min-w-0 flex-1 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800">
@@ -125,7 +126,13 @@ export function PanelDesktopShell({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 [&>*:last-child]:flex-1">{samping}</div>
+      {sampingIkutTinggi ? (
+        <div className="relative min-h-[38rem] min-w-0">
+          <div className="absolute inset-0 flex flex-col gap-4 [&>*:last-child]:min-h-0 [&>*:last-child]:flex-1">{samping}</div>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-4 [&>*:last-child]:flex-1">{samping}</div>
+      )}
     </div>
   );
 }

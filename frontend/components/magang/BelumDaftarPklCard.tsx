@@ -91,7 +91,7 @@ function ModalBelumDaftar({ list, aktif, onPilih, onClose }: { list: KelasBelum[
   );
 }
 
-export function BelumDaftarPklCard() {
+export function BelumDaftarPklCard({ kotak = false }: { kotak?: boolean } = {}) {
   const [list, setList] = useState<KelasBelum[]>([]);
   const [loading, setLoading] = useState(true);
   const [kelasId, setKelasId] = useState("");
@@ -110,6 +110,24 @@ export function BelumDaftarPklCard() {
   const aktif = list.find((k) => k.id === kelasId) ?? list[0];
   const totalBelum = list.reduce((n, k) => n + k.siswa.length, 0);
   const tampil = aktif?.siswa.slice(0, BATAS_KARTU) ?? [];
+
+  if (kotak) {
+    return (
+      <>
+        <button type="button" onClick={() => aktif && setModal(true)} disabled={!aktif}
+          className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-left transition-colors hover:bg-slate-100 disabled:cursor-default dark:bg-slate-900/60 dark:hover:bg-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">Belum Daftar</p>
+            <p className="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-white">{loading ? "…" : `${totalBelum} siswa`}</p>
+          </div>
+          <UserX size={16} className="shrink-0 text-[#E8562B]" />
+        </button>
+        <AnimatePresence>
+          {modal && aktif && <ModalBelumDaftar list={list} aktif={aktif} onPilih={setKelasId} onClose={() => setModal(false)} />}
+        </AnimatePresence>
+      </>
+    );
+  }
 
   return (
     <div className="card-pisah rounded-3xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
