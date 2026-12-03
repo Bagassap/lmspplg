@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ClipboardList, Plus, Pencil, Trash2, Send, CalendarClock, GraduationCap, Code2, ListChecks, PenLine,
+  ClipboardList, Search, Plus, Pencil, Trash2, Send, CalendarClock, GraduationCap, Code2, ListChecks, PenLine,
   SlidersHorizontal, CheckCircle, X, ChevronRight,
-  Clock, CheckCircle2, BarChart3,
+  Clock, CheckCircle2,
 } from "lucide-react";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { formatTgl, isTugasActive, tipeLabel } from "./types";
@@ -13,7 +13,6 @@ import type { TugasItem, TugasSubmisiItem } from "./types";
 import { AppDetailSheet } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { AppFeaturedRow, AppListItem, relDeadline, type AppItemMeta } from "@/components/materi/AppMateriTugasUI";
-import { Gauge, KartuSamping, PanelDesktopShell, Petak, PilihanSelect } from "@/components/shared/PanelDesktop";
 
 function chunkOf4<T>(items: T[]): T[][] {
   const out: T[][] = [];
@@ -27,12 +26,20 @@ const TIPE_BADGE: Record<string, { icon: typeof Code2; cls: string }> = {
   ESSAY: { icon: PenLine, cls: "bg-[#F1EDFA] text-[#2D0281] dark:bg-slate-700 dark:text-[#8F6DD3]" },
 };
 
+const ROW_PALETTES = [
+  { bar: "#3E03B3", gradient: "#3E03B3" },
+  { bar: "#3E03B3", gradient: "#3E03B3" },
+  { bar: "#3E03B3", gradient: "#3E03B3" },
+  { bar: "#3E03B3", gradient: "#3E03B3" },
+  { bar: "#3E03B3", gradient: "#3E03B3" },
+];
+function rowPalette(i: number) { return ROW_PALETTES[i % ROW_PALETTES.length]; }
+
 export function TugasListCard({
   tugasList, submisiList, loading, onAddTugas, onEditTugas, onDeleteTugas, onLihatSubmisi,
   currentUserId, currentUserRole, canCreate = true,
-  mobileNative = false, search: controlledSearch, onSearchChange: controlledOnSearchChange, desktopKategori,
+  mobileNative = false, search: controlledSearch, onSearchChange: controlledOnSearchChange,
 }: {
-  desktopKategori?: ReactNode;
   tugasList: TugasItem[];
   submisiList: TugasSubmisiItem[];
   loading: boolean;
@@ -53,7 +60,6 @@ export function TugasListCard({
   const search = controlledSearch ?? internalSearch;
   const setSearch = controlledOnSearchChange ?? setInternalSearch;
   const [mapelFilter, setMapelFilter] = useState<string | null>(null);
-  const [kelasFilter, setKelasFilter] = useState<string | null>(null);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [detailItem, setDetailItem] = useState<TugasItem | null>(null);
   const canEdit = (t: TugasItem) => !currentUserRole || currentUserRole === "ADMIN" || t.createdBy.id === currentUserId;
@@ -64,25 +70,8 @@ export function TugasListCard({
   const completed = tugasList.filter((t) => !isTugasActive(t));
   const shown = (tab === "active" ? active : completed)
     .filter((t) => !mapelFilter || t.mapel === mapelFilter)
-    .filter((t) => !kelasFilter || t.kelasList.length === 0 || t.kelasList.some((k) => k.id === kelasFilter))
     .filter((t) => t.judul.toLowerCase().includes(search.trim().toLowerCase()) || t.mapel.toLowerCase().includes(search.trim().toLowerCase()));
   const chunked = useMemo(() => chunkOf4(shown), [shown]);
-  const uniqueKelas = useMemo(() => {
-    const peta = new Map<string, string>();
-    tugasList.forEach((t) => t.kelasList.forEach((k) => peta.set(k.id, k.nama)));
-    return Array.from(peta, ([id, nama]) => ({ id, nama })).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
-  }, [tugasList]);
-  const statistik = useMemo(() => {
-    const idTugas = new Set(tugasList.map((t) => t.id));
-    const milik = submisiList.filter((s) => idTugas.has(s.tugasId));
-    const dinilai = milik.filter((s) => s.nilai != null).length;
-    return {
-      terkumpul: milik.length,
-      perluDinilai: milik.filter((s) => s.status === "TERKIRIM").length,
-      persenDinilai: milik.length > 0 ? Math.round((dinilai / milik.length) * 100) : 0,
-      terdekat: tugasList.filter((t) => isTugasActive(t)).sort((a, b) => +new Date(a.deadline) - +new Date(b.deadline)).slice(0, 5),
-    };
-  }, [tugasList, submisiList]);
   const semuaApp = useMemo(() => {
     const q = search.trim().toLowerCase();
     const cocok = (t: TugasItem) => (!mapelFilter || t.mapel === mapelFilter) && (!q || t.judul.toLowerCase().includes(q) || t.mapel.toLowerCase().includes(q));
@@ -97,145 +86,137 @@ export function TugasListCard({
 
   return (
     <div className="min-w-0">
-    <PanelDesktopShell
-      judul="Materi & Tugas"
-      aksi={canCreate ? (
-        <button type="button" onClick={onAddTugas}
-          className="flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-bold text-white hover:brightness-110">
-          <Plus size={14} /> Tambah Tugas
-        </button>
-      ) : undefined}
-      kolomFilter={4}
-      filter={<>
-        {desktopKategori}
-        <PilihanSelect label="Status" value={tab} onChange={setTab}
-          options={[{ value: "active", label: `Aktif (${active.length})` }, { value: "completed", label: `Selesai (${completed.length})` }]} />
-        <PilihanSelect label="Mata Pelajaran" value={mapelFilter ?? ""} onChange={(v) => setMapelFilter(v || null)}
-          options={[{ value: "", label: "Semua mapel" }, ...uniqueMapel.map((mp) => ({ value: mp, label: mp }))]} />
-        <PilihanSelect label="Kelas" value={kelasFilter ?? ""} onChange={(v) => setKelasFilter(v || null)}
-          options={[{ value: "", label: "Semua kelas" }, ...uniqueKelas.map((k) => ({ value: k.id, label: k.nama }))]} />
-      </>}
-      judulData={tab === "active" ? "Tugas Aktif" : "Tugas Selesai"}
-      jumlah={shown.length}
-      cari={search}
-      onCari={setSearch}
-      placeholderCari="Cari nama tugas atau mapel..."
-      tabel={
-        <div className="overflow-x-auto">
-          {loading && <div className="px-5 py-10 text-center text-sm text-slate-400">Memuat data...</div>}
-          {!loading && shown.length === 0 && (
-            <div className="px-5 py-14 text-center">
-              <ClipboardList size={32} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm text-slate-400">{search.trim() ? `Tidak ada tugas dengan nama "${search.trim()}"` : tab === "active" ? "Tidak ada tugas aktif" : "Tidak ada tugas selesai"}</p>
+    <div className="hidden flex-col bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden lg:flex">
+      <div className="px-5 pt-5 pb-0" style={{ background: "#F1F5F9" }}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "#F26A3D" }}>
+              <ClipboardList size={14} className="text-[#000000] dark:text-[#C4B5FD]" />
             </div>
+            <p className="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Tugas</p>
+          </div>
+          {canCreate && (
+            <button onClick={onAddTugas}
+              className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl shadow-sm"
+              style={{ background: "#F26A3D", color: "#FFFFFF" }}>
+              <Plus size={13} /> Tambah Tugas
+            </button>
           )}
-          {!loading && shown.length > 0 && (
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead style={{ backgroundColor: "#0F172A" }}>
-                <tr>
-                  {["Tugas", "Mapel", "Kelas Target", "Deadline", "Terkumpul"].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-white first:pl-5">{h}</th>
-                  ))}
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-[10px] font-bold uppercase tracking-wider text-white">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/40">
-                {shown.map((t) => {
-                  const cnt = submisiList.filter((s) => s.tugasId === t.id).length;
-                  const tipe = TIPE_BADGE[t.tipe];
-                  return (
-                    <tr key={t.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                      <td className="py-3 pl-5 pr-4">
-                        <button type="button" onClick={() => onLihatSubmisi(t)} className="flex items-center gap-2.5 text-left">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFE9E2] text-[#E8562B] dark:bg-slate-700 dark:text-[#FDBA74]">
-                            {tipe ? <tipe.icon size={14} /> : <ClipboardList size={14} />}
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block max-w-[220px] truncate text-sm font-bold text-slate-800 hover:text-primary dark:text-slate-100">{t.judul}</span>
-                            <span className="block text-[10.5px] font-semibold text-slate-400">{tipeLabel(t.tipe)}</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+        </div>
+        <div className="relative mb-3">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama tugas atau mapel..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-[#F26A3D] focus:ring-2 focus:ring-[#FFFFFF] dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:focus:ring-[#000000]/30" />
+        </div>
+        <div className="flex gap-6 border-b border-slate-100 dark:border-slate-700">
+          <button onClick={() => setTab("active")}
+            className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition-all ${tab === "active" ? "border-[#00AAFA] text-[#3E03B3] dark:text-[#8F6DD3]" : "text-slate-400 border-transparent hover:text-slate-600"}`}>
+            Aktif
+            {tab === "active" && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-lg text-white font-bold" style={{ backgroundColor: "#3E03B3" }}>{active.length}</span>}
+          </button>
+          <button onClick={() => setTab("completed")}
+            className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition-all ${tab === "completed" ? "border-[#F26A3D] text-[#5D900F] dark:text-[#C4B5FD]" : "text-slate-400 border-transparent hover:text-slate-600"}`}>
+            Selesai
+            {tab === "completed" && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-lg text-white font-bold" style={{ backgroundColor: "#F26A3D" }}>{completed.length}</span>}
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-[420px] overflow-auto">
+        {loading && <div className="px-5 py-10 text-center text-sm text-slate-400">Memuat data...</div>}
+        {!loading && shown.length === 0 && (
+          <div className="px-5 py-12 text-center">
+            <ClipboardList size={32} className="mx-auto mb-3 text-slate-200" />
+            <p className="text-sm text-slate-400">{search.trim() ? `Tidak ada tugas dengan nama "${search.trim()}"` : tab === "active" ? "Tidak ada tugas aktif" : "Tidak ada tugas selesai"}</p>
+          </div>
+        )}
+        {!loading && shown.length > 0 && (
+          <table className="w-full min-w-170 text-left text-sm">
+            <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
+              <tr>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tugas</th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mapel</th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Kelas Target</th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Deadline</th>
+                <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Terkumpul</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((t, idx) => {
+                const rp = rowPalette(idx);
+                const cnt = submisiList.filter((s) => s.tugasId === t.id).length;
+                return (
+                  <tr key={t.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{ background: rp.gradient }}>
+                          <span className="text-xs font-bold" style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }}>{idx + 1}</span>
+                        </div>
+                        <p className="max-w-[180px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</p>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center gap-1.5">
                         <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                           <GraduationCap size={10} /> {t.mapel}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-                        {t.kelasList.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {t.kelasList.map((k) => (
-                              <span key={k.id} className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">{k.nama}</span>
-                            ))}
-                          </div>
-                        ) : "Semua Kelas"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="flex items-center gap-1"><CalendarClock size={11} />{formatTgl(t.deadline)}</span>
-                        {isTugasActive(t) && <span className="mt-0.5 block text-[10.5px] font-bold text-[#E8562B]">{relDeadline(t.deadline)}</span>}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs font-bold text-primary dark:text-[#C4B5FD]">{cnt} siswa</td>
-                      <td className="whitespace-nowrap px-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => onLihatSubmisi(t)} data-row-act
-                            className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all">
-                            <Send size={11} /> Lihat
-                          </button>
-                          {canEdit(t) && (
-                            <>
-                              <button onClick={() => onEditTugas(t)} data-row-act title="Edit" className="rounded-lg p-1.5">
-                                <Pencil size={12} />
-                              </button>
-                              <button onClick={() => onDeleteTugas(t.id)} data-row-act title="Hapus" className="rounded-lg p-1.5">
-                                <Trash2 size={12} />
-                              </button>
-                            </>
-                          )}
+                        {TIPE_BADGE[t.tipe] && (
+                          <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ${TIPE_BADGE[t.tipe].cls}`}>
+                            {(() => { const Icon = TIPE_BADGE[t.tipe].icon; return <Icon size={10} />; })()} {tipeLabel(t.tipe)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+                      {t.kelasList.length ? (
+                        <div className="flex flex-wrap gap-1">
+                          {t.kelasList.map((k) => (
+                            <span key={k.id} className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                              {k.nama}
+                            </span>
+                          ))}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      }
-      samping={<>
-        <KartuSamping judul="Statistik Tugas" ikon={<BarChart3 size={18} />}>
-          <div className="mt-4"><Gauge persen={statistik.persenDinilai} /></div>
-          <div className="-mt-4 flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-              <span className={`h-2 w-2 rounded-full ${statistik.perluDinilai === 0 ? "bg-[#22A06B]" : "bg-[#F26A3D]"}`} />
-              {statistik.perluDinilai === 0 ? "Semua sudah dinilai" : `${statistik.perluDinilai} perlu dinilai`}
-            </span>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <Petak label="Aktif" nilai={active.length} warna="#3E03B3" satuan="tugas" />
-            <Petak label="Selesai" nilai={completed.length} warna="#22A06B" satuan="tugas" />
-            <Petak label="Terkumpul" nilai={statistik.terkumpul} warna="#3B82F6" satuan="siswa" />
-            <Petak label="Perlu dinilai" nilai={statistik.perluDinilai} warna="#F26A3D" satuan="siswa" />
-          </div>
-        </KartuSamping>
-        <KartuSamping judul="Deadline Terdekat" ikon={<Clock size={18} />} warnaIkon="#FFE9E2">
-          <div className="mt-3 space-y-1">
-            {statistik.terdekat.length === 0 ? (
-              <p className="py-6 text-center text-xs font-semibold text-slate-400">Tidak ada tugas aktif</p>
-            ) : statistik.terdekat.map((t) => (
-              <button key={t.id} type="button" onClick={() => onLihatSubmisi(t)}
-                className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9E2] text-[#E8562B] dark:bg-slate-700 dark:text-[#FDBA74]"><CalendarClock size={15} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{t.judul}</span>
-                  <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{t.mapel} · {relDeadline(t.deadline)}</span>
-                </span>
-                <ChevronRight size={14} className="shrink-0 text-slate-400" />
-              </button>
-            ))}
-          </div>
-        </KartuSamping>
-      </>}
-    />
+                      ) : (
+                        "Semua Kelas"
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="flex items-center gap-1"><CalendarClock size={11} />{formatTgl(t.deadline)}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-xs font-bold" style={{ color: rp.bar }}>{cnt} siswa</span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button onClick={() => onLihatSubmisi(t)} data-row-act
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all">
+                          <Send size={11} /> Lihat
+                          {cnt > 0 && <span className="rounded-lg px-1.5 py-0.5 text-[9px] font-bold text-white" style={{ backgroundColor: rp.bar }}>{cnt}</span>}
+                        </button>
+                        {canEdit(t) && (
+                          <>
+                            <button onClick={() => onEditTugas(t)} data-row-act
+                              className="rounded-lg p-1.5">
+                              <Pencil size={12} />
+                            </button>
+                            <button onClick={() => onDeleteTugas(t.id)}
+                              data-row-act className="rounded-lg p-1.5">
+                              <Trash2 size={12} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
 
     {mobileNative && appMode && (
       <div className="space-y-5 lg:hidden">
