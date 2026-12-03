@@ -26,14 +26,26 @@ function chunkOf4<T>(items: T[]): T[][] {
   return out;
 }
 
-const ROW_PALETTES = [
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
-  { bar: "#3E03B3", gradient: "#3E03B3" },
+const JENIS_MATERI: { cocok: RegExp; label: string; warna: string }[] = [
+  { cocok: /\.pdf$/i, label: "PDF", warna: "#DC2626" },
+  { cocok: /\.(pptx?|odp)$/i, label: "Slide", warna: "#EA580C" },
+  { cocok: /\.(docx?|odt|rtf|txt)$/i, label: "Dokumen", warna: "#2563EB" },
+  { cocok: /\.(xlsx?|ods|csv)$/i, label: "Sheet", warna: "#16A34A" },
+  { cocok: /\.(mp4|webm|mov|mkv|avi)$/i, label: "Video", warna: "#A855F7" },
+  { cocok: /\.(png|jpe?g|gif|webp|svg)$/i, label: "Gambar", warna: "#0891B2" },
+  { cocok: /\.(zip|rar|7z)$/i, label: "Arsip", warna: "#64748B" },
 ];
-function rowPalette(i: number) { return ROW_PALETTES[i % ROW_PALETTES.length]; }
+
+function jenisMateri(berkas: string | null): { label: string; warna: string } {
+  if (!berkas) return { label: "Teks", warna: "#3E03B3" };
+  const bersih = berkas.split("?")[0];
+  return JENIS_MATERI.find((j) => j.cocok.test(bersih)) ?? { label: "Berkas", warna: "#7C3AED" };
+}
+
+function pisahGelar(nama: string): [string, string] {
+  const i = nama.indexOf(",");
+  return i < 0 ? [nama, ""] : [nama.slice(0, i).trim(), nama.slice(i + 1).trim()];
+}
 
 export function MateriListPage({
   embedded = false, currentUserId, currentUserRole, mapelOptions, canCreate = true,
@@ -171,72 +183,75 @@ export function MateriListPage({
             </div>
           )}
           {!loading && filtered.length > 0 && (
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 backdrop-blur dark:border-slate-700/40 dark:bg-slate-700">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-700/95">
                 <tr>
-                  <th className="whitespace-nowrap px-5 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Materi</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mata Pelajaran</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Kelas</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Dibuat Oleh</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanggal Dibuat</th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Aksi</th>
+                  {["No", "Materi", "Jenis", "Mata Pelajaran", "Kelas", "Dibuat Oleh", "Tanggal"].map((h) => (
+                    <th key={h} className="whitespace-nowrap px-3 py-3 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 first:pl-5 dark:text-slate-400">{h}</th>
+                  ))}
+                  <th className="whitespace-nowrap px-5 py-3 text-right text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksi</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {filtered.map((m, idx) => {
-                  const rp = rowPalette(idx);
+                  const jenis = jenisMateri(m.fileName ?? m.fileUrl);
+                  const [namaPembuat, gelar] = pisahGelar(namaOrang(m.createdBy.nama));
                   return (
-                    <tr key={m.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/40 dark:hover:bg-slate-600">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm" style={{ background: rp.gradient }}>
-                            <FileText size={13} style={{ color: rp.gradient === "#F26A3D" ? "#0F172A" : "#FFFFFF" }} />
-                          </div>
-                          <p className="max-w-[220px] truncate text-sm font-bold text-slate-800 dark:text-slate-100">{m.judul}</p>
-                        </div>
+                    <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                      <td className="py-3.5 pl-5 pr-3">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold tabular-nums text-slate-600 dark:bg-slate-700 dark:text-slate-200">{idx + 1}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                          <GraduationCap size={10} /> {m.mapel}
+                      <td className="px-3 py-3.5">
+                        <button type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="block max-w-[260px] text-left">
+                          <span className="line-clamp-2 text-[13px] font-extrabold uppercase leading-snug text-slate-900 hover:text-[#3E03B3] dark:text-white dark:hover:text-[#C4B5FD]">{m.judul}</span>
+                          <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${m.fileUrl ? "bg-[#22A06B]" : "bg-slate-400"}`} />
+                            <span className="truncate">{m.fileName ?? (m.fileUrl ? "Berkas terlampir" : "Tanpa berkas")}</span>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <span className="inline-flex rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-white" style={{ background: jenis.warna }}>{jenis.label}</span>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <span className="block max-w-[180px] truncate text-[13px] font-semibold text-slate-700 dark:text-slate-200" title={m.mapel}>{m.mapel}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <span title={m.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
+                          {m.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{m.kelasList.length}</span>}
+                          <span className={m.kelasList.length ? "" : "pl-1.5"}>{m.kelasList.length ? "Kelas" : "Semua kelas"}</span>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">
-                        {m.kelasList.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {m.kelasList.map((k) => (
-                              <span key={k.id} className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                                {k.nama}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          "Semua Kelas"
-                        )}
+                      <td className="px-3 py-3.5">
+                        <span className="block max-w-[170px] truncate text-[11.5px] font-extrabold uppercase text-slate-800 dark:text-slate-100">{namaPembuat}</span>
+                        {gelar && <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{gelar}</span>}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">{namaOrang(m.createdBy.nama)}</td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="flex items-center gap-1"><CalendarDays size={11} />{formatDate(m.createdAt)}</span>
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#22A06B]/50 bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+                          <CalendarDays size={11} /> {formatDate(m.createdAt)}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" data-row-act
-                            className="flex h-8 w-8 items-center justify-center rounded-lg">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                             <Eye size={14} />
                           </button>
                           {m.fileUrl && (
-                            <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" title="Unduh file" data-row-act
-                              className="flex h-8 w-8 items-center justify-center rounded-lg">
+                            <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" title="Unduh file" aria-label="Unduh file"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6]/10 text-[#2563EB] transition-colors hover:bg-[#3B82F6] hover:text-white dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]">
                               <Download size={14} />
                             </a>
                           )}
                           {canEdit(m) && (
                             <>
-                              <button onClick={() => { setEditItem(m); setModalOpen(true); }} title="Edit" data-row-act
-                                className="flex h-8 w-8 items-center justify-center rounded-lg">
+                              <button onClick={() => { setEditItem(m); setModalOpen(true); }} title="Edit" aria-label="Edit"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59E0B]/10 text-[#D97706] transition-colors hover:bg-[#F59E0B] hover:text-white dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
                                 <Pencil size={14} />
                               </button>
-                              <button onClick={() => handleDelete(m)} title="Hapus" data-row-act
-                                className="flex h-8 w-8 items-center justify-center rounded-lg">
+                              <button onClick={() => handleDelete(m)} title="Hapus" aria-label="Hapus"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EF4444]/10 text-[#DC2626] transition-colors hover:bg-[#EF4444] hover:text-white dark:bg-[#EF4444]/20 dark:text-[#FCA5A5]">
                                 <Trash2 size={14} />
                               </button>
                             </>
