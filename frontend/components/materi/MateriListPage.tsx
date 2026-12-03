@@ -204,8 +204,6 @@ export function MateriListPage({
                 {filtered.map((m) => {
                   const jenis = jenisMateri(m.fileName ?? m.fileUrl);
                   const pembuat = namaOrang(m.createdBy.nama);
-                  const kelasTampil = m.kelasList.slice(0, 2);
-                  const sisaKelas = m.kelasList.length - kelasTampil.length;
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
                       <td className="py-3 pl-5 pr-3">
@@ -230,15 +228,12 @@ export function MateriListPage({
                       <td className="px-3 py-3">
                         <span className="block max-w-[170px] truncate text-[13px] font-medium text-slate-600 dark:text-slate-300" title={m.mapel}>{m.mapel}</span>
                       </td>
-                      <td className="px-3 py-3">
-                        {m.kelasList.length ? (
-                          <div className="flex flex-wrap items-center gap-1" title={m.kelasList.map((k) => k.nama).join(", ")}>
-                            {kelasTampil.map((k) => (
-                              <span key={k.id} className="rounded-md bg-[#3E03B3]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">{k.nama}</span>
-                            ))}
-                            {sisaKelas > 0 && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">+{sisaKelas}</span>}
-                          </div>
-                        ) : <span className="text-xs text-slate-400">Semua kelas</span>}
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span title={m.kelasList.map((k) => k.nama).join(", ") || "Semua kelas"}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 py-1 pl-1 pr-2.5 text-[11px] font-bold text-[#2563EB] dark:text-[#93C5FD]">
+                          {m.kelasList.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-[#3B82F6] px-1 text-[10px] font-extrabold text-white">{m.kelasList.length}</span>}
+                          <span className={m.kelasList.length ? "" : "pl-1.5"}>{m.kelasList.length ? "Kelas" : "Semua kelas"}</span>
+                        </span>
                       </td>
                       <td className="px-3 py-3">
                         <span className="flex max-w-[180px] items-center gap-2">
@@ -246,8 +241,10 @@ export function MateriListPage({
                           <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200" title={pembuat}>{pembuat}</span>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="flex items-center gap-1.5"><CalendarDays size={12} className="text-[#F26A3D]" />{formatDate(m.createdAt)}</span>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#22A06B]/50 bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+                          <CalendarDays size={11} /> {formatDate(m.createdAt)}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end gap-1.5">
