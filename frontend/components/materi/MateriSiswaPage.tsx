@@ -11,7 +11,9 @@ import {
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import type { MateriItem } from "./MateriFormModal";
 import { namaOrang } from "@/lib/nama";
+import { useIsAppMode } from "@/lib/pwaInstall";
 import { jenisMateri } from "./MateriListPage";
+import { MateriViewerPage } from "./MateriViewerPage";
 import { inisial, warnaInisial } from "@/lib/inisial";
 
 function chunkOf4<T>(items: T[]): T[][] {
@@ -34,6 +36,9 @@ function rowPalette(i: number) { return ROW_PALETTES[i % ROW_PALETTES.length]; }
 
 export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { embedded?: boolean; search: string; onSearchChange: (v: string) => void }) {
   const router = useRouter();
+  const appModeLihat = useIsAppMode();
+  const [lihatId, setLihatId] = useState<string | null>(null);
+  const bukaMateri = (id: string) => (appModeLihat ? router.push(`/siswa/materi/${id}`) : setLihatId(id));
   const [list, setList] = useState<MateriItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -130,7 +135,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
                       </div>
                     </div>
                     {m.fileUrl ? (
-                      <button onClick={() => router.push(`/siswa/materi/${m.id}`)} title="Buka Modul"
+                      <button onClick={() => bukaMateri(m.id)} title="Buka Modul"
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-sm"
                         style={{ background: "#3E03B3" }}>
                         <BookOpen size={14} />
@@ -163,7 +168,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
                       <td className="overflow-hidden py-3 pl-5 pr-3">
-                        <button data-keep-style type="button" onClick={() => router.push(`/siswa/materi/${m.id}`)} className="flex w-full min-w-0 items-center gap-3 text-left">
+                        <button data-keep-style type="button" onClick={() => bukaMateri(m.id)} className="flex w-full min-w-0 items-center gap-3 text-left">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
                             <FileText size={17} />
                           </span>
@@ -197,7 +202,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
                       </td>
                       <td className="overflow-hidden whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end">
-                          <button data-keep-style onClick={() => router.push(`/siswa/materi/${m.id}`)}
+                          <button data-keep-style onClick={() => bukaMateri(m.id)}
                             className="flex h-8 items-center gap-1.5 rounded-full bg-[#3E03B3]/10 px-3 text-[11px] font-bold text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                             <BookOpen size={12} /> Buka Modul
                           </button>
@@ -321,7 +326,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
 
             <div className="relative px-6 pb-6 pt-4">
               {detailItem.fileUrl ? (
-                <button type="button" onClick={() => { setDetailItem(null); router.push(`/siswa/materi/${detailItem.id}`); }}
+                <button type="button" onClick={() => { setDetailItem(null); bukaMateri(detailItem.id); }}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-extrabold text-[#3E03B3] shadow-lg">
                   <BookOpen size={16} /> Buka Modul
                 </button>
@@ -332,6 +337,7 @@ export function MateriSiswaPage({ embedded = false, search, onSearchChange }: { 
           </MobileDetailModal>
         )}
       </AnimatePresence>
+      {lihatId && <MateriViewerPage materiId={lihatId} onClose={() => setLihatId(null)} />}
     </div>
   );
 }

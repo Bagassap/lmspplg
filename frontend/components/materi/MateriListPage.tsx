@@ -16,6 +16,7 @@ import { useIsAppMode } from "@/lib/pwaInstall";
 import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
 import { namaOrang } from "@/lib/nama";
+import { MateriViewerPage } from "./MateriViewerPage";
 import { AppFeaturedRow, AppListItem } from "./AppMateriTugasUI";
 import { inisial, warnaInisial } from "@/lib/inisial";
 
@@ -62,6 +63,8 @@ export function MateriListPage({
   const toast = useToast();
   const appMode = useIsAppMode();
   const router = useRouter();
+  const [lihatId, setLihatId] = useState<string | null>(null);
+  const bukaMateri = (id: string) => (appMode ? router.push(`${rolePrefix}/materi/${id}`) : setLihatId(id));
   const pathname = usePathname();
   const rolePrefix = pathname?.startsWith("/admin") ? "/admin" : "/guru";
   const canEdit = (m: MateriItem) => !currentUserRole || currentUserRole === "ADMIN" || m.createdBy.id === currentUserId;
@@ -206,7 +209,7 @@ export function MateriListPage({
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
                       <td className="overflow-hidden py-3 pl-5 pr-3">
-                        <button data-keep-style type="button" onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} className="flex w-full min-w-0 items-center gap-3 text-left">
+                        <button data-keep-style type="button" onClick={() => bukaMateri(m.id)} className="flex w-full min-w-0 items-center gap-3 text-left">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${jenis.warna}1F`, color: jenis.warna }}>
                             <FileText size={17} />
                           </span>
@@ -247,7 +250,7 @@ export function MateriListPage({
                       </td>
                       <td className="overflow-hidden whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button data-keep-style onClick={() => router.push(`${rolePrefix}/materi/${m.id}`)} title="Lihat materi" aria-label="Lihat materi"
+                          <button data-keep-style onClick={() => bukaMateri(m.id)} title="Lihat materi" aria-label="Lihat materi"
                             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3E03B3]/10 text-[#3E03B3] transition-colors hover:bg-[#3E03B3] hover:text-white dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
                             <Eye size={14} />
                           </button>
@@ -478,7 +481,7 @@ export function MateriListPage({
             </div>
 
             <div className="relative flex flex-col gap-2 px-6 pb-6 pt-4">
-              <button type="button" onClick={() => { setDetailItem(null); router.push(`${rolePrefix}/materi/${detailItem.id}`); }}
+              <button type="button" onClick={() => { setDetailItem(null); bukaMateri(detailItem.id); }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-extrabold text-[#3E03B3] shadow-lg">
                 <Eye size={16} /> Lihat Materi
               </button>
@@ -517,7 +520,7 @@ export function MateriListPage({
               { label: "Dibuat Oleh", value: namaOrang(detailItem.createdBy.nama) },
             ]}
             chips={{ label: "Kelas Target", values: detailItem.kelasList.map((k) => k.nama) }}
-            primary={{ label: "Lihat Materi", icon: Eye, onClick: () => { const id = detailItem.id; setDetailItem(null); router.push(`${rolePrefix}/materi/${id}`); } }}
+            primary={{ label: "Lihat Materi", icon: Eye, onClick: () => { const id = detailItem.id; setDetailItem(null); bukaMateri(id); } }}
             secondary={[
               ...(detailItem.fileUrl ? [{ label: "Unduh", icon: Download, href: detailItem.fileUrl }] : []),
               ...(canEdit(detailItem) ? [
@@ -541,6 +544,7 @@ export function MateriListPage({
           });
         }}
       />
+      {lihatId && <MateriViewerPage materiId={lihatId} onClose={() => setLihatId(null)} />}
     </div>
   );
 }
