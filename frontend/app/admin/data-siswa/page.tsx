@@ -7,6 +7,7 @@ import { ResetPasswordModal } from "@/components/shared/ResetPasswordModal";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { FilterBar } from "@/components/data-siswa/FilterBar";
 import { DataSiswaAksiCard } from "@/components/data-siswa/DataSiswaAksiCard";
+import { DataSiswaPanelAksi } from "@/components/data-siswa/DataSiswaPanelAksi";
 import { KenaikanKelasModal } from "@/components/data-siswa/KenaikanKelasModal";
 import { SiswaTable } from "@/components/data-siswa/SiswaTable";
 import { DataSiswaDesktop, type FilterLengkap } from "@/components/data-siswa/DataSiswaDesktop";
@@ -123,7 +124,7 @@ export default function AdminDataSiswaPage() {
               mobileNative
             />
         }
-        sampingBawah={<DataSiswaAksiCard role="admin" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} onKenaikan={() => setKenaikanOpen(true)} />}
+        sampingBawah={<DataSiswaPanelAksi role="admin" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} onKenaikan={() => setKenaikanOpen(true)} />}
       />
 
       <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:hidden">

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { FilterBar } from "@/components/data-siswa/FilterBar";
 import { DataSiswaAksiCard } from "@/components/data-siswa/DataSiswaAksiCard";
+import { DataSiswaPanelAksi } from "@/components/data-siswa/DataSiswaPanelAksi";
 import { SiswaTable } from "@/components/data-siswa/SiswaTable";
 import { DataSiswaDesktop, type FilterLengkap } from "@/components/data-siswa/DataSiswaDesktop";
 import { type SiswaCardData, type KelasRef, getNama, completeness } from "@/components/data-siswa/shared";
@@ -68,7 +69,7 @@ export default function GuruDataSiswaPage() {
               mobileNative
             />
         }
-        sampingBawah={<DataSiswaAksiCard role="guru" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} />}
+        sampingBawah={<DataSiswaPanelAksi role="guru" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} />}
       />
 
       <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:hidden">
