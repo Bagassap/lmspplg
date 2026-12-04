@@ -5,7 +5,8 @@ import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { FilterBar } from "@/components/data-siswa/FilterBar";
 import { DataSiswaAksiCard } from "@/components/data-siswa/DataSiswaAksiCard";
 import { SiswaTable } from "@/components/data-siswa/SiswaTable";
-import { type SiswaCardData, type KelasRef, getNama } from "@/components/data-siswa/shared";
+import { DataSiswaDesktop, type FilterLengkap } from "@/components/data-siswa/DataSiswaDesktop";
+import { type SiswaCardData, type KelasRef, getNama, completeness } from "@/components/data-siswa/shared";
 
 export default function GuruDataSiswaPage() {
   const [siswaList, setSiswaList] = useState<SiswaCardData[]>([]);
@@ -14,6 +15,7 @@ export default function GuruDataSiswaPage() {
   const [selectedKelasId, setSelectedKelasId] = useState("");
   const [search, setSearch] = useState("");
   const [filterGender, setFilterGender] = useState("");
+  const [filterLengkap, setFilterLengkap] = useState<FilterLengkap>("");
 
   useEffect(() => {
     fetch("/api/kelas/saya").then((r) => r.json()).then((list) => setKelasList(Array.isArray(list) ? list : [])).catch(() => {});
@@ -42,16 +44,34 @@ export default function GuruDataSiswaPage() {
 
   const displayed = inKelas
     .filter((s) => (filterGender ? s.jenisKelamin === filterGender : true))
+    .filter((s) => (filterLengkap === "lengkap" ? completeness(s) === 100 : filterLengkap === "belum" ? completeness(s) < 100 : true))
     .filter((s) => (search ? (getNama(s).toLowerCase().includes(search.toLowerCase()) || s.nis.includes(search)) : true));
 
-  const isFiltered = !!(search || filterGender);
+  const isFiltered = !!(search || filterGender || filterLengkap);
   const selectedKelas = kelasList.find((k) => k.id === selectedKelasId);
 
   return (
     <div>
       <DataSiswaHeader title="Data Siswa" />
 
-      <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:mt-5 lg:grid-cols-4">
+      <DataSiswaDesktop
+        kelasList={kelasList} selectedKelasId={selectedKelasId} onKelas={setSelectedKelasId}
+        search={search} onSearch={setSearch}
+        filterGender={filterGender} onGender={setFilterGender}
+        filterLengkap={filterLengkap} onLengkap={setFilterLengkap}
+        inKelas={inKelas} jumlahTampil={displayed.length}
+        tabel={
+          <SiswaTable
+              loading={loading}
+              siswas={displayed}
+              lihatPassword
+              mobileNative
+            />
+        }
+        sampingBawah={<DataSiswaAksiCard role="guru" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} />}
+      />
+
+      <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:hidden">
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800 lg:col-span-3">
           <FilterBar
             search={search} onSearch={setSearch}
@@ -59,7 +79,7 @@ export default function GuruDataSiswaPage() {
             kelasList={kelasList} selectedKelasId={selectedKelasId} onSelectKelas={setSelectedKelasId}
             siswaList={inKelas}
             isFiltered={isFiltered}
-            onReset={() => { setSearch(""); setFilterGender(""); }}
+            onReset={() => { setSearch(""); setFilterGender(""); setFilterLengkap(""); }}
             loading={loading}
             totalCount={inKelas.length}
             displayedCount={displayed.length}

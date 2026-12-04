@@ -2,14 +2,16 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useToast } from "@/components/shared/ToastSystem";
+import { ArrowUpCircle } from "lucide-react";
 import { ResetPasswordModal } from "@/components/shared/ResetPasswordModal";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { FilterBar } from "@/components/data-siswa/FilterBar";
 import { DataSiswaAksiCard } from "@/components/data-siswa/DataSiswaAksiCard";
 import { KenaikanKelasModal } from "@/components/data-siswa/KenaikanKelasModal";
 import { SiswaTable } from "@/components/data-siswa/SiswaTable";
+import { DataSiswaDesktop, type FilterLengkap } from "@/components/data-siswa/DataSiswaDesktop";
 import { EditSiswaModal } from "@/components/data-siswa/EditSiswaModal";
-import { type SiswaCardData, type KelasRef, getNama } from "@/components/data-siswa/shared";
+import { type SiswaCardData, type KelasRef, getNama, completeness } from "@/components/data-siswa/shared";
 import { namaSiswa } from "@/lib/nama";
 
 export default function AdminDataSiswaPage() {
@@ -19,6 +21,7 @@ export default function AdminDataSiswaPage() {
   const [selectedKelasId, setSelectedKelasId] = useState("");
   const [search, setSearch] = useState("");
   const [filterGender, setFilterGender] = useState("");
+  const [filterLengkap, setFilterLengkap] = useState<FilterLengkap>("");
   const [editTarget, setEditTarget] = useState<SiswaCardData | null>(null);
   const [resetTarget, setResetTarget] = useState<SiswaCardData | null>(null);
   const [kenaikanOpen, setKenaikanOpen] = useState(false);
@@ -53,6 +56,7 @@ export default function AdminDataSiswaPage() {
 
   const displayed = inKelas
     .filter((s) => (filterGender ? s.jenisKelamin === filterGender : true))
+    .filter((s) => (filterLengkap === "lengkap" ? completeness(s) === 100 : filterLengkap === "belum" ? completeness(s) < 100 : true))
     .filter((s) => (search ? (getNama(s).toLowerCase().includes(search.toLowerCase()) || s.nis.includes(search)) : true));
 
   function handleSaved() {
@@ -90,14 +94,39 @@ export default function AdminDataSiswaPage() {
     }
   }
 
-  const isFiltered = !!(search || filterGender);
+  const isFiltered = !!(search || filterGender || filterLengkap);
   const selectedKelas = kelasList.find((k) => k.id === selectedKelasId);
 
   return (
     <div>
       <DataSiswaHeader title="Data Siswa" />
 
-      <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:mt-5 lg:grid-cols-4">
+      <DataSiswaDesktop
+        kelasList={kelasList} selectedKelasId={selectedKelasId} onKelas={setSelectedKelasId}
+        search={search} onSearch={setSearch}
+        filterGender={filterGender} onGender={setFilterGender}
+        filterLengkap={filterLengkap} onLengkap={setFilterLengkap}
+        inKelas={inKelas} jumlahTampil={displayed.length}
+        aksi={<button type="button" onClick={() => setKenaikanOpen(true)}
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-bold text-white hover:brightness-110">
+          <ArrowUpCircle size={14} /> Kenaikan Kelas
+        </button>}
+        tabel={
+          <SiswaTable
+              loading={loading}
+              siswas={displayed}
+              onEdit={setEditTarget}
+              onResetPassword={setResetTarget}
+              lihatPassword
+              onImpersonate={handleImpersonate}
+              onKeluarkan={handleKeluarkan}
+              mobileNative
+            />
+        }
+        sampingBawah={<DataSiswaAksiCard role="admin" kelasId={selectedKelasId || undefined} kelasNama={selectedKelas?.nama} onKenaikan={() => setKenaikanOpen(true)} />}
+      />
+
+      <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:hidden">
         <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 lg:col-span-3">
           <FilterBar
             search={search} onSearch={setSearch}
@@ -105,7 +134,7 @@ export default function AdminDataSiswaPage() {
             kelasList={kelasList} selectedKelasId={selectedKelasId} onSelectKelas={setSelectedKelasId}
             siswaList={inKelas}
             isFiltered={isFiltered}
-            onReset={() => { setSearch(""); setFilterGender(""); }}
+            onReset={() => { setSearch(""); setFilterGender(""); setFilterLengkap(""); }}
             loading={loading}
             totalCount={inKelas.length}
             displayedCount={displayed.length}
