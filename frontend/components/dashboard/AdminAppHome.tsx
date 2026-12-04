@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   ClipboardCheck,
   Megaphone,
@@ -12,12 +10,11 @@ import {
   FileText,
   Settings,
   School,
-  Bell,
-  ChevronRight,
+  KeyRound,
+  ClipboardList,
 } from "lucide-react";
-import { Rocket } from "@/components/app/Rocket";
-import { AppCard, AppEmpty, AppSectionTitle, APP_ACCENT, APP_HERO, APP_ORANGE } from "@/components/app/AppUI";
-import { icon3dStyle, toneAt } from "@/components/shared/Icon3D";
+import { AppCard, AppEmpty } from "@/components/app/AppUI";
+import { APP_GRADIENT, AppAksiCepat, AppBanner, AppGridMenu, AppHomeHero, AppJudulBagian, type AksiHome } from "@/components/app/AppHomeUI";
 import { timeAgo } from "@/components/dashboard/ActivityList";
 import { namaOrang } from "@/lib/nama";
 
@@ -34,15 +31,21 @@ export type AdminHomeData = {
   kehadiranPerKelas: { kelas: string; totalSiswa: number; hadir: number; tidakHadir: number; persentase: number }[];
 };
 
-const QUICK = [
-  { href: "/admin/absensi-harian", label: "Absensi", icon: ClipboardCheck, tone: "emerald" as const },
-  { href: "/admin/data-siswa", label: "Data Siswa", icon: Users, tone: "sky" as const },
-  { href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, tone: "amber" as const },
-  { href: "/admin/materi", label: "Materi", icon: BookOpen, tone: "violet" as const },
-  { href: "/admin/catatan-siswa", label: "Catatan", icon: NotebookPen, tone: "sky" as const },
-  { href: "/admin/magang", label: "PKL", icon: Briefcase, tone: "amber" as const },
-  { href: "/admin/ujian-ukk/jadwal-soal", label: "UKK", icon: FileText, tone: "violet" as const },
-  { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings, tone: "emerald" as const },
+const AKSI: AksiHome[] = [
+  { href: "/admin/absensi-harian", label: "Absensi", icon: ClipboardCheck, warna: "#22A06B" },
+  { href: "/admin/data-siswa", label: "Data Siswa", icon: Users, warna: "#0EA5E9" },
+  { href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, warna: "#F26A3D" },
+  { href: "/admin/materi", label: "Materi", icon: BookOpen, warna: "#7C3AED" },
+];
+
+const MENU: AksiHome[] = [
+  { href: "/admin/catatan-siswa", label: "Catatan", icon: NotebookPen, warna: "#0EA5E9" },
+  { href: "/admin/magang/pendaftaran", label: "Daftar PKL", icon: Briefcase, warna: "#F26A3D" },
+  { href: "/admin/magang/penempatan", label: "Penempatan", icon: School, warna: "#22A06B" },
+  { href: "/admin/ujian-ukk/jadwal-soal", label: "UKK", icon: FileText, warna: "#7C3AED" },
+  { href: "/admin/manajemen-password", label: "Password", icon: KeyRound, warna: "#D97706" },
+  { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings, warna: "#3E03B3" },
+  { href: "/admin/materi?tab=tugas", label: "Tugas", icon: ClipboardList, warna: "#EC4899" },
 ];
 
 export function AdminAppHome({ data, onOpenPengumuman }: { data: AdminHomeData; onOpenPengumuman: (slug: string) => void }) {
@@ -50,82 +53,41 @@ export function AdminAppHome({ data, onOpenPengumuman }: { data: AdminHomeData; 
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <Link href="/admin/absensi-harian" className="relative flex items-center overflow-hidden rounded-3xl px-5 py-6" style={{ background: APP_HERO }}>
-          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
-          <div className="relative z-10 flex-1">
-            <p className="text-xs font-semibold text-white/80">Kehadiran hari ini</p>
-            <p className="mt-0.5 text-[34px] font-extrabold leading-none tabular-nums text-white">{k.persen}%</p>
-            <p className="mt-1.5 text-sm font-semibold text-white">{k.hadir} dari {data.totalSiswa} siswa hadir</p>
-          </div>
-          <div className="relative z-10 -my-2 h-24 w-24 shrink-0">
-            <Rocket />
-          </div>
-        </Link>
-      </motion.div>
+      <div>
+        <AppHomeHero label="Kehadiran siswa hari ini" nilai={`${k.persen}%`} keterangan={`${k.hadir} dari ${data.totalSiswa} siswa hadir`} href="/admin/absensi-harian" />
+        <AppAksiCepat items={AKSI} />
+      </div>
+
+      <AppGridMenu judul="Menu Admin" items={MENU} lainnyaHref="/admin/menu" />
+
+      <AppBanner judul="Pengumuman Terbaru" href="/admin/pengumuman" kosong="Belum ada pengumuman"
+        items={data.pengumuman.slice(0, 5).map((p) => ({ key: p.id, judul: p.judul, teks: `${namaOrang(p.author.nama)} • ${timeAgo(p.createdAt)}`, aksi: "Baca", onClick: () => onOpenPengumuman(p.slug) }))} />
 
       <section>
-        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Akses Cepat</h2>
-        <div className="mt-4 grid grid-cols-4 gap-x-3 gap-y-4">
-          {QUICK.map((a, i) => (
-            <motion.div key={a.href} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.08 + i * 0.04 }} whileTap={{ scale: 0.94 }}>
-              <Link href={a.href} className="flex flex-col items-center gap-2">
-                <span className="flex h-16 w-16 items-center justify-center rounded-[22px]" style={icon3dStyle(a.tone)}>
-                  <a.icon size={26} color="#fff" />
-                </span>
-                <span className="text-center text-xs font-semibold text-slate-600 dark:text-slate-300">{a.label}</span>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <AppSectionTitle>Kehadiran per Kelas</AppSectionTitle>
+        <AppJudulBagian href="/admin/absensi-harian">Kehadiran per Kelas</AppJudulBagian>
+        <div className="space-y-3">
         {data.kehadiranPerKelas.length === 0 ? (
           <AppEmpty icon={School} title="Belum ada data kehadiran kelas" />
         ) : (
-          data.kehadiranPerKelas.map((c, i) => (
+          data.kehadiranPerKelas.map((c) => (
             <AppCard key={c.kelas} className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={icon3dStyle(toneAt(i))}>
-                <School size={22} color="#fff" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7C3AED]/10 text-[#7C3AED] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                <School size={20} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{c.kelas}</p>
-                  <span className="shrink-0 text-sm font-extrabold" style={{ color: "#F26A3D" }}>{c.persentase}%</span>
+                  <span className="shrink-0 text-sm font-extrabold text-[#7C3AED] dark:text-[#C4B5FD]">{c.persentase}%</span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700">
-                  <div className="h-full rounded-xl" style={{ width: `${c.persentase}%`, background: APP_ACCENT }} />
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                  <div className="h-full rounded-full" style={{ width: `${c.persentase}%`, background: APP_GRADIENT }} />
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{c.hadir} hadir dari {c.totalSiswa} siswa</p>
               </div>
             </AppCard>
           ))
         )}
-      </section>
-
-      <section className="space-y-3">
-        <AppSectionTitle action={<Link href="/admin/pengumuman" className="text-xs font-bold" style={{ color: APP_ORANGE }}>Lihat Semua</Link>}>
-          Pengumuman Terbaru
-        </AppSectionTitle>
-        {data.pengumuman.length === 0 ? (
-          <AppEmpty icon={Bell} title="Belum ada pengumuman" />
-        ) : (
-          data.pengumuman.slice(0, 4).map((p, i) => (
-            <AppCard key={p.id} onClick={() => onOpenPengumuman(p.slug)} className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={icon3dStyle(toneAt(i + 1))}>
-                <Megaphone size={22} color="#fff" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">{p.judul}</p>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{namaOrang(p.author.nama)} • {timeAgo(p.createdAt)}</p>
-              </div>
-              <ChevronRight size={18} className="shrink-0 text-slate-300" />
-            </AppCard>
-          ))
-        )}
+        </div>
       </section>
     </div>
   );
