@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { aturTema, terapkanTema } from "@/lib/tema";
 import Link from "next/link";
-import { ChevronRight, Lock, LogOut, UserCircle, CreditCard, BellRing } from "lucide-react";
+import { ChevronRight, Lock, LogOut, UserCircle, CreditCard, BellRing, Moon, Sun, Palette } from "lucide-react";
 import { useWebPush } from "@/lib/webPush";
 import { useToast } from "@/components/shared/ToastSystem";
 import type { UserPayload } from "@/lib/auth";
@@ -39,6 +40,39 @@ function Row({ href, icon: Icon, label, hint, tone, badge, locked, onClick, exte
   if (href && external) return <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>;
   if (href) return <Link href={href} className={cls}>{body}</Link>;
   return <button type="button" onClick={onClick} className={cls}>{body}</button>;
+}
+
+function BarisTema({ tone }: { tone: number }) {
+  const [gelap, setGelap] = useState<boolean | null>(null);
+  useEffect(() => {
+    const sinkron = () => setGelap(document.documentElement.classList.contains("dark"));
+    sinkron();
+    window.addEventListener("lms-tema", sinkron);
+    return () => window.removeEventListener("lms-tema", sinkron);
+  }, []);
+  const pilih = (d: boolean) => { aturTema(d); setGelap(d); terapkanTema(); };
+  return (
+    <div className="flex w-full items-center gap-3 px-4 py-3">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={icon3dStyle(toneAt(tone))}>
+        <Palette size={20} color="#fff" />
+      </span>
+      <div className="min-w-0 flex-1 text-left">
+        <p className="truncate text-[15px] font-bold text-slate-900 dark:text-white">Tampilan</p>
+        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{gelap === null ? "" : gelap ? "Mode gelap" : "Mode terang"}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 rounded-xl bg-[#F1EDFA] p-1 dark:bg-white/10">
+        {([[false, Sun, "Terang"], [true, Moon, "Gelap"]] as const).map(([d, Ikon, label]) => {
+          const aktif = gelap === d;
+          return (
+            <button key={label} type="button" onClick={() => pilih(d)} aria-label={`Mode ${label.toLowerCase()}`} aria-pressed={aktif}
+              className={`flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition-colors ${aktif ? "bg-[#3E03B3] text-white" : "text-[#3E03B3] dark:text-slate-300"}`}>
+              <Ikon size={13} /> {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -84,6 +118,7 @@ export function AppMenuPage({ user }: { user: UserPayload }) {
       <Group title="Akun">
         {user.role === "SISWA" && <Row href="/siswa/profil" icon={UserCircle} label="Profil Saya" hint="Data diri dan foto profil" tone={n++} />}
         {user.role === "SISWA" && <Row href={KARTU_PELAJAR_URL} external icon={CreditCard} label="Kartu Pelajar Digital" hint="Buka kartu pelajar" tone={n++} />}
+        <BarisTema tone={n++} />
         {push.state !== "unsupported" && push.state !== "loading" && (
           <Row icon={BellRing} label="Notifikasi Perangkat"
             hint={push.state === "on" ? "Aktif · ketuk untuk mematikan" : push.state === "denied" ? "Diblokir di pengaturan browser" : push.state === "server-off" ? "Belum tersedia di server" : "Ketuk untuk mengaktifkan"}

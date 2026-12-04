@@ -16,7 +16,7 @@ import { Avatar } from "@/components/shared/Avatar";
 import { ProfilSayaModal } from "@/components/shared/ProfilSayaModal";
 import { KARTU_PELAJAR_URL } from "@/components/shared/KartuPelajarBanner";
 import { useIsAppMode } from "@/lib/pwaInstall";
-import { terapkanTema } from "@/lib/tema";
+import { aturTema, terapkanTema } from "@/lib/tema";
 import { namaTampil, namaPanggilan } from "@/lib/nama";
 
 const PAGE_TITLES: Record<string, [string, string]> = {
@@ -171,14 +171,14 @@ export function Topbar({ user }: { user: UserPayload }) {
     const mq = window.matchMedia("(max-width: 1023px)");
     const ubah = () => setIsDark(terapkanTema());
     mq.addEventListener("change", ubah);
-    return () => mq.removeEventListener("change", ubah);
+    window.addEventListener("lms-tema", ubah);
+    return () => { mq.removeEventListener("change", ubah); window.removeEventListener("lms-tema", ubah); };
   }, []);
 
   function toggleDark() {
     const next = !isDark;
     setIsDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
+    aturTema(next);
   }
 
   const [searchOpen,  setSearchOpen]  = useState(false);
