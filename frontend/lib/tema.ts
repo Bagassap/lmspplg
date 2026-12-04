@@ -1,5 +1,3 @@
-import { isAppModeNow } from "./pwaInstall";
-
 export function temaTersimpan(): "dark" | "light" | null {
   try {
     const saved = localStorage.getItem("theme");
@@ -21,7 +19,7 @@ export function temaGelapTersimpan(): boolean {
 
 export function terapkanTema(): boolean {
   const saved = temaTersimpan();
-  const dark = saved ? saved === "dark" : isAppModeNow() || temaGelapTersimpan();
+  const dark = saved ? saved === "dark" : temaGelapTersimpan();
   document.documentElement.classList.toggle("dark", dark);
   return dark;
 }

@@ -171,8 +171,10 @@ export function Topbar({ user }: { user: UserPayload }) {
     const mq = window.matchMedia("(max-width: 1023px)");
     const ubah = () => setIsDark(terapkanTema());
     mq.addEventListener("change", ubah);
+    const skema = window.matchMedia("(prefers-color-scheme: dark)");
+    skema.addEventListener("change", ubah);
     window.addEventListener("lms-tema", ubah);
-    return () => { mq.removeEventListener("change", ubah); window.removeEventListener("lms-tema", ubah); };
+    return () => { mq.removeEventListener("change", ubah); skema.removeEventListener("change", ubah); window.removeEventListener("lms-tema", ubah); };
   }, []);
 
   function toggleDark() {
