@@ -189,7 +189,7 @@ export default function SiswaDashboardPage() {
     <>
       {appMode ? (
         <div className="lg:hidden">
-          <SiswaAppHome />
+          <SiswaAppHome nama={user.nama} />
         </div>
       ) : (
       <div className="relative isolate -m-4 overflow-hidden lg:hidden">

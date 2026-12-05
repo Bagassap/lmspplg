@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { salamWaktu } from "@/lib/salam";
+import { namaPanggilan } from "@/lib/nama";
 import { motion } from "framer-motion";
 import { ChevronRight, LayoutGrid, type LucideIcon } from "lucide-react";
 
@@ -9,13 +12,15 @@ const HERO_GRADIENT = "linear-gradient(180deg, #2D0281 0%, #3E03B3 50%, #6D28D9 
 
 export type AksiHome = { href: string; label: string; icon: LucideIcon; warna: string };
 
-export function AppHomeHero({ label, nilai, keterangan, href }: { label: string; nilai: string; keterangan?: string; href?: string }) {
+export function AppHomeHero({ nama, nilai, keterangan, href }: { nama: string; nilai: string; keterangan?: string; href?: string }) {
+  const [salam, setSalam] = useState("");
+  useEffect(() => { setSalam(salamWaktu()); }, []);
   const isi = (
     <>
       <div className="pointer-events-none absolute -left-16 top-6 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
-      <p className="relative text-xs font-semibold text-white/75">{label}</p>
-      <p className="relative mt-1 text-[38px] font-extrabold leading-none tabular-nums text-white">{nilai}</p>
+      <p className="relative truncate text-sm font-bold text-white">{salam ? `${salam}, ${namaPanggilan(nama)} 👋` : namaPanggilan(nama)}</p>
+      <p className="relative mt-2 text-[38px] font-extrabold leading-none tabular-nums text-white">{nilai}</p>
       {keterangan && <p className="relative mt-2 text-xs font-medium text-white/80">{keterangan}</p>}
     </>
   );

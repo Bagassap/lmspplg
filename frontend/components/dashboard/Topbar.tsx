@@ -17,6 +17,7 @@ import { ProfilSayaModal } from "@/components/shared/ProfilSayaModal";
 import { KARTU_PELAJAR_URL } from "@/components/shared/KartuPelajarBanner";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { aturTema, terapkanTema } from "@/lib/tema";
+import { salamWaktu } from "@/lib/salam";
 import { namaTampil, namaPanggilan } from "@/lib/nama";
 
 const PAGE_TITLES: Record<string, [string, string]> = {
@@ -41,13 +42,7 @@ const PAGE_TITLES: Record<string, [string, string]> = {
   "jadwal-soal":  ["UKK",   ""],
 };
 
-function jakartaGreetingWord(): string {
-  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
-  if (h < 11) return "Selamat Pagi";
-  if (h < 15) return "Selamat Siang";
-  if (h < 18) return "Selamat Sore";
-  return "Selamat Malam";
-}
+const jakartaGreetingWord = salamWaktu;
 
 function getPageInfo(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
@@ -329,7 +324,7 @@ export function Topbar({ user }: { user: UserPayload }) {
           <div className="flex min-w-0 items-center gap-3 lg:hidden">
             <Image src="/logo-pplg-3d.png" alt="LMS PPLG" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
             <span className="truncate text-base font-bold text-white">
-              {appHome ? `Hi, ${namaPanggilan(user.nama)} 👋` : title}
+              {appHome ? "LMS PPLG" : title}
             </span>
           </div>
         )}

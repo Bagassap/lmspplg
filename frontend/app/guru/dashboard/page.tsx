@@ -323,7 +323,7 @@ export default function GuruDashboardPage() {
 
     {appMode ? (
       <div className="lg:hidden">
-        <GuruAppHome data={data} onOpenPengumuman={setSelectedSlug} />
+        <GuruAppHome data={data} nama={user.nama} onOpenPengumuman={setSelectedSlug} />
       </div>
     ) : (
     <div className="relative isolate -m-4 overflow-hidden lg:hidden">

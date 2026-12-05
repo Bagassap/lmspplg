@@ -374,7 +374,7 @@ export default function AdminDashboardPage() {
 
     {appMode ? (
       <div className="lg:hidden">
-        <AdminAppHome data={data} onOpenPengumuman={setSelectedSlug} />
+        <AdminAppHome data={data} nama={user.nama} onOpenPengumuman={setSelectedSlug} />
       </div>
     ) : (
     <div className="relative isolate -m-4 overflow-hidden lg:hidden">

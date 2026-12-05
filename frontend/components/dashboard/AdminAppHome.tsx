@@ -48,13 +48,13 @@ const MENU: AksiHome[] = [
   { href: "/admin/materi?tab=tugas", label: "Tugas", icon: ClipboardList, warna: "#EC4899" },
 ];
 
-export function AdminAppHome({ data, onOpenPengumuman }: { data: AdminHomeData; onOpenPengumuman: (slug: string) => void }) {
+export function AdminAppHome({ data, nama, onOpenPengumuman }: { data: AdminHomeData; nama: string; onOpenPengumuman: (slug: string) => void }) {
   const k = data.kehadiran;
 
   return (
     <div className="space-y-6">
       <div>
-        <AppHomeHero label="Kehadiran siswa hari ini" nilai={`${k.persen}%`} keterangan={`${k.hadir} dari ${data.totalSiswa} siswa hadir`} href="/admin/absensi-harian" />
+        <AppHomeHero nama={nama} nilai={`${k.persen}%`} keterangan={`Kehadiran hari ini · ${k.hadir} dari ${data.totalSiswa} siswa hadir`} href="/admin/absensi-harian" />
         <AppAksiCepat items={AKSI} />
       </div>
 

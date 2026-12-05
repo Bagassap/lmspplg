@@ -51,7 +51,7 @@ function ListSkeleton() {
   );
 }
 
-export function SiswaAppHome() {
+export function SiswaAppHome({ nama }: { nama: string }) {
   const fitur = useSiswaFitur();
   const [tab, setTab] = useState<Tab>("materi");
   const [materi, setMateri] = useState<MateriItem[] | null>(null);
@@ -92,7 +92,7 @@ export function SiswaAppHome() {
   return (
     <div className="space-y-6">
       <div>
-        <AppHomeHero label="Tugas perlu dikerjakan" nilai={tugas === null ? "…" : `${perluDikerjakan}`} keterangan="Jangan lupa absen hari ini" href="/siswa/materi?tab=tugas" />
+        <AppHomeHero nama={nama} nilai={tugas === null ? "…" : `${perluDikerjakan}`} keterangan="Tugas perlu dikerjakan · jangan lupa absen hari ini" href="/siswa/materi?tab=tugas" />
         <AppAksiCepat items={aksi} />
       </div>
 
