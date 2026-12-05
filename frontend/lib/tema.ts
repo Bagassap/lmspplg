@@ -1,3 +1,10 @@
+const HALAMAN_TERANG = ["/login", "/lupa-password", "/change-password", "/lengkapi-profil", "/lengkapi-foto-profil"];
+
+export function halamanSelaluTerang(path: string | null | undefined): boolean {
+  if (!path) return false;
+  return path === "/" || HALAMAN_TERANG.some((h) => path === h || path.startsWith(h + "/"));
+}
+
 export function temaTersimpan(): "dark" | "light" | null {
   try {
     const saved = localStorage.getItem("theme");
@@ -19,7 +26,7 @@ export function temaGelapTersimpan(): boolean {
 
 export function terapkanTema(): boolean {
   const saved = temaTersimpan();
-  const dark = saved ? saved === "dark" : temaGelapTersimpan();
+  const dark = halamanSelaluTerang(window.location.pathname) ? false : saved ? saved === "dark" : temaGelapTersimpan();
   document.documentElement.classList.toggle("dark", dark);
   return dark;
 }
