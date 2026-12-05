@@ -54,10 +54,9 @@ export function MobileBottomNav({ user }: { user: UserPayload }) {
       >
         {appMode ? (() => {
           const tab = (item: MenuItem | undefined) => item ? { key: item.key, href: item.href ?? "#", Icon: item.icon, label: PINNED_LABELS[item.key] ?? item.label, active: isItemActive(item, pathname), dot: false } : null;
-          const pusat = side.find((i) => i.key === "materi") ?? side[0];
-          const lain = side.filter((i) => i !== pusat);
-          const kiri = [tab(dashboardItem), tab(lain[0])];
-          const kanan = [tab(lain[1]), { key: "menu", href: menuHref, Icon: LayoutGrid, label: "Menu", active: moreActive, dot: pendingResetCount > 0 }];
+          const pusat = dashboardItem;
+          const kiri = [tab(side[0]), tab(side[1])];
+          const kanan = [tab(side[2]), { key: "menu", href: menuHref, Icon: LayoutGrid, label: "Menu", active: moreActive, dot: pendingResetCount > 0 }];
           const Slot = ({ t }: { t: ReturnType<typeof tab> }) => t ? (
             <Link href={t.href} aria-label={t.label} className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5">
               <t.Icon size={22} className={t.active ? "text-[#3E03B3] dark:text-[#C4B5FD]" : "text-slate-400 dark:text-slate-500"} />
