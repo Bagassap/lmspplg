@@ -436,7 +436,6 @@ export default function AdminMagangAbsensiPage() {
           onStatus={() => setStatusPageOpen(true)}
           onJadwal={() => setJadwalOpen(true)}
           onDokumentasi={() => setDokOpen(true)}
-          pengingat={<KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} bold />}
           belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
           laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat} sumber="pkl" cta />}
         />

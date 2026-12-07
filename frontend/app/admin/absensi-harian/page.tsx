@@ -440,7 +440,6 @@ export default function AdminAbsensiHarianPage() {
           labelTotal="siswa"
           onStatus={() => setStatusPageOpen(true)}
           aksi={[{ ikon: ListChecks, label: "Status Siswa", onClick: () => setStatusPageOpen(true) }, { ikon: Download, label: "Unduh Laporan", onClick: () => setLaporanOpen(true) }, { ikon: Settings2, label: "Kelola Kelas", onClick: () => setShowKelola(true) }]}
-          pengingat={<KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} bold />}
           belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
           laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} cta />}
           tambahan={<JadwalAbsenCard />}

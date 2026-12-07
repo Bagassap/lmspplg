@@ -473,7 +473,6 @@ export default function GuruAbsensiHarianPage() {
           labelTotal="siswa"
           onStatus={() => setStatusPageOpen(true)}
           aksi={[{ ikon: ListChecks, label: "Status Siswa", onClick: () => setStatusPageOpen(true) }, { ikon: Download, label: "Unduh Laporan", onClick: () => setLaporanOpen(true) }]}
-          pengingat={<KirimPengingatCard kelasId={selectedId} tanggal={tanggal} siswaList={siswaList} bold />}
           belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
           laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedKelas?.nama} cta />}
         />

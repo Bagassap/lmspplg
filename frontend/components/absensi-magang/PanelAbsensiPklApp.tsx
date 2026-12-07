@@ -29,7 +29,7 @@ export type AksiPanel = { ikon: LucideIcon; label: string; onClick: () => void }
 
 export function PanelAbsensiPklApp({
   judul = "Absensi PKL", kicker = "PKL", pemilihTempat, pemilihTanggal, hadirPct, rekap, pulang, sudahAbsen, total, labelTotal,
-  onStatus, onJadwal, onDokumentasi, aksi, pengingat, belumAbsen, laporan, tambahan,
+  onStatus, onJadwal, onDokumentasi, aksi, belumAbsen, laporan, tambahan,
 }: {
   judul?: string;
   kicker?: string;
@@ -46,7 +46,6 @@ export function PanelAbsensiPklApp({
   onStatus: () => void;
   onJadwal?: () => void;
   onDokumentasi?: () => void;
-  pengingat: ReactNode;
   belumAbsen: ReactNode;
   laporan: ReactNode;
 }) {
@@ -106,23 +105,6 @@ export function PanelAbsensiPklApp({
         <JudulBagian>Aksi Cepat</JudulBagian>
         <div className={`grid gap-2.5 ${daftarAksi.length >= 3 ? "grid-cols-3" : daftarAksi.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
           {daftarAksi.map((a) => <AksiCepat key={a.label} ikon={a.ikon} label={a.label} onClick={a.onClick} />)}
-        </div>
-      </section>
-
-      <section>
-        <JudulBagian>Progres &amp; Pengingat</JudulBagian>
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="flex flex-col justify-between gap-3 rounded-3xl bg-white p-4 shadow-[0_6px_18px_-12px_rgba(45,2,129,0.45)] dark:bg-[#1E293B]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><ListChecks size={16} /></span>
-            <div>
-              <p className="text-lg font-extrabold leading-none tabular-nums text-slate-900 dark:text-white">{sudahAbsen}<span className="text-sm text-slate-400">/{total}</span></p>
-              <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sudah absen</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <div className="h-full rounded-full bg-[#7C3AED] transition-all duration-700" style={{ width: `${progres}%` }} />
-              </div>
-            </div>
-          </div>
-          {pengingat}
         </div>
       </section>
 

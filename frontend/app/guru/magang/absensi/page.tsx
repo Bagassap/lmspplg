@@ -463,7 +463,6 @@ export default function GuruMagangAbsensiPage() {
           onStatus={() => setStatusPageOpen(true)}
           onJadwal={() => setJadwalOpen(true)}
           onDokumentasi={() => setDokOpen(true)}
-          pengingat={<KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} bold />}
           belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
           laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
         />

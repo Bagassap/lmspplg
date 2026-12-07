@@ -110,7 +110,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
       { icon: Building2, label: "Tempat PKL", value: p.tempatMagang?.namaTempat ?? "Belum memilih", bg: "#E0F2FE", fg: "#0EA5E9" },
     ];
     return (
-      <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
+      <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-3xl" style={{ background: "#F1EDFA", color: "#3E03B3" }}>
             <Clock size={30} />
@@ -140,7 +140,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
   return (
     <div className="space-y-4">
       {p && status && (
-        <div className="flex items-start gap-3 rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800">
+        <div className="flex items-start gap-3 rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: status.bg, color: status.clr }}>
             {p.status === "DITERIMA" ? <CheckCircle2 size={20} /> : p.status === "DITOLAK" ? <XCircle size={20} /> : <Clock size={20} />}
           </span>
@@ -158,7 +158,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
             {p.status === "DITERIMA" && (
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <button type="button" onClick={onLanjut}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#22A06B] px-4 text-xs font-bold text-white">
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#3E03B3] px-4 text-xs font-bold text-white">
                   Isi penempatan <ArrowRight size={14} />
                 </button>
                 {tombolGanti}
@@ -168,10 +168,10 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
         </div>
       )}
 
-      <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
-        <div className="mb-4 flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#E0F2FE", color: "#0EA5E9" }}><ClipboardList size={18} /></span>
-          <p className="min-w-0 flex-1 text-base font-extrabold text-slate-900 dark:text-white">Formulir Pendaftaran PKL</p>
+      <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+        <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-700/60">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><ClipboardList size={16} /></span>
+          <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Formulir Pendaftaran PKL</p>
         </div>
 
         <div className="space-y-3">
@@ -193,15 +193,15 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
             <label className={PKL_CAP}>Tempat PKL <span className="text-[#DC2626]">*</span></label>
             <button type="button" onClick={() => setModalTempat(true)} disabled={terkunci || instansiLoading}
               className={`${PKL_FIELD} flex items-center gap-2 text-left`}>
-              <Building2 size={16} className="shrink-0 text-[#E8562B]" />
+              <Building2 size={16} className="shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />
               <span className={`min-w-0 flex-1 truncate ${tempatTerpilih ? "" : "text-slate-500 dark:text-slate-400"}`}>
                 {instansiLoading ? "Memuat daftar instansi…" : tempatTerpilih?.namaTempat ?? "Pilih tempat PKL"}
               </span>
-              {!terkunci && <ChevronRight size={16} className="shrink-0 text-[#F26A3D]" />}
+              {!terkunci && <ChevronRight size={16} className="shrink-0 text-slate-400" />}
             </button>
             {alamatTempat && (
               <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                <MapPin size={12} className="mt-0.5 shrink-0 text-[#E8562B]" /> {alamatTempat}
+                <MapPin size={12} className="mt-0.5 shrink-0 text-[#7C3AED]" /> {alamatTempat}
               </p>
             )}
           </div>

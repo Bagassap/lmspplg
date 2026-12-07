@@ -16,16 +16,16 @@ function fmt(iso: string) {
 
 const WARNA = {
   ungu: ["#F1EDFA", "#3E03B3"],
-  oranye: ["#FFE9E2", "#E8562B"],
-  hijau: ["#E4F5EC", "#22A06B"],
-  biru: ["#E0F2FE", "#0EA5E9"],
-  amber: ["#FFF4E0", "#D97706"],
+  oranye: ["#F1EDFA", "#6D28D9"],
+  hijau: ["#F1EDFA", "#6D28D9"],
+  biru: ["#F1EDFA", "#6D28D9"],
+  amber: ["#F1EDFA", "#6D28D9"],
 } as const;
 
 function Baris({ icon: Icon, label, value, warna = "ungu" }: { icon: typeof MapPin; label: string; value: React.ReactNode; warna?: keyof typeof WARNA }) {
   const [bg, fg] = WARNA[warna];
   return (
-    <div className="flex items-start gap-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-700">
+    <div className="flex items-start gap-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: bg, color: fg }}><Icon size={15} /></span>
       <div className="min-w-0">
         <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
@@ -74,9 +74,9 @@ export function StatusPenempatanSiswa({ p, onChanged }: { p: PenempatanMagang; o
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800">
-      <div className="flex items-center gap-3 p-5" style={{ background: aktif ? "#3E03B3" : undefined }}>
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${aktif ? "bg-white/20 text-white" : "bg-[#FFE9E2] text-[#E8562B]"}`}>
+    <div className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+      <div className={`flex items-center gap-3 p-5 ${aktif ? "mb-4" : ""}`} style={{ background: aktif ? "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)" : undefined }}>
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${aktif ? "bg-white/20 text-white" : "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"}`}>
           {aktif ? <Building2 size={22} /> : <Clock size={22} />}
         </span>
         <p className={`min-w-0 flex-1 text-base font-extrabold ${aktif ? "text-white" : "text-slate-900 dark:text-white"}`}>{aktif ? t.namaTempat : "Penempatan terkirim"}</p>

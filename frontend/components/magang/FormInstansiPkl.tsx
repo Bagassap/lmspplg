@@ -71,10 +71,10 @@ export function FormInstansiPkl({ awal, onTerkirim }: {
   }
 
   return (
-    <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
-      <div className="mb-4 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#FFE9E2", color: "#E8562B" }}><Building2 size={18} /></span>
-        <p className="min-w-0 flex-1 text-base font-extrabold text-slate-900 dark:text-white">Formulir Penempatan PKL</p>
+    <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+      <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-700/60">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Building2 size={16} /></span>
+        <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Formulir Penempatan PKL</p>
       </div>
 
       <div className="space-y-3">
@@ -88,11 +88,11 @@ export function FormInstansiPkl({ awal, onTerkirim }: {
           onChange={(e) => setNoWa(e.target.value.replace(/[^0-9+\s-]/g, ""))} />
 
         <div>
-          <label className={PKL_CAP}>Upload bukti surat instansi <span className="text-[#E8562B]">*</span></label>
+          <label className={PKL_CAP}>Upload bukti surat instansi <span className="text-[#6D28D9]">*</span></label>
           <input ref={fileRef} type="file" accept={ACCEPT} className="hidden" onChange={(e) => pilihBerkas(e.target.files?.[0])} />
           <button type="button" onClick={() => fileRef.current?.click()}
-            className="flex min-h-11 w-full items-center gap-3 rounded-2xl border-2 border-dashed border-[#0EA5E9]/40 bg-[#E0F2FE]/60 px-4 py-2.5 text-left dark:bg-slate-700">
-            {surat ? <FileText size={16} className="shrink-0 text-[#22A06B]" /> : <Upload size={16} className="shrink-0 text-[#0EA5E9]" />}
+            className="flex min-h-11 w-full items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-4 py-2.5 text-left hover:bg-[#7C3AED]/[0.12] dark:bg-[#7C3AED]/15">
+            {surat ? <FileText size={16} className="shrink-0 text-[#22A06B]" /> : <Upload size={16} className="shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />}
             <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${surat ? "text-slate-900 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>
               {surat ? surat.name : "Pilih berkas surat (PDF, Word, atau foto)"}
             </span>

@@ -8,6 +8,7 @@ import { SiswaLaporDiriPanel } from "@/components/magang/SiswaLaporDiriPanel";
 import { SiswaLaporanPanel } from "@/components/magang/SiswaLaporanPanel";
 import { AppTabs } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { KepalaHalamanPkl, SegmenPkl } from "@/components/magang/SeksiPkl";
 
 type Category = "lapor-diri" | "laporan";
 
@@ -19,47 +20,13 @@ export default function SiswaMagangRekapPage() {
   return (
     <div className="space-y-6">
 
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[280px_1fr]">
-        <div>
-          <div className="hidden rounded-3xl shadow-sm bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
-            <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
-            <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setCategory("lapor-diri")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left text-white transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#3E03B3",
-                  boxShadow: category === "lapor-diri" ? "0 8px 24px rgba(62,3,179,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "lapor-diri" ? "2px solid #3E03B3" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <FileUp size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Lapor Diri</p>
-                </div>
-              </button>
+      <KepalaHalamanPkl judul="Rekap & Laporan">
+        <SegmenPkl className="w-[22rem]" layoutId="rekapSiswaDesktop" value={category} onChange={setCategory}
+          tabs={[{ key: "lapor-diri", label: "Lapor Diri", ikon: FileUp }, { key: "laporan", label: "Laporan Akhir", ikon: BarChart3 }]} />
+      </KepalaHalamanPkl>
 
-              <button type="button" onClick={() => setCategory("laporan")}
-                className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{
-                  background: "#7C3AED", color: "#FFFFFF",
-                  boxShadow: category === "laporan" ? "0 8px 24px rgba(124,58,237,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "laporan" ? "2px solid #7C3AED" : "none",
-                  outlineOffset: "3px",
-                }}>
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                  <BarChart3 size={16} />
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <p className="truncate text-xl font-black leading-tight">Laporan</p>
-                </div>
-              </button>
-            </div>
-          </div>
-
+      <div className="space-y-4 sm:space-y-6">
+        <div className="lg:hidden">
           {appMode ? (
             <div className="space-y-5 lg:hidden">
               <div>
@@ -93,7 +60,7 @@ export default function SiswaMagangRekapPage() {
                 style={{ color: category === "laporan" ? "#FFFFFF" : "#94a3b8" }}>
                 {category === "laporan" && (
                   <motion.span layoutId="rekapPklTabPill" className="absolute inset-0 rounded-xl"
-                    style={{ background: "#7C3AED" }} transition={{ type: "spring", stiffness: 500, damping: 35 }} />
+                    style={{ background: "#3E03B3" }} transition={{ type: "spring", stiffness: 500, damping: 35 }} />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5"><BarChart3 size={15} /> Laporan</span>
               </button>

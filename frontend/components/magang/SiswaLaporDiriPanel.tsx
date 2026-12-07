@@ -4,11 +4,12 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Briefcase, MapPin, AlertCircle, CheckCircle2, Upload, File as FileIcon,
-  Download, Loader2, History,
+  Download, Loader2, History, CalendarClock,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import type { LaporDiriStatusSaya } from "./lapor-diri-types";
+import { GRADIEN_PKL, HeroStatusPkl, KosongPkl, SeksiPkl, TautanBerkasHero } from "./SeksiPkl";
 
 function periodeLabel(periode: string): string {
   const [y, m] = periode.split("-").map(Number);
@@ -66,6 +67,91 @@ export function SiswaLaporDiriPanel() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!app) {
+    if (loading) {
+      return (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="space-y-5">
+            <div className="h-40 animate-pulse rounded-3xl bg-[#7C3AED]/15" />
+            <div className="h-72 animate-pulse rounded-3xl bg-white dark:bg-[#1E293B]" />
+          </div>
+          <div className="h-64 animate-pulse rounded-3xl bg-white dark:bg-[#1E293B]" />
+        </div>
+      );
+    }
+    if (!status?.hasPenempatan) {
+      return (
+        <KosongPkl ikon={AlertCircle} judul="Belum Ada Penempatan PKL">
+          <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">Anda belum memiliki penempatan PKL yang aktif, jadi belum perlu lapor diri.</p>
+        </KosongPkl>
+      );
+    }
+    return (
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-5">
+          <HeroStatusPkl ikon={status.sudahLapor ? CheckCircle2 : CalendarClock} kicker={`Lapor Diri · ${periodeLabel(status.periode)}`}
+            judul={status.sudahLapor ? "Sudah lapor diri bulan ini" : "Belum lapor diri bulan ini"} chip={status.sudahLapor ? "Terkirim" : "Belum"}>
+            {status.sudahLapor && status.current && <TautanBerkasHero href={`/api/uploads${status.current.fileUrl}`} nama={status.current.fileName} />}
+          </HeroStatusPkl>
+
+          <SeksiPkl ikon={Upload} judul={status.sudahLapor ? "Unggah Ulang Laporan" : "Unggah Laporan Bulan Ini"}>
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-4 py-4 transition-colors hover:bg-[#7C3AED]/[0.12] dark:bg-[#7C3AED]/15 dark:hover:bg-[#7C3AED]/25">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#6D28D9] shadow-sm dark:bg-slate-800 dark:text-[#C4B5FD]">
+                  {file ? <FileIcon size={18} /> : <Upload size={18} />}
+                </span>
+                <p className={`min-w-0 flex-1 truncate text-sm font-semibold ${file ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                  {file ? file.name : "Pilih file PDF/PPT/PPTX"}
+                </p>
+                <input ref={fileInputRef} type="file"
+                  accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
+              </label>
+              <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Catatan (opsional)..."
+                className="w-full resize-none rounded-2xl border-0 bg-slate-50 px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 dark:bg-slate-800 dark:text-slate-100" />
+              <button type="button" data-keep-style onClick={handleSubmit} disabled={submitting || !file}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold shadow-[0_10px_22px_-12px_rgba(62,3,179,0.8)] disabled:opacity-50"
+                style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                {submitting ? "Mengirim..." : "Kirim Lapor Diri"}
+              </button>
+            </div>
+          </SeksiPkl>
+        </div>
+
+        <div className="space-y-5">
+          <SeksiPkl ikon={Briefcase} judul="Tempat PKL">
+            <p className="text-sm font-bold text-slate-900 dark:text-white">{status.tempatMagang.namaTempat}</p>
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <MapPin size={12} className="mt-0.5 shrink-0 text-[#7C3AED]" /> {status.tempatMagang.alamat}
+            </p>
+          </SeksiPkl>
+
+          <SeksiPkl ikon={History} judul="Riwayat Lapor Diri" aksi={<span className="rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{status.history.length}</span>}>
+            {status.history.length === 0 ? (
+              <p className="py-6 text-center text-xs font-semibold text-slate-400">Belum ada riwayat</p>
+            ) : (
+              <div className="-mr-2 max-h-[26rem] space-y-2 overflow-y-auto pr-2">
+                {status.history.map((h) => (
+                  <div key={h.id} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3.5 py-3 dark:bg-slate-800">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{fmtTgl(h.createdAt)}</p>
+                      <p className="truncate text-[11px] text-slate-400">{h.fileName}</p>
+                    </div>
+                    <a href={`/api/uploads${h.fileUrl}`} target="_blank" rel="noopener noreferrer" aria-label="Unduh"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                      <Download size={14} />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SeksiPkl>
+        </div>
+      </div>
+    );
   }
 
   if (loading) {
