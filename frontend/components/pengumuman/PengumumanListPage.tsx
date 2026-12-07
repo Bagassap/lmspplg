@@ -17,6 +17,7 @@ import { AppMobileFrame } from "@/components/app/AppUI";
 import { KartuSamping, PanelDesktopShell, PilihanSelect } from "@/components/shared/PanelDesktop";
 import { PilMapel, GRADIEN_APP } from "@/components/materi/AppMateriTugasUI";
 import { namaOrang } from "@/lib/nama";
+import { BarisBerkasApp, DriveBerkasModal, KartuBerkasPenting } from "./BerkasPenting";
 import { inisial, warnaInisial } from "@/lib/inisial";
 import {
   ChipKategori, ChipPrioritas, ChipSemat, KATEGORI_PENGUMUMAN, KotakKategori, gayaKategori, waktuLalu,
@@ -259,6 +260,8 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
   const [detailCache, setDetailCache] = useState<Record<string, PengumumanDetail>>({});
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
   const autoOpenDone = useRef(false);
+  const [drive, setDrive] = useState<{ folder?: string } | null>(null);
+  const [versiBerkas, setVersiBerkas] = useState(0);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -418,6 +421,7 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
         }
         samping={<>
           <KalenderPengumuman tanggal={tanggalAda} />
+          <KartuBerkasPenting canManage={canManage} versi={versiBerkas} onBuka={(folder) => setDrive({ folder })} />
         </>}
       />
 
@@ -435,6 +439,8 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari pengumuman..." aria-label="Cari pengumuman"
             className="w-full rounded-xl bg-slate-100 py-3.5 pl-11 pr-4 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#3E03B3]/30 dark:bg-slate-800 dark:text-slate-200" />
         </div>
+
+        <BarisBerkasApp versi={versiBerkas} onBuka={() => setDrive({})} />
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <PilMapel aktif={kategori === ""} onClick={() => setKategori("")}>Semua</PilMapel>
@@ -470,6 +476,10 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
           </>
         )}
       </AppMobileFrame>
+
+      {drive && (
+        <DriveBerkasModal canManage={canManage} folderAwal={drive.folder} onClose={() => setDrive(null)} onBerubah={() => setVersiBerkas((v) => v + 1)} />
+      )}
 
       <PengumumanFormModal
         open={modalOpen}

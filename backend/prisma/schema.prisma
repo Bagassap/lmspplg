@@ -73,6 +73,7 @@ model User {
   guru                Guru?
   pengumuman          Pengumuman[]
   komentarPengumuman  KomentarPengumuman[]
+  berkasPenting       BerkasPenting[]
   diskusiUkk          DiskusiUKK[]
   notifications       Notification[]
   pushSubscriptions   PushSubscription[]
@@ -278,6 +279,39 @@ model Pengumuman {
   updatedAt DateTime @updatedAt
 
   @@map("pengumuman")
+}
+
+model FolderBerkas {
+  id        String          @id @default(cuid())
+  nama      String
+  parentId  String?
+  parent    FolderBerkas?   @relation("FolderAnak", fields: [parentId], references: [id], onDelete: Cascade)
+  anak      FolderBerkas[]  @relation("FolderAnak")
+  berkas    BerkasPenting[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([parentId])
+  @@map("folder_berkas")
+}
+
+model BerkasPenting {
+  id         String        @id @default(cuid())
+  nama       String
+  fileName   String
+  path       String
+  mime       String
+  ukuran     Int
+  unduhan    Int           @default(0)
+  folderId   String?
+  folder     FolderBerkas? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  uploaderId String
+  uploader   User          @relation(fields: [uploaderId], references: [id])
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([folderId])
+  @@map("berkas_penting")
 }
 
 model Materi {

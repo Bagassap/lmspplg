@@ -1,0 +1,602 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ChevronRight, CloudUpload, Download, File as FileIcon, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo,
+  Folder, FolderOpen, FolderPlus, HardDrive, LayoutGrid, List, Loader2, Palette, Pencil, Presentation, Search, Trash2, X, type LucideIcon,
+} from "lucide-react";
+import { useToast } from "@/components/shared/ToastSystem";
+import { KartuSamping } from "@/components/shared/PanelDesktop";
+
+const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
+const EKSTENSI = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.odt,.ods,.odp,.rtf,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.psd,.ai,.cdr,.fig,.xd,.sketch,.eps,.mp4,.mp3,.wav";
+const MAKS = 100 * 1024 * 1024;
+
+export type BerkasItem = {
+  id: string;
+  nama: string;
+  fileName: string;
+  mime: string;
+  ukuran: number;
+  unduhan: number;
+  createdAt: string;
+  ext: string;
+  folder: { id: string; nama: string } | null;
+  uploader: { nama: string } | null;
+};
+export type FolderItem = { id: string; nama: string; jumlahBerkas: number; jumlahFolder: number; updatedAt: string };
+type Daftar = { folder: { id: string; nama: string; parentId: string | null } | null; jejak: { id: string; nama: string }[]; folders: FolderItem[]; berkas: BerkasItem[] };
+type Ringkasan = { totalBerkas: number; totalUkuran: number; folders: FolderItem[]; terbaru: BerkasItem[] };
+type Antrean = { id: string; nama: string; progres: number; status: "menunggu" | "proses" | "selesai" | "gagal"; pesan?: string };
+
+export function gayaBerkas(ext: string): { ikon: LucideIcon; warna: string; label: string } {
+  const e = ext.toLowerCase();
+  if (e === "pdf") return { ikon: FileText, warna: "#DC2626", label: "PDF" };
+  if (["doc", "docx", "odt", "rtf", "txt"].includes(e)) return { ikon: FileText, warna: "#2563EB", label: "Dokumen" };
+  if (["xls", "xlsx", "csv", "ods"].includes(e)) return { ikon: FileSpreadsheet, warna: "#16A34A", label: "Spreadsheet" };
+  if (["ppt", "pptx", "odp"].includes(e)) return { ikon: Presentation, warna: "#EA580C", label: "Presentasi" };
+  if (["jpg", "jpeg", "png", "webp", "gif"].includes(e)) return { ikon: FileImage, warna: "#DB2777", label: "Gambar" };
+  if (["zip", "rar", "7z"].includes(e)) return { ikon: FileArchive, warna: "#CA8A04", label: "Arsip" };
+  if (["psd", "ai", "cdr", "fig", "xd", "sketch", "eps"].includes(e)) return { ikon: Palette, warna: "#7C3AED", label: "Desain" };
+  if (e === "mp4") return { ikon: FileVideo, warna: "#0891B2", label: "Video" };
+  if (["mp3", "wav"].includes(e)) return { ikon: FileAudio, warna: "#0D9488", label: "Audio" };
+  return { ikon: FileIcon, warna: "#64748B", label: "Berkas" };
+}
+
+export function fmtUkuran(b: number) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(b < 10 * 1024 ? 1 : 0)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`;
+  return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`;
+}
+
+function fmtTanggal(iso: string) {
+  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+}
+
+function urlUnduh(id: string) {
+  return `/api/berkas-penting/${encodeURIComponent(id)}/unduh`;
+}
+
+function IkonBerkas({ ext, besar = false }: { ext: string; besar?: boolean }) {
+  const g = gayaBerkas(ext);
+  return (
+    <span className={`flex shrink-0 items-center justify-center ${besar ? "h-14 w-14 rounded-2xl" : "h-10 w-10 rounded-xl"}`} style={{ background: `${g.warna}1A`, color: g.warna }}>
+      <g.ikon size={besar ? 26 : 18} />
+    </span>
+  );
+}
+
+function TombolUnduh({ id, kecil = false }: { id: string; kecil?: boolean }) {
+  return (
+    <a href={urlUnduh(id)} download onClick={(e) => e.stopPropagation()} aria-label="Unduh" title="Unduh"
+      className={`flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD] ${kecil ? "h-8 w-8" : "h-9 px-3 text-xs"}`}>
+      <Download size={kecil ? 14 : 15} />{!kecil && "Unduh"}
+    </a>
+  );
+}
+
+export function KartuBerkasPenting({ canManage, onBuka, versi }: { canManage: boolean; onBuka: (folderId?: string) => void; versi: number }) {
+  const [data, setData] = useState<Ringkasan | null>(null);
+
+  useEffect(() => {
+    fetch("/api/berkas-penting/ringkasan", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setData(d && Array.isArray(d.terbaru) ? d : { totalBerkas: 0, totalUkuran: 0, folders: [], terbaru: [] }))
+      .catch(() => setData({ totalBerkas: 0, totalUkuran: 0, folders: [], terbaru: [] }));
+  }, [versi]);
+
+  return (
+    <KartuSamping judul="Berkas Penting" ikon={<HardDrive size={18} className="text-[#7C3AED]" />}
+      aksi={
+        <button type="button" data-keep-style onClick={() => onBuka()}
+          className="flex h-8 items-center gap-1 rounded-full bg-slate-100 px-3 text-[11px] font-bold text-slate-600 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9] dark:bg-slate-700 dark:text-slate-300">
+          Semua <ChevronRight size={13} />
+        </button>
+      }>
+      {!data ? (
+        <div className="mt-4 space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700/50" />)}</div>
+      ) : (
+        <>
+          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-3.5 py-3 dark:bg-[#7C3AED]/15">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#6D28D9] shadow-sm dark:bg-slate-800 dark:text-[#C4B5FD]"><FolderOpen size={16} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-slate-900 dark:text-white">{data.totalBerkas} berkas</p>
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{fmtUkuran(data.totalUkuran)} tersimpan</p>
+            </div>
+          </div>
+
+          {data.folders.length > 0 && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {data.folders.slice(0, 4).map((f) => (
+                <button key={f.id} type="button" onClick={() => onBuka(f.id)}
+                  className="flex min-w-0 items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-left transition-colors hover:bg-[#7C3AED]/10 dark:bg-slate-900/40 dark:hover:bg-[#7C3AED]/20">
+                  <Folder size={16} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.18} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">{f.nama}</span>
+                    <span className="block text-[10px] font-semibold text-slate-400">{f.jumlahBerkas} berkas</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-3 space-y-1.5">
+            {data.terbaru.length === 0 ? (
+              <p className="py-4 text-center text-xs font-semibold text-slate-400">{canManage ? "Belum ada berkas. Unggah berkas penting untuk siswa." : "Belum ada berkas"}</p>
+            ) : data.terbaru.slice(0, 4).map((b) => (
+              <div key={b.id} className="flex items-center gap-2.5 rounded-2xl px-1.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/40">
+                <IkonBerkas ext={b.ext} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
+                  <p className="text-[10.5px] font-semibold text-slate-400">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
+                </div>
+                <TombolUnduh id={b.id} kecil />
+              </div>
+            ))}
+          </div>
+
+          <button type="button" data-keep-style onClick={() => onBuka()}
+            className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold shadow-[0_8px_20px_-10px_rgba(62,3,179,0.8)]"
+            style={{ background: GRADIEN, color: "#FFFFFF" }}>
+            {canManage ? <><CloudUpload size={15} /> Kelola Berkas</> : <><FolderOpen size={15} /> Buka Berkas Penting</>}
+          </button>
+        </>
+      )}
+    </KartuSamping>
+  );
+}
+
+export function BarisBerkasApp({ onBuka, versi }: { onBuka: () => void; versi: number }) {
+  const [total, setTotal] = useState<number | null>(null);
+  useEffect(() => {
+    fetch("/api/berkas-penting/ringkasan", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setTotal(d?.totalBerkas ?? 0)).catch(() => setTotal(0));
+  }, [versi]);
+  return (
+    <button type="button" onClick={onBuka}
+      className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-[0_6px_18px_-12px_rgba(45,2,129,0.45)] active:scale-[0.99] dark:bg-[#1E293B]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><HardDrive size={16} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-extrabold text-slate-900 dark:text-white">Berkas Penting</span>
+        <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{total === null ? "Memuat..." : `${total} berkas`}</span>
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-slate-400" />
+    </button>
+  );
+}
+
+function DialogNama({ judul, awal, label, onBatal, onSimpan }: { judul: string; awal: string; label: string; onBatal: () => void; onSimpan: (v: string) => Promise<void> }) {
+  const [nilai, setNilai] = useState(awal);
+  const [simpan, setSimpan] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { ref.current?.focus(); ref.current?.select(); }, []);
+  async function kirim() {
+    if (!nilai.trim()) return;
+    setSimpan(true);
+    try { await onSimpan(nilai.trim()); } finally { setSimpan(false); }
+  }
+  return (
+    <div data-plain className="fixed inset-0 z-[95] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-slate-950/50" onClick={onBatal} />
+      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+        className="relative z-10 w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl dark:bg-[#1E293B]">
+        <p className="text-base font-extrabold text-slate-900 dark:text-white">{judul}</p>
+        <label className="mt-4 block text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</label>
+        <input ref={ref} value={nilai} maxLength={150} onChange={(e) => setNilai(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") kirim(); if (e.key === "Escape") onBatal(); }}
+          className="mt-1.5 h-11 w-full rounded-xl border-0 bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onBatal} className="h-10 flex-1 rounded-xl bg-slate-100 text-sm font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">Batal</button>
+          <button type="button" data-keep-style onClick={kirim} disabled={simpan || !nilai.trim()}
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+            {simpan && <Loader2 size={14} className="animate-spin" />}Simpan
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function unggahSatu(file: File, folderId: string | null, onProgres: (p: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("berkas", file);
+    if (folderId) fd.append("folderId", folderId);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/berkas-penting");
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgres(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else {
+        let pesan = "Gagal mengunggah";
+        try { const d = JSON.parse(xhr.responseText); pesan = Array.isArray(d?.message) ? d.message[0] : d?.message ?? pesan; } catch {}
+        reject(new Error(pesan));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Server tidak dapat dijangkau"));
+    xhr.send(fd);
+  });
+}
+
+export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: { canManage: boolean; folderAwal?: string; onClose: () => void; onBerubah: () => void }) {
+  const toast = useToast();
+  const [folderId, setFolderId] = useState<string | null>(folderAwal ?? null);
+  const [data, setData] = useState<Daftar | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [cari, setCari] = useState("");
+  const [cariAktif, setCariAktif] = useState("");
+  const [tampilan, setTampilan] = useState<"grid" | "list">("grid");
+  const [antrean, setAntrean] = useState<Antrean[]>([]);
+  const [seret, setSeret] = useState(false);
+  const [dialog, setDialog] = useState<null | { jenis: "folder-baru" } | { jenis: "ubah-folder"; f: FolderItem } | { jenis: "ubah-berkas"; b: BerkasItem }>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setCariAktif(cari.trim()), 300);
+    return () => clearTimeout(t);
+  }, [cari]);
+
+  const muat = useCallback(async () => {
+    setLoading(true);
+    const qs = new URLSearchParams();
+    if (cariAktif) qs.set("q", cariAktif);
+    else if (folderId) qs.set("folderId", folderId);
+    try {
+      const res = await fetch(`/api/berkas-penting?${qs}`, { cache: "no-store" });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(d?.message ?? "Gagal memuat berkas", "");
+        if (res.status === 404) setFolderId(null);
+        return;
+      }
+      setData(d);
+    } catch {
+      toast.error("Server tidak dapat dijangkau", "");
+    } finally {
+      setLoading(false);
+    }
+  }, [folderId, cariAktif]);
+
+  useEffect(() => { muat(); }, [muat]);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !dialog) onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
+  }, [dialog, onClose]);
+
+  function buka(id: string | null) {
+    setCari("");
+    setCariAktif("");
+    setFolderId(id);
+  }
+
+  async function unggah(files: FileList | File[]) {
+    const daftar = Array.from(files);
+    if (!daftar.length) return;
+    const tujuan = folderId;
+    const item: Antrean[] = daftar.map((f, i) => ({
+      id: `${Date.now()}-${i}`,
+      nama: f.name,
+      progres: 0,
+      status: f.size > MAKS ? "gagal" : "menunggu",
+      pesan: f.size > MAKS ? "Melebihi 100 MB" : undefined,
+    }));
+    setAntrean((a) => [...item, ...a]);
+    let berhasil = 0;
+    for (let i = 0; i < daftar.length; i++) {
+      if (item[i].status === "gagal") continue;
+      const id = item[i].id;
+      setAntrean((a) => a.map((x) => (x.id === id ? { ...x, status: "proses" } : x)));
+      try {
+        await unggahSatu(daftar[i], tujuan, (p) => setAntrean((a) => a.map((x) => (x.id === id ? { ...x, progres: p } : x))));
+        berhasil++;
+        setAntrean((a) => a.map((x) => (x.id === id ? { ...x, status: "selesai", progres: 100 } : x)));
+      } catch (e) {
+        setAntrean((a) => a.map((x) => (x.id === id ? { ...x, status: "gagal", pesan: (e as Error).message } : x)));
+      }
+    }
+    if (berhasil > 0) {
+      toast.success(`${berhasil} berkas terunggah`, "");
+      muat();
+      onBerubah();
+    }
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function kirimJson(url: string, method: string, body?: unknown) {
+    const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+    const d = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(Array.isArray(d?.message) ? d.message[0] : d?.message ?? "Gagal menyimpan");
+    return d;
+  }
+
+  async function simpanDialog(nilai: string) {
+    if (!dialog) return;
+    try {
+      if (dialog.jenis === "folder-baru") await kirimJson("/api/berkas-penting/folder", "POST", { nama: nilai, parentId: folderId ?? undefined });
+      else if (dialog.jenis === "ubah-folder") await kirimJson(`/api/berkas-penting/folder/${dialog.f.id}`, "PATCH", { nama: nilai });
+      else await kirimJson(`/api/berkas-penting/${dialog.b.id}`, "PATCH", { nama: nilai });
+      toast.success(dialog.jenis === "folder-baru" ? "Folder dibuat" : "Nama diperbarui", "");
+      setDialog(null);
+      muat();
+      onBerubah();
+    } catch (e) {
+      toast.error((e as Error).message, "");
+    }
+  }
+
+  async function hapusFolder(f: FolderItem) {
+    if (!await toast.confirm("Hapus folder?", `"${f.nama}" beserta semua isinya (${f.jumlahBerkas} berkas, ${f.jumlahFolder} folder) akan dihapus permanen.`)) return;
+    try {
+      await kirimJson(`/api/berkas-penting/folder/${f.id}`, "DELETE");
+      toast.success("Folder dihapus", "");
+      muat();
+      onBerubah();
+    } catch (e) {
+      toast.error((e as Error).message, "");
+    }
+  }
+
+  async function hapusBerkas(b: BerkasItem) {
+    if (!await toast.confirm("Hapus berkas?", `"${b.nama}" akan dihapus permanen.`)) return;
+    try {
+      await kirimJson(`/api/berkas-penting/${b.id}`, "DELETE");
+      toast.success("Berkas dihapus", "");
+      muat();
+      onBerubah();
+    } catch (e) {
+      toast.error((e as Error).message, "");
+    }
+  }
+
+  const folders = data?.folders ?? [];
+  const berkas = data?.berkas ?? [];
+  const jejak = data?.jejak ?? [];
+  const kosong = !loading && folders.length === 0 && berkas.length === 0;
+  const prosesAktif = antrean.some((a) => a.status === "proses" || a.status === "menunggu");
+
+  return (
+    <div data-plain className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center lg:p-6">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" />
+      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 26, stiffness: 320 }}
+        onDragOver={canManage ? (e) => { e.preventDefault(); setSeret(true); } : undefined}
+        onDragLeave={canManage ? (e) => { if (e.currentTarget === e.target) setSeret(false); } : undefined}
+        onDrop={canManage ? (e) => { e.preventDefault(); setSeret(false); if (e.dataTransfer.files?.length) unggah(e.dataTransfer.files); } : undefined}
+        className="relative z-10 flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] bg-slate-100 shadow-2xl dark:bg-slate-900 lg:h-[86dvh] lg:rounded-[28px]">
+
+        <div className="relative shrink-0 overflow-hidden px-5 pb-4 pt-5 lg:px-6" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+          <span className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
+          <div className="relative flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><HardDrive size={20} /></span>
+            <p className="min-w-0 flex-1 truncate text-lg font-extrabold" style={{ color: "#FFFFFF" }}>Berkas Penting</p>
+            <button type="button" data-keep-style onClick={onClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}><X size={18} /></button>
+          </div>
+          <div className="relative mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: "rgba(255,255,255,0.75)" }} />
+              <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari berkas atau folder..."
+                className="h-10 w-full rounded-xl border-0 pl-10 pr-3 text-sm font-semibold outline-none placeholder:text-white/70 focus:ring-2 focus:ring-white/40"
+                style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }} />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-xl p-1" style={{ background: "rgba(255,255,255,0.16)" }}>
+                {([["grid", LayoutGrid], ["list", List]] as const).map(([k, Ikon]) => (
+                  <button key={k} type="button" data-keep-style onClick={() => setTampilan(k)} aria-label={k === "grid" ? "Tampilan kisi" : "Tampilan daftar"}
+                    className="flex h-8 w-9 items-center justify-center rounded-lg"
+                    style={tampilan === k ? { background: "rgba(255,255,255,0.96)", color: "#2D0281" } : { color: "#FFFFFF" }}>
+                    <Ikon size={15} />
+                  </button>
+                ))}
+              </div>
+              {canManage && (
+                <>
+                  <button type="button" data-keep-style onClick={() => setDialog({ jenis: "folder-baru" })} disabled={!!cariAktif}
+                    className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
+                    <FolderPlus size={15} /> Folder Baru
+                  </button>
+                  <button type="button" data-keep-style onClick={() => inputRef.current?.click()} disabled={!!cariAktif}
+                    className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
+                    <CloudUpload size={15} /> Unggah
+                  </button>
+                  <input ref={inputRef} type="file" multiple accept={EKSTENSI} className="hidden" onChange={(e) => e.target.files && unggah(e.target.files)} />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-white px-5 py-3 text-sm [scrollbar-width:none] dark:bg-[#1E293B] lg:px-6 [&::-webkit-scrollbar]:hidden">
+          {cariAktif ? (
+            <p className="truncate font-bold text-slate-700 dark:text-slate-200">Hasil pencarian &ldquo;{cariAktif}&rdquo;</p>
+          ) : (
+            <>
+              <button type="button" onClick={() => buka(null)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 font-bold ${jejak.length === 0 ? "text-slate-900 dark:text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}>
+                <HardDrive size={14} className="text-[#7C3AED]" /> Semua Berkas
+              </button>
+              {jejak.map((j, i) => (
+                <span key={j.id} className="flex shrink-0 items-center gap-1">
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <button type="button" onClick={() => buka(j.id)}
+                    className={`max-w-[12rem] truncate rounded-lg px-2 py-1 font-bold ${i === jejak.length - 1 ? "text-slate-900 dark:text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}>
+                    {j.nama}
+                  </button>
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-6">
+          {antrean.length > 0 && (
+            <div className="mb-5 rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1E293B]">
+              <div className="mb-3 flex items-center gap-2">
+                <CloudUpload size={15} className="text-[#7C3AED]" />
+                <p className="min-w-0 flex-1 text-sm font-extrabold text-slate-900 dark:text-white">Unggahan</p>
+                {!prosesAktif && (
+                  <button type="button" onClick={() => setAntrean([])} className="text-xs font-bold text-slate-400 hover:text-[#6D28D9]">Tutup</button>
+                )}
+              </div>
+              <div className="max-h-40 space-y-2 overflow-y-auto">
+                {antrean.map((a) => (
+                  <div key={a.id}>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="min-w-0 flex-1 truncate font-semibold text-slate-700 dark:text-slate-200">{a.nama}</span>
+                      <span className={`shrink-0 font-bold ${a.status === "gagal" ? "text-[#DC2626]" : a.status === "selesai" ? "text-[#16A34A]" : "text-[#6D28D9] dark:text-[#C4B5FD]"}`}>
+                        {a.status === "gagal" ? a.pesan ?? "Gagal" : a.status === "selesai" ? "Selesai" : a.status === "menunggu" ? "Menunggu" : `${a.progres}%`}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                      <div className="h-full rounded-full transition-all" style={{ width: `${a.status === "gagal" ? 100 : a.progres}%`, background: a.status === "gagal" ? "#FCA5A5" : GRADIEN }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {loading && !data ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {Array.from({ length: 10 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-white dark:bg-[#1E293B]" />)}
+            </div>
+          ) : kosong ? (
+            <div className="flex h-full min-h-[18rem] flex-col items-center justify-center gap-3 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                {cariAktif ? <Search size={26} /> : <FolderOpen size={28} />}
+              </span>
+              <p className="text-base font-extrabold text-slate-900 dark:text-white">{cariAktif ? "Tidak ada hasil" : "Folder ini masih kosong"}</p>
+              {canManage && !cariAktif && (
+                <>
+                  <p className="max-w-xs text-xs text-slate-500 dark:text-slate-400">Seret berkas ke sini atau klik tombol di bawah.</p>
+                  <button type="button" data-keep-style onClick={() => inputRef.current?.click()}
+                    className="mt-1 flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-bold" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+                    <CloudUpload size={15} /> Unggah Berkas
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}>
+              {folders.length > 0 && (
+                <section>
+                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Folder</p>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    {folders.map((f) => (
+                      <div key={f.id} role="button" tabIndex={0} onClick={() => buka(f.id)} onKeyDown={(e) => { if (e.key === "Enter") buka(f.id); }}
+                        className="group relative flex cursor-pointer items-center gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
+                        <Folder size={26} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.2} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={f.nama}>{f.nama}</p>
+                          <p className="text-[11px] font-semibold text-slate-400">{f.jumlahBerkas} berkas{f.jumlahFolder > 0 ? ` · ${f.jumlahFolder} folder` : ""}</p>
+                        </div>
+                        {canManage && (
+                          <div className="flex shrink-0 gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
+                            <button type="button" aria-label="Ganti nama" onClick={(e) => { e.stopPropagation(); setDialog({ jenis: "ubah-folder", f }); }}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9]"><Pencil size={13} /></button>
+                            <button type="button" aria-label="Hapus folder" onClick={(e) => { e.stopPropagation(); hapusFolder(f); }}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-[#DC2626]/10 hover:text-[#DC2626]"><Trash2 size={13} /></button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {berkas.length > 0 && (
+                <section>
+                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Berkas</p>
+                  {tampilan === "grid" ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                      {berkas.map((b) => {
+                        const g = gayaBerkas(b.ext);
+                        return (
+                          <div key={b.id} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
+                            <div className="relative flex h-28 items-center justify-center" style={{ background: `${g.warna}12` }}>
+                              <g.ikon size={40} style={{ color: g.warna }} />
+                              <span className="absolute left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase" style={{ background: `${g.warna}22`, color: g.warna }}>{b.ext || "file"}</span>
+                              {canManage && (
+                                <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
+                                  <button type="button" aria-label="Ganti nama" onClick={() => setDialog({ jenis: "ubah-berkas", b })}
+                                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-500 shadow-sm hover:text-[#6D28D9] dark:bg-slate-800/90 dark:text-slate-300"><Pencil size={12} /></button>
+                                  <button type="button" aria-label="Hapus berkas" onClick={() => hapusBerkas(b)}
+                                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-500 shadow-sm hover:text-[#DC2626] dark:bg-slate-800/90 dark:text-slate-300"><Trash2 size={12} /></button>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex flex-1 flex-col p-3">
+                              <p className="line-clamp-2 text-[13px] font-bold leading-snug text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
+                              <p className="mt-1 text-[11px] font-semibold text-slate-400">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
+                              {cariAktif && b.folder && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]"><Folder size={10} />{b.folder.nama}</p>}
+                              <div className="mt-auto pt-2.5"><a href={urlUnduh(b.id)} download
+                                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 text-xs font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                                <Download size={13} /> Unduh
+                              </a></div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#1E293B]">
+                      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto] gap-3 border-b border-slate-100 px-4 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:border-slate-700/60 lg:grid">
+                        <span>Nama</span><span>Ukuran</span><span>Diunggah</span><span>Unduhan</span><span className="w-[6.5rem]" />
+                      </div>
+                      {berkas.map((b) => (
+                        <div key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 lg:grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto]">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <IkonBerkas ext={b.ext} />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
+                              <p className="truncate text-[11px] font-semibold text-slate-400 lg:hidden">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
+                              {cariAktif && b.folder && <p className="hidden truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD] lg:block">{b.folder.nama}</p>}
+                            </div>
+                          </div>
+                          <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{fmtUkuran(b.ukuran)}</span>
+                          <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{fmtTanggal(b.createdAt)}</span>
+                          <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{b.unduhan}×</span>
+                          <div className="flex w-auto items-center justify-end gap-1 lg:w-[6.5rem]">
+                            {canManage && (
+                              <>
+                                <button type="button" aria-label="Ganti nama" onClick={() => setDialog({ jenis: "ubah-berkas", b })}
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9]"><Pencil size={13} /></button>
+                                <button type="button" aria-label="Hapus berkas" onClick={() => hapusBerkas(b)}
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-[#DC2626]/10 hover:text-[#DC2626]"><Trash2 size={13} /></button>
+                              </>
+                            )}
+                            <TombolUnduh id={b.id} kecil />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+
+          <AnimatePresence>
+            {seret && canManage && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-[#7C3AED] bg-[#7C3AED]/10 backdrop-blur-[2px]">
+                <CloudUpload size={36} className="text-[#6D28D9]" />
+                <p className="text-sm font-extrabold text-[#5B21B6] dark:text-[#DDD6FE]">Lepaskan untuk mengunggah{jejak.length ? ` ke ${jejak[jejak.length - 1].nama}` : ""}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
+
+      {dialog && (
+        <DialogNama
+          judul={dialog.jenis === "folder-baru" ? "Folder Baru" : dialog.jenis === "ubah-folder" ? "Ganti Nama Folder" : "Ganti Nama Berkas"}
+          label={dialog.jenis === "ubah-berkas" ? "Nama berkas" : "Nama folder"}
+          awal={dialog.jenis === "folder-baru" ? "" : dialog.jenis === "ubah-folder" ? dialog.f.nama : dialog.b.nama}
+          onBatal={() => setDialog(null)} onSimpan={simpanDialog} />
+      )}
+    </div>
+  );
+}
