@@ -24,4 +24,8 @@ export class SubmitTugasDto {
   @IsString()
   @IsOptional()
   jawaban?: string;
+
+  @IsString()
+  @IsOptional()
+  driveUrl?: string;
 }

@@ -348,7 +348,15 @@ export class TugasService {
 
     const isPraktik = tugas.tipe === 'PRAKTIK';
     const isSoalBased = NEEDS_SOAL.has(tugas.tipe);
-    if (!isPraktik && !isSoalBased && !fileUrl) throw new BadRequestException('File jawaban wajib diunggah');
+    const linkDrive = dto.driveUrl?.trim();
+    if (!isPraktik && !isSoalBased && !fileUrl && linkDrive) {
+      if (!/^https:\/\/(drive|docs)\.google\.com\/\S+$/i.test(linkDrive)) {
+        throw new BadRequestException('Link harus berupa link Google Drive (drive.google.com atau docs.google.com)');
+      }
+      fileUrl = linkDrive;
+      fileName = 'Link Google Drive';
+    }
+    if (!isPraktik && !isSoalBased && !fileUrl) throw new BadRequestException('Unggah file jawaban atau kirim link Google Drive');
 
     const data = isPraktik
       ? {

@@ -6,13 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, ClipboardList, Loader2, Upload, File as FileIcon, CalendarClock, Send, Code2,
-  ListChecks, PenLine, Plus, Trash2, CheckCircle2, ChevronDown, FileDown, FileUp,
+  ListChecks, PenLine, Plus, Trash2, CheckCircle2, ChevronDown, FileDown, FileUp, Type, GraduationCap, AlignLeft, Eye,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { CodePracticeCanvas } from "@/components/materi/CodePracticeCanvas";
 import { formatTglJam } from "./types";
 import type { TugasItem, TugasTipe } from "./types";
 import { useSheetHeader } from "@/components/app/AppUI";
+import { BagianForm, DaftarCek, FormModalDesktop, INPUT_DESKTOP, LabelDesktop } from "@/components/shared/FormModalDesktop";
 import { downloadTemplateSoal, parseSoalDocx } from "@/lib/soalWord";
 
 type KelasOption = { id: string; nama: string };
@@ -49,7 +50,7 @@ function wibInputToIso(value: string) {
 }
 
 const TIPE_OPTIONS: { value: TugasTipe; label: string; icon: typeof Send; gradient: string; desc: string }[] = [
-  { value: "SUBMIT", label: "Kirim File", icon: Send, gradient: "#3E03B3", desc: "Siswa mengunggah file jawaban (PDF/PPT/ZIP), tanpa mode pengerjaan di LMS." },
+  { value: "SUBMIT", label: "Kirim File", icon: Send, gradient: "#3E03B3", desc: "Siswa mengunggah file jawaban (PDF/PPT/ZIP) atau mengirim link Google Drive." },
   { value: "PRAKTIK", label: "Praktik Kode", icon: Code2, gradient: "#F26A3D", desc: "Siswa mengetik HTML/CSS/JS langsung di LMS dan hasilnya tampil live." },
   { value: "PILIHAN_GANDA", label: "Pilihan Ganda", icon: ListChecks, gradient: "#F26A3D", desc: "Siswa memilih jawaban A–D untuk tiap soal." },
   { value: "ESSAY", label: "Essay", icon: PenLine, gradient: "#0EA5E9", desc: "Siswa mengetik jawaban esai untuk tiap soal." },
@@ -242,9 +243,270 @@ export function TugasFormModal({
     }
   }
 
+  const bagianPraktik = tipe === "PRAKTIK" ? (
+    <div>
+                  <label className="mb-1.5 block text-xs font-bold text-gray-700 dark:text-slate-300">
+                    Kode Awal Praktik <span className="font-normal text-gray-400">(tampil sebagai starter code siswa)</span>
+                  </label>
+                  <CodePracticeCanvas
+                    initialHtml={tugas?.starterHtml ?? ""}
+                    initialCss={tugas?.starterCss ?? ""}
+                    initialJs={tugas?.starterJs ?? ""}
+                    onChange={setCode}
+                    minHeight={320}
+                  />
+                </div>
+  ) : null;
+
+  const bagianSoal = isSoalBased ? (
+    <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300">
+                      Daftar Soal <span className="text-[#E8562B]">*</span>
+                      <span className="ml-1.5 font-normal text-gray-500">({soalList.filter((x) => !isKosong(x)).length} terisi / {soalList.length})</span>
+                    </label>
+                    <button type="button" onClick={addSoal}
+                      className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm"
+                      style={{ background: "#3E03B3" }}>
+                      <Plus size={12} /> Tambah 1
+                    </button>
+                  </div>
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[#F1EDFA] p-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <input type="number" inputMode="numeric" min={1} max={100} value={bulk}
+                        onChange={(e) => setBulk(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addMany(); } }}
+                        placeholder="Jumlah"
+                        className="h-9 w-20 rounded-xl border-0 bg-white px-3 text-center text-sm font-bold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3]" />
+                      <button type="button" onClick={addMany} disabled={!(parseInt(bulk, 10) > 0)}
+                        className="flex h-9 items-center gap-1 rounded-xl bg-[#3E03B3] px-3.5 text-[11px] font-bold text-white disabled:opacity-50">
+                        <Plus size={12} /> Tambah {parseInt(bulk, 10) > 0 ? parseInt(bulk, 10) : ""} soal
+                      </button>
+                    </div>
+                    <div className="ml-auto flex items-center gap-1.5">
+                      <button type="button" onClick={() => downloadTemplateSoal(tipe)}
+                        className="flex h-9 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#3E03B3]">
+                        <FileDown size={13} /> Templat Word
+                      </button>
+                      <button type="button" onClick={() => wordRef.current?.click()} disabled={wordBusy}
+                        className="flex h-9 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#3E03B3] disabled:opacity-60">
+                        {wordBusy ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} />} Impor dari Word
+                      </button>
+                      <input ref={wordRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={handleWord} />
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    {soalList.map((s, idx) => (
+                      <div key={idx} className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-slate-600 dark:bg-slate-700">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-gray-500 dark:text-slate-400">Soal {idx + 1}</span>
+                          {soalList.length > 1 && (
+                            <button type="button" onClick={() => removeSoal(idx)}
+                              className="flex h-6 w-6 items-center justify-center rounded-lg text-[#5D900F] dark:text-[#C4B5FD] hover:bg-[#F6FEE8] dark:hover:bg-slate-600">
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                        <textarea rows={2} value={s.pertanyaan} onChange={(e) => updateSoal(idx, { pertanyaan: e.target.value })}
+                          placeholder="Tulis pertanyaan..." className={INPUT_CLS + " resize-none mb-2"} />
+                        {tipe === "PILIHAN_GANDA" && (
+                          <div>
+                            <label className="mb-1.5 block text-[11px] font-bold text-gray-500 dark:text-slate-400">
+                              Pilihan Jawaban <span className="text-[#5D900F] dark:text-[#C4B5FD]">*</span>{" "}
+                              <span className="font-normal text-gray-400">(klik lingkaran di samping pilihan untuk menandai jawaban yang benar)</span>
+                            </label>
+                            <div className="space-y-1.5">
+                              {(["A", "B", "C", "D"] as const).map((huruf) => {
+                                const isKey = s.jawabanBenar === huruf;
+                                return (
+                                  <div key={huruf} className="flex items-center gap-2">
+                                    <button type="button" onClick={() => updateSoal(idx, { jawabanBenar: huruf })}
+                                      title="Tandai sebagai jawaban benar"
+                                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border-2 text-xs font-bold transition-all ${
+                                        isKey ? "border-[#F26A3D] bg-[#3E03B3] text-white" : "border-gray-300 bg-white text-gray-400 hover:border-[#F26A3D] dark:bg-slate-700 dark:border-slate-600"
+                                      }`}>
+                                      {isKey ? <CheckCircle2 size={15} /> : huruf}
+                                    </button>
+                                    <input value={s[`pilihan${huruf}` as keyof SoalDraft]}
+                                      onChange={(e) => updateSoal(idx, { [`pilihan${huruf}`]: e.target.value } as Partial<SoalDraft>)}
+                                      placeholder={`Pilihan ${huruf}`}
+                                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#3E03B3] dark:bg-slate-800 dark:text-slate-100 ${
+                                        isKey ? "border-[#F26A3D] dark:border-[#48700B]" : "border-gray-200 dark:border-slate-600"
+                                      }`} />
+                                    {isKey && <span className="shrink-0 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">Jawaban Benar</span>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {s.pertanyaan.trim() && !s.jawabanBenar ? (
+                              <p className="mt-1.5 pl-9 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">⚠ Belum ada jawaban benar yang ditandai untuk soal ini</p>
+                            ) : (
+                              <p className="mt-1.5 pl-9 text-[10px] text-gray-400">Klik lingkaran huruf untuk menandai jawaban benar</p>
+                            )}
+                          </div>
+                        )}
+                        {tipe === "ESSAY" && (
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-gray-500 dark:text-slate-400">
+                              Kunci Jawaban <span className="text-[#5D900F] dark:text-[#C4B5FD]">*</span>{" "}
+                              <span className="font-normal text-gray-400">(acuan untuk kamu cocokkan saat menilai, tidak dikirim ke siswa)</span>
+                            </label>
+                            <textarea rows={2} value={s.jawabanBenar} onChange={(e) => updateSoal(idx, { jawabanBenar: e.target.value })}
+                              placeholder="Tulis jawaban ideal / poin kunci yang harus ada..."
+                              className={`w-full resize-none rounded-lg border bg-[#F6FEE8]/50 px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F26A3D] dark:bg-slate-700 dark:text-slate-100 ${
+                                s.pertanyaan.trim() && !s.jawabanBenar.trim() ? "border-[#F26A3D] dark:border-[#48700B]" : "border-[#F6FEE8] dark:border-[#48700B]"
+                              }`} />
+                            {s.pertanyaan.trim() && !s.jawabanBenar.trim() && (
+                              <p className="mt-1.5 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">⚠ Belum ada kunci jawaban untuk soal ini</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+  ) : null;
+
+  const pilihanMapel = mapelOptions ? (mapel && !mapelOptions.includes(mapel) ? [mapel, ...mapelOptions] : mapelOptions) : null;
+  const namaLampiran = file?.name ?? tugas?.fileName ?? "";
+  const kelasTerpilih = kelasList.filter((k) => kelasIds.includes(k.id));
+  const opsiTipe = TIPE_OPTIONS.find((o) => o.value === tipe) ?? TIPE_OPTIONS[0];
+  const soalTerisi = soalList.filter((x) => x.pertanyaan.trim()).length;
+  const tglDeadline = deadline ? new Date(`${deadline}:00+07:00`).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }) : "-";
+
+  const desktop = (
+    <FormModalDesktop
+      judul={isEdit ? "Edit Tugas" : "Tambah Tugas"}
+      ikon={ClipboardList}
+      onClose={onClose}
+      onSimpan={handleSubmit}
+      saving={saving}
+      labelSimpan={isEdit ? "Simpan Perubahan" : "Tambah Tugas"}
+      error={error}
+      lebar={tipe === "PRAKTIK" || isSoalBased ? "max-w-6xl" : "max-w-5xl"}
+      kiri={<>
+        <BagianForm nomor={1} judul="Informasi Tugas">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <LabelDesktop wajib ikon={Type}>Judul Tugas</LabelDesktop>
+              <input type="text" value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="Contoh: Membuat Landing Page" className={INPUT_DESKTOP} />
+            </label>
+            <label className="block">
+              <LabelDesktop wajib ikon={GraduationCap}>Mata Pelajaran</LabelDesktop>
+              {pilihanMapel ? (
+                <select value={mapel} onChange={(e) => setMapel(e.target.value)} className={INPUT_DESKTOP}>
+                  <option value="">Pilih mata pelajaran…</option>
+                  {pilihanMapel.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              ) : (
+                <input type="text" value={mapel} onChange={(e) => setMapel(e.target.value)} placeholder="Contoh: Pemrograman Web" className={INPUT_DESKTOP} />
+              )}
+            </label>
+          </div>
+          <div className="mt-3">
+            <LabelDesktop wajib ikon={CalendarClock}>Deadline</LabelDesktop>
+            <div className="flex items-center gap-2">
+              <DateInputID value={deadline.slice(0, 10)} onChange={(v) => setDeadline(`${v}T${deadline.slice(11, 16) || "23:59"}`)} className={INPUT_DESKTOP + " flex-1"} />
+              <div className="w-40 shrink-0">
+                <TimeInput24 value={deadline.slice(11, 16) || "23:59"} onChange={(v) => setDeadline(`${deadline.slice(0, 10) || toLocalInputValue().slice(0, 10)}T${v}`)} className={INPUT_DESKTOP} />
+              </div>
+            </div>
+          </div>
+          <label className="mt-3 block">
+            <LabelDesktop ikon={AlignLeft}>Instruksi</LabelDesktop>
+            <textarea rows={3} value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} placeholder="Jelaskan instruksi pengerjaan tugas ini…" className={INPUT_DESKTOP + " resize-none"} />
+          </label>
+        </BagianForm>
+
+        <BagianForm nomor={2} judul="Jenis Pengerjaan">
+          <div className="grid grid-cols-4 gap-2.5">
+            {TIPE_OPTIONS.map((opt) => {
+              const aktif = tipe === opt.value;
+              return (
+                <button key={opt.value} type="button" onClick={() => setTipe(opt.value)}
+                  className={`flex flex-col items-start gap-2 rounded-2xl p-3 text-left transition-all ${aktif ? "bg-[#7C3AED]/10 ring-2 ring-[#7C3AED] dark:bg-[#7C3AED]/20" : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 dark:hover:bg-slate-900"}`}>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl text-white" style={{ background: aktif ? "linear-gradient(135deg, #3E03B3, #7C3AED)" : "#94A3B8" }}>
+                    <opt.icon size={16} />
+                  </span>
+                  <span className="text-[13px] font-extrabold text-slate-900 dark:text-white">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">{opsiTipe.desc}</p>
+          {bagianPraktik && <div className="mt-4">{bagianPraktik}</div>}
+          {bagianSoal && <div className="mt-4">{bagianSoal}</div>}
+        </BagianForm>
+
+        <BagianForm nomor={3} judul="Kelas Target"
+          aksi={<span className="rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[11px] font-bold text-[#7C3AED] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{kelasIds.length === 0 ? "Semua kelas" : `${kelasIds.length} kelas`}</span>}>
+          <div className="flex flex-wrap gap-2">
+            {kelasList.length === 0 && <p className="text-sm text-slate-400">Memuat daftar kelas…</p>}
+            {kelasList.map((k) => {
+              const aktif = kelasIds.includes(k.id);
+              return (
+                <button key={k.id} type="button" onClick={() => toggleKelas(k.id)}
+                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${aktif ? "bg-[#3E03B3] text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"}`}>
+                  {aktif && <CheckCircle2 size={12} />}{k.nama}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">Tidak memilih kelas berarti tugas diberikan ke semua kelas.</p>
+        </BagianForm>
+
+        <BagianForm nomor={4} judul="Lampiran Soal">
+          <label className="group flex cursor-pointer items-center gap-4 rounded-2xl bg-slate-50 p-4 ring-2 ring-dashed ring-slate-200 transition-all hover:bg-[#7C3AED]/5 hover:ring-[#7C3AED]/50 dark:bg-slate-900/60 dark:ring-slate-700">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white transition-transform group-hover:scale-105" style={{ background: "linear-gradient(135deg, #3E03B3, #7C3AED)" }}>
+              <Upload size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-extrabold text-slate-900 dark:text-white">{namaLampiran || "Lampirkan berkas (opsional)"}</span>
+              <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">{file ? "Berkas baru siap diunggah" : tugas?.fileName ? "Berkas saat ini, klik untuk mengganti" : "PDF, PPT, atau ZIP, maksimal 20MB"}</span>
+            </span>
+            <span className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#3E03B3] shadow-sm dark:bg-slate-800 dark:text-[#C4B5FD]">{namaLampiran ? "Ganti" : "Telusuri"}</span>
+            <input ref={fileInputRef} type="file" accept=".pdf,.ppt,.pptx,.zip,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-zip-compressed"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
+          </label>
+        </BagianForm>
+      </>}
+      kanan={<>
+        <div className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.12)] dark:bg-slate-800">
+          <p className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white"><Eye size={14} className="text-[#7C3AED] dark:text-[#C4B5FD]" /> Pratinjau</p>
+          <div className="mt-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-900/60">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/12 text-[#7C3AED] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><opsiTipe.icon size={17} /></span>
+              <div className="min-w-0 flex-1">
+                <p className={`line-clamp-2 text-sm font-extrabold ${judul.trim() ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>{judul.trim() || "Judul tugas"}</p>
+                <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">{mapel || "Mata pelajaran"} · {opsiTipe.label}</p>
+              </div>
+            </div>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#22A06B]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]"><CalendarClock size={11} /> {tglDeadline}</p>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {kelasTerpilih.length === 0
+                ? <span className="rounded-md bg-[#3B82F6]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#2563EB] dark:text-[#93C5FD]">Semua kelas</span>
+                : kelasTerpilih.slice(0, 4).map((k) => <span key={k.id} className="rounded-md bg-[#3B82F6]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#2563EB] dark:text-[#93C5FD]">{k.nama}</span>)}
+              {kelasTerpilih.length > 4 && <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10.5px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">+{kelasTerpilih.length - 4}</span>}
+            </div>
+            {isSoalBased && <p className="mt-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">{soalTerisi} soal terisi</p>}
+          </div>
+        </div>
+        <DaftarCek items={[
+          { label: "Judul tugas", ok: !!judul.trim() },
+          { label: "Mata pelajaran", ok: !!mapel.trim() },
+          { label: "Deadline", ok: !!deadline },
+          ...(isSoalBased ? [{ label: "Minimal 1 soal", ok: soalTerisi > 0 }] : []),
+          { label: "Instruksi", ok: !!deskripsi.trim(), opsional: true },
+          { label: "Lampiran", ok: !!namaLampiran, opsional: true },
+        ]} />
+      </>}
+    />
+  );
+
   return (
     <AnimatePresence>
-      {open && (
+      {open && !h.app && desktop}
+      {open && h.app && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4">
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -400,129 +662,9 @@ export function TugasFormModal({
                 </label>
               </div>
 
-              {tipe === "PRAKTIK" && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-gray-700 dark:text-slate-300">
-                    Kode Awal Praktik <span className="font-normal text-gray-400">(tampil sebagai starter code siswa)</span>
-                  </label>
-                  <CodePracticeCanvas
-                    initialHtml={tugas?.starterHtml ?? ""}
-                    initialCss={tugas?.starterCss ?? ""}
-                    initialJs={tugas?.starterJs ?? ""}
-                    onChange={setCode}
-                    minHeight={320}
-                  />
-                </div>
-              )}
+              {bagianPraktik}
 
-              {isSoalBased && (
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300">
-                      Daftar Soal <span className="text-[#E8562B]">*</span>
-                      <span className="ml-1.5 font-normal text-gray-500">({soalList.filter((x) => !isKosong(x)).length} terisi / {soalList.length})</span>
-                    </label>
-                    <button type="button" onClick={addSoal}
-                      className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm"
-                      style={{ background: "#3E03B3" }}>
-                      <Plus size={12} /> Tambah 1
-                    </button>
-                  </div>
-                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[#F1EDFA] p-2.5">
-                    <div className="flex items-center gap-1.5">
-                      <input type="number" inputMode="numeric" min={1} max={100} value={bulk}
-                        onChange={(e) => setBulk(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addMany(); } }}
-                        placeholder="Jumlah"
-                        className="h-9 w-20 rounded-xl border-0 bg-white px-3 text-center text-sm font-bold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3]" />
-                      <button type="button" onClick={addMany} disabled={!(parseInt(bulk, 10) > 0)}
-                        className="flex h-9 items-center gap-1 rounded-xl bg-[#3E03B3] px-3.5 text-[11px] font-bold text-white disabled:opacity-50">
-                        <Plus size={12} /> Tambah {parseInt(bulk, 10) > 0 ? parseInt(bulk, 10) : ""} soal
-                      </button>
-                    </div>
-                    <div className="ml-auto flex items-center gap-1.5">
-                      <button type="button" onClick={() => downloadTemplateSoal(tipe)}
-                        className="flex h-9 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#3E03B3]">
-                        <FileDown size={13} /> Templat Word
-                      </button>
-                      <button type="button" onClick={() => wordRef.current?.click()} disabled={wordBusy}
-                        className="flex h-9 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#3E03B3] disabled:opacity-60">
-                        {wordBusy ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} />} Impor dari Word
-                      </button>
-                      <input ref={wordRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={handleWord} />
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    {soalList.map((s, idx) => (
-                      <div key={idx} className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-slate-600 dark:bg-slate-700">
-                        <div className="mb-2 flex items-center justify-between">
-                          <span className="text-[11px] font-bold text-gray-500 dark:text-slate-400">Soal {idx + 1}</span>
-                          {soalList.length > 1 && (
-                            <button type="button" onClick={() => removeSoal(idx)}
-                              className="flex h-6 w-6 items-center justify-center rounded-lg text-[#5D900F] dark:text-[#C4B5FD] hover:bg-[#F6FEE8] dark:hover:bg-slate-600">
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                        <textarea rows={2} value={s.pertanyaan} onChange={(e) => updateSoal(idx, { pertanyaan: e.target.value })}
-                          placeholder="Tulis pertanyaan..." className={INPUT_CLS + " resize-none mb-2"} />
-                        {tipe === "PILIHAN_GANDA" && (
-                          <div>
-                            <label className="mb-1.5 block text-[11px] font-bold text-gray-500 dark:text-slate-400">
-                              Pilihan Jawaban <span className="text-[#5D900F] dark:text-[#C4B5FD]">*</span>{" "}
-                              <span className="font-normal text-gray-400">(klik lingkaran di samping pilihan untuk menandai jawaban yang benar)</span>
-                            </label>
-                            <div className="space-y-1.5">
-                              {(["A", "B", "C", "D"] as const).map((huruf) => {
-                                const isKey = s.jawabanBenar === huruf;
-                                return (
-                                  <div key={huruf} className="flex items-center gap-2">
-                                    <button type="button" onClick={() => updateSoal(idx, { jawabanBenar: huruf })}
-                                      title="Tandai sebagai jawaban benar"
-                                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border-2 text-xs font-bold transition-all ${
-                                        isKey ? "border-[#F26A3D] bg-[#3E03B3] text-white" : "border-gray-300 bg-white text-gray-400 hover:border-[#F26A3D] dark:bg-slate-700 dark:border-slate-600"
-                                      }`}>
-                                      {isKey ? <CheckCircle2 size={15} /> : huruf}
-                                    </button>
-                                    <input value={s[`pilihan${huruf}` as keyof SoalDraft]}
-                                      onChange={(e) => updateSoal(idx, { [`pilihan${huruf}`]: e.target.value } as Partial<SoalDraft>)}
-                                      placeholder={`Pilihan ${huruf}`}
-                                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#3E03B3] dark:bg-slate-800 dark:text-slate-100 ${
-                                        isKey ? "border-[#F26A3D] dark:border-[#48700B]" : "border-gray-200 dark:border-slate-600"
-                                      }`} />
-                                    {isKey && <span className="shrink-0 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">Jawaban Benar</span>}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                            {s.pertanyaan.trim() && !s.jawabanBenar ? (
-                              <p className="mt-1.5 pl-9 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">⚠ Belum ada jawaban benar yang ditandai untuk soal ini</p>
-                            ) : (
-                              <p className="mt-1.5 pl-9 text-[10px] text-gray-400">Klik lingkaran huruf untuk menandai jawaban benar</p>
-                            )}
-                          </div>
-                        )}
-                        {tipe === "ESSAY" && (
-                          <div>
-                            <label className="mb-1 block text-[11px] font-bold text-gray-500 dark:text-slate-400">
-                              Kunci Jawaban <span className="text-[#5D900F] dark:text-[#C4B5FD]">*</span>{" "}
-                              <span className="font-normal text-gray-400">(acuan untuk kamu cocokkan saat menilai, tidak dikirim ke siswa)</span>
-                            </label>
-                            <textarea rows={2} value={s.jawabanBenar} onChange={(e) => updateSoal(idx, { jawabanBenar: e.target.value })}
-                              placeholder="Tulis jawaban ideal / poin kunci yang harus ada..."
-                              className={`w-full resize-none rounded-lg border bg-[#F6FEE8]/50 px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F26A3D] dark:bg-slate-700 dark:text-slate-100 ${
-                                s.pertanyaan.trim() && !s.jawabanBenar.trim() ? "border-[#F26A3D] dark:border-[#48700B]" : "border-[#F6FEE8] dark:border-[#48700B]"
-                              }`} />
-                            {s.pertanyaan.trim() && !s.jawabanBenar.trim() && (
-                              <p className="mt-1.5 text-[10px] font-bold text-[#5D900F] dark:text-[#C4B5FD]">⚠ Belum ada kunci jawaban untuk soal ini</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {bagianSoal}
 
               {error && (
                 <p className="rounded-xl bg-[#F6FEE8] px-4 py-2.5 text-sm text-[#5D900F] dark:bg-slate-700 dark:text-[#C4B5FD]">{error}</p>

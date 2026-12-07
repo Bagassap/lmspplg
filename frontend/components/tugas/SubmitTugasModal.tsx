@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Loader2, Upload, File as FileIcon, CalendarClock, Code2, ListChecks, PenLine, Download } from "lucide-react";
+import { X, Send, Loader2, Upload, File as FileIcon, CalendarClock, Code2, ListChecks, PenLine, Download, Link2 } from "lucide-react";
 import { CodePracticeCanvas } from "@/components/materi/CodePracticeCanvas";
 import type { TugasItem } from "./types";
 import { formatTgl } from "./types";
@@ -122,18 +122,23 @@ function SubmitFileModal({
   const app = useIsAppMode();
   const [catatan, setCatatan] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [mode, setMode] = useState<"file" | "drive">("file");
+  const [link, setLink] = useState("");
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const linkValid = /^https:\/\/(drive|docs)\.google\.com\/\S+$/i.test(link.trim());
+  const siap = mode === "file" ? !!file : linkValid;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!siap) return;
     setSaving(true);
     try {
       const fd = new FormData();
       fd.append("tugasId", tugas.id);
       if (catatan.trim()) fd.append("catatan", catatan.trim());
-      fd.append("file", file);
+      if (mode === "file" && file) fd.append("file", file);
+      else fd.append("driveUrl", link.trim());
       await onSubmit(fd);
     } finally {
       setSaving(false);
@@ -175,6 +180,25 @@ function SubmitFileModal({
               {tugas.deskripsi}
             </div>
           )}
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-700">
+            {([["file", "Unggah File", Upload], ["drive", "Link Google Drive", Link2]] as const).map(([k, label, Ikon]) => (
+              <button key={k} type="button" onClick={() => setMode(k)}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${mode === k ? "bg-[#3E03B3] text-white shadow-sm" : "text-slate-500 dark:text-slate-300"}`}>
+                <Ikon size={13} /> {label}
+              </button>
+            ))}
+          </div>
+          {mode === "drive" ? (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-500">Link Google Drive</label>
+              <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)}
+                placeholder="https://drive.google.com/..."
+                className={`w-full rounded-xl border bg-slate-50 px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:bg-slate-700 dark:text-slate-200 ${link.trim() && !linkValid ? "border-[#E8562B]" : "border-slate-200 dark:border-slate-600"} ${app ? "focus:border-[#3E03B3]" : "focus:border-[#3E03B3]"}`} />
+              <p className={`mt-1.5 text-[11px] ${link.trim() && !linkValid ? "font-semibold text-[#E8562B]" : "text-slate-500 dark:text-slate-400"}`}>
+                {link.trim() && !linkValid ? "Link harus dari drive.google.com atau docs.google.com" : "Pastikan akses link diatur \"Siapa saja yang memiliki link\" agar guru bisa membuka."}
+              </p>
+            </div>
+          ) : (
           <div onClick={() => fileRef.current?.click()}
             className={`border-2 border-dashed border-slate-200 dark:border-slate-600 rounded-xl p-6 text-center cursor-pointer ${app ? "hover:border-[#3E03B3]" : "hover:border-[#F26A3D]"} transition-colors`}>
             <input ref={fileRef} type="file" accept=".pdf,.ppt,.pptx,.zip,.rar,.7z,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-zip-compressed" className="hidden"
@@ -187,6 +211,7 @@ function SubmitFileModal({
               <div><Upload size={26} className="mx-auto text-slate-300 mb-2" /><p className="text-sm text-slate-500">Klik untuk upload PDF/PPT/ZIP/RAR jawaban</p></div>
             )}
           </div>
+          )}
           <div>
             <label className="text-xs font-semibold text-slate-500 mb-1 block">Catatan (opsional)</label>
             <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
@@ -198,7 +223,7 @@ function SubmitFileModal({
               className={`flex-1 py-2.5 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300 ${app ? "rounded-xl" : "rounded-xl"}`}>
               Batal
             </button>
-            <button type="submit" disabled={saving || !file}
+            <button type="submit" disabled={saving || !siap}
               className={`flex-1 py-2.5 text-sm font-bold disabled:opacity-60 flex items-center justify-center gap-2 ${app ? "rounded-xl text-white" : "rounded-xl text-white"}`}
               style={{ background: app ? "#3E03B3" : "#F26A3D" }}>
               {saving ? <><Loader2 size={14} className="animate-spin" /> Mengirim...</> : <><Send size={14} /> Kumpulkan</>}
