@@ -103,7 +103,6 @@ export default function AdminDashboardPage() {
   const [error, setError]     = useState<string | null>(null);
   const router = useRouter();
   const setSelectedSlug = (slug: string) => router.push(`/admin/pengumuman/${slug}`);
-  const [kelasExpanded, setKelasExpanded] = useState(false);
 
   async function load() {
     setLoading(true); setError(null);
@@ -472,48 +471,6 @@ export default function AdminDashboardPage() {
           hadir={hadirCount} sakit={sakit} izin={izin} alpha={alpha}
           total={data.kehadiran.total}
         />
-      </div>
-
-      <div className="rounded-3xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:bg-[#1E293B]">
-        <button type="button" onClick={() => setKelasExpanded((v) => !v)}
-          className="flex w-full items-center justify-between px-5 py-5">
-          <div className="min-w-0 text-left">
-            <h2 className="text-sm font-bold text-slate-800 dark:text-white">Kehadiran Per Kelas</h2>
-          </div>
-          <motion.span animate={{ rotate: kelasExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-300">
-            <ChevronDown size={15} />
-          </motion.span>
-        </button>
-        <AnimatePresence initial={false}>
-          {kelasExpanded && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }} className="overflow-hidden">
-              {kelasData.length === 0 ? (
-                <p className="px-5 pb-5 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada data absensi</p>
-              ) : (
-                <ul className="divide-y divide-slate-100 pb-1 dark:divide-slate-700/40">
-                  {kelasData.map((row) => (
-                    <li key={row.kelas} className="flex items-center gap-3 px-5 py-3.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-extrabold text-white"
-                        style={{ background: "#3E03B3" }}>
-                        {row.kelas.charAt(0)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{row.kelas}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{row.hadir} hadir · {row.tidakHadir} tidak hadir</p>
-                      </div>
-                      <span className="shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold"
-                        style={{ color: row.persentase >= 75 ? G : R, background: "#F1F5F9" }}>
-                        {row.persentase}%
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       <div className="rounded-3xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:bg-[#1E293B]">

@@ -5,11 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ClipboardCheck, Briefcase,
-  ArrowRight, ChevronLeft, Eye, X,
-  Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw,
-  CalendarClock, ChevronRight, NotebookPen } from "lucide-react";
+import { ClipboardCheck, Briefcase, ArrowRight, ChevronLeft, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
@@ -24,13 +20,12 @@ import { useExportRange } from "@/components/absensi-harian/useExportRange";
 import { StatusBadge } from "@/components/absensi-harian/StatusBadge";
 import { Avatar } from "@/components/shared/Avatar";
 import { MobileDatePicker } from "@/components/shared/MobileDatePicker";
+import { PanelAbsensiPklApp, PilTempatHero } from "@/components/absensi-magang/PanelAbsensiPklApp";
 import { PageSizeToggle, paginate } from "@/components/shared/PageSizeToggle";
 import { STATUS_CFG, PULANG_CFG, MONTH_NAMES, RANGE_MODE_CARDS, todayJakarta, avatarColor } from "@/components/absensi-harian/shared";
 import { OptionCard3D } from "@/components/shared/Icon3D";
 import type { SiswaAbsensi, StatusAbsensi, FilterAbsensi, RekapTempat } from "@/components/absensi-magang/types";
-import { AppCard, AppEmpty, AppSectionTitle } from "@/components/app/AppUI";
-import { Rocket } from "@/components/app/Rocket";
-import { icon3dStyle, MENU_TONE } from "@/components/shared/Icon3D";
+import { AppEmpty } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { AppStatusSheet } from "@/components/app/AppUI";
 import { namaSiswa } from "@/lib/nama";
@@ -71,7 +66,7 @@ function KirimPengingatCard({ tempatMagangId, tanggal, siswaList, bold }: { temp
     return (
       <button type="button" onClick={kirim} disabled={belum.length === 0 || sending}
         className="flex h-full w-full flex-col justify-between rounded-3xl p-4 text-left transition-transform active:scale-[0.98] disabled:opacity-60"
-        style={{ background: app ? "#F1EDFA" : "#F26A3D" }}>
+        style={{ background: app ? "#F1EDFA" : "#7C3AED" }}>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-white ${app ? "text-[#3E03B3]" : "text-[#5D900F] dark:text-[#C4B5FD]"}`}>
           {sent ? <Check size={16} /> : <Bell size={16} />}
         </span>
@@ -456,72 +451,22 @@ export default function GuruMagangAbsensiPage() {
       </div>
 
       {appMode && (
-        <div className="space-y-6 lg:hidden">
-          <button type="button" onClick={() => setJadwalOpen(true)}
-            className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><CalendarClock size={18} /></span>
-            <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-white">Jadwal Shift Siswa</span>
-            <ChevronRight size={16} className="shrink-0 text-slate-400" />
-          </button>
-          <button type="button" onClick={() => setDokOpen(true)}
-            className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><NotebookPen size={18} /></span>
-            <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-white">Dokumentasi Project</span>
-            <ChevronRight size={16} className="shrink-0 text-slate-400" />
-          </button>
-          <div className="flex items-start justify-between gap-3">
-            <div data-pkl-header>
-              <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">PKL</p>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Absensi PKL</h1>
-            </div>
-            <MobileDatePicker value={tanggal} onChange={setTanggal} />
-          </div>
-
-          {tempatList.length > 1 && (
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {tempatList.map((t) => (
-                <button key={t.id} type="button" onClick={() => setSelectedId(t.id)}
-                  className="shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
-                  style={selectedId === t.id ? { background: "#3E03B3", color: "#fff" } : { background: "#F1F5F9", color: "#475569" }}>
-                  {t.namaTempat}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <button type="button" onClick={() => setStatusPageOpen(true)}
-            className="relative flex w-full items-center overflow-hidden rounded-3xl px-5 py-6 text-left active:scale-[0.99]" style={{ background: "linear-gradient(135deg, #F26A3D 0%, #FF8A4C 100%)" }}>
-            <div className="relative z-10 min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white/80">Kehadiran hari ini{selectedTempat?.namaTempat ? ` · ${selectedTempat.namaTempat}` : ""}</p>
-              <p className="mt-0.5 text-[34px] font-extrabold leading-none tabular-nums" style={{ color: "#FFFFFF" }}>{hadirPct}%</p>
-              <p className="mt-1.5 text-sm font-semibold text-white">{rekap.HADIR} dari {total} siswa bimbingan hadir</p>
-            </div>
-            <div className="relative z-10 -my-2 h-24 w-24 shrink-0"><Rocket /></div>
-          </button>
-
-          <section className="space-y-3">
-            <AppSectionTitle>Progres &amp; Pengingat</AppSectionTitle>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col justify-between gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl" style={icon3dStyle(MENU_TONE.absensi)}>
-                  <ClipboardCheck size={22} color="#fff" />
-                </span>
-                <div>
-                  <p className="text-lg font-extrabold leading-none text-slate-900 dark:text-white">{sudahAbsen}/{total}</p>
-                  <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Progres Absen</p>
-                </div>
-              </div>
-              <KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} bold />
-            </div>
-          </section>
-
-          <section className="space-y-3">
-            <AppSectionTitle>Belum Absen</AppSectionTitle>
-            <AppCard><BelumAbsenPanel siswaList={siswaList} compact /></AppCard>
-          </section>
-
-          <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />
-        </div>
+        <PanelAbsensiPklApp
+          pemilihTempat={<PilTempatHero daftar={tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))} aktif={selectedId} onPilih={setSelectedId} />}
+          pemilihTanggal={<MobileDatePicker value={tanggal} onChange={setTanggal} />}
+          hadirPct={hadirPct}
+          rekap={rekap}
+          pulang={pulangCount}
+          sudahAbsen={sudahAbsen}
+          total={total}
+          labelTotal="siswa bimbingan"
+          onStatus={() => setStatusPageOpen(true)}
+          onJadwal={() => setJadwalOpen(true)}
+          onDokumentasi={() => setDokOpen(true)}
+          pengingat={<KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} bold />}
+          belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
+          laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
+        />
       )}
       <div className={appMode ? "hidden" : "contents"}>
       <div className="relative -m-4 lg:hidden" style={{ background: "#3E03B3" }}>

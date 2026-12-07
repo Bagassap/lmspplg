@@ -12,7 +12,7 @@ import { namaSiswa } from "@/lib/nama";
 import { warnaInisial } from "@/lib/inisial";
 
 const GRADIEN = "linear-gradient(135deg, #2D0281 0%, #3E03B3 45%, #7C3AED 100%)";
-const KARTU = "rounded-3xl bg-white p-4 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]";
+const KARTU = "rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:p-5";
 
 type ItemDok = { id: string; tanggal: string; waktuKirim: string; foto: string; deskripsi: string };
 
@@ -150,7 +150,9 @@ export function DaftarMingguDokumentasi({ data }: { data: DataMinggu }) {
   );
 }
 
-export function DokumentasiProjectSiswa() {
+export type StatusDokumentasiSaya = { terkirim: string | null; buka: boolean; label: string; libur: boolean };
+
+export function DokumentasiProjectSiswa({ onStatus }: { onStatus?: (s: StatusDokumentasiSaya) => void }) {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<DataSaya | null>(null);
@@ -168,9 +170,10 @@ export function DokumentasiProjectSiswa() {
     const d: DataSaya | null = await res.json().catch(() => null);
     if (!res.ok || !d) return;
     setData(d);
+    if (d.jendela) onStatus?.({ terkirim: d.hariIni?.waktuKirim ?? null, buka: d.jendela.buka, label: d.jendela.bebas ? "Jam bebas" : d.jendela.label, libur: d.jendela.label === "Libur" });
     setMinggu(d.minggu ?? null);
     setAcuan(d.jendela?.tanggal ?? null);
-  }, []);
+  }, [onStatus]);
 
   useEffect(() => { muat(); }, [muat]);
 
@@ -225,7 +228,15 @@ export function DokumentasiProjectSiswa() {
 
   const params = useMemo(() => new URLSearchParams(acuan ? { tanggal: acuan } : {}), [acuan]);
 
-  if (!data?.hasPenempatan || !data.jendela) return null;
+  if (!data) {
+    return (
+      <div className={`${KARTU} space-y-3`}>
+        <div className="h-9 w-48 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700" />
+        <div className="h-32 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />
+      </div>
+    );
+  }
+  if (!data.hasPenempatan || !data.jendela) return null;
   const j = data.jendela;
   const hariIni = data.hariIni;
   const tampilForm = j.buka && (!hariIni || ubah);
@@ -233,9 +244,9 @@ export function DokumentasiProjectSiswa() {
 
   return (
     <div className={`${KARTU} space-y-4`}>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-700/60">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><NotebookPen size={16} /></span>
-        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Dokumentasi Project</p>
+        <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Dokumentasi Project</p>
         <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-bold ${j.buka
           ? "bg-[#22A06B]/12 text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]"
           : "bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{j.bebas ? "Jam bebas" : j.label}</span>
