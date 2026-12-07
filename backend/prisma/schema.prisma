@@ -443,6 +443,7 @@ model TempatMagang {
   noWaUsaha   String?
   jenisKelamin String?
   dibuatSiswa Boolean @default(false)
+  shiftPkl    Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -501,6 +502,8 @@ model PenempatanMagang {
   pulangMulai      Int?
   pulangSelesai    Int?
   catatanJadwal    String?
+  polaShift        Json?
+  bolehPilihShift  Boolean          @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -582,6 +585,7 @@ model AbsensiMagang {
   fotoPulang    String?
   ttdPulang     String? @db.Text
   catatanPulang String?
+  shift         Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

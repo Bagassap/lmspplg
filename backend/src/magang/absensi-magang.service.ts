@@ -4,7 +4,8 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
 import { todayJakarta as todayStr, effectiveWeekdaysInRange, monthToDateRange, addDaysUTC } from '../common/utils/jakarta-date.util';
 import { isValidGpsLokasi } from '../common/utils/gps.util';
-import { jadwalPenempatan, ringkasJadwal, statusJendelaPkl } from './jadwal-pkl.util';
+import { HARI_POLA, bacaPola, entriPola, geserHari, jadwalDariShift, labelEntriPola, labelMenit, ringkasJadwal, seninDari, shiftBuka, snapshotShift, statusJendelaPkl } from './jadwal-pkl.util';
+import { muatJadwalSiswa } from './jadwal-pkl.loader';
 
 type BimbinganPenempatan = { id: string; siswaId: string; tempatMagangId: string };
 
@@ -138,10 +139,11 @@ export class AbsensiMagangService {
     });
     if (!penempatan) return { hasPenempatan: false, sudahAbsen: false, sudahPulang: false, status: null };
 
-    const jadwal = jadwalPenempatan(penempatan);
-    const jendela = statusJendelaPkl(jadwal);
-    let tgl = tanggal || todayStr();
-    if (tgl === todayStr() && jendela.tanggalAktif !== tgl) {
+    const muat = await muatJadwalSiswa(this.prisma, penempatan);
+    const jendela = statusJendelaPkl(muat.hariIni, muat.kemarin);
+    const hariIniStr = todayStr();
+    let tgl = tanggal || hariIniStr;
+    if (tgl === hariIniStr && jendela.tanggalAktif !== tgl) {
       const shiftKemarin = await this.prisma.absensiMagang.findUnique({
         where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: jendela.tanggalAktif } },
       });
@@ -150,10 +152,37 @@ export class AbsensiMagangService {
     const record = await this.prisma.absensiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: tgl } },
     });
+    const jadwalTampil = tgl === hariIniStr ? muat.hariIni : muat.kemarin;
+    const pilihanShift = penempatan.bolehPilihShift && tgl === hariIniStr && !record?.status
+      ? muat.shiftList.map((sh) => ({
+          id: sh.id,
+          nama: sh.nama,
+          labelHadir: `${labelMenit(sh.hadirMulai)}–${labelMenit(sh.hadirSelesai)}`,
+          labelPulang: `${labelMenit(sh.pulangMulai)}–${labelMenit(sh.pulangSelesai)}${sh.pulangMulai < sh.hadirMulai ? ' (besok)' : ''}`,
+          hadirMulai: sh.hadirMulai,
+          hadirSelesai: sh.hadirSelesai,
+          buka: shiftBuka(sh, jendela.sekarang),
+        }))
+      : [];
+    const pola = penempatan.jadwalMode === 'POLA' ? bacaPola(penempatan.polaShift) : null;
+    const senin = seninDari(hariIniStr);
+    const polaMinggu = pola
+      ? HARI_POLA.map((hari, i) => {
+          const t = geserHari(senin, i);
+          return { tanggal: t, hari, label: labelEntriPola(entriPola(pola, t).entri, muat.shiftList), hariIni: t === hariIniStr };
+        })
+      : null;
     return {
       hasPenempatan: true,
       tempatMagang: penempatan.tempatMagang,
-      jadwal: { ...ringkasJadwal(jadwal), hadirBuka: jendela.hadirBuka, pulangBuka: jendela.pulangBuka },
+      jadwal: {
+        ...ringkasJadwal(jadwalTampil),
+        hadirBuka: jendela.hadirBuka,
+        pulangBuka: jendela.pulangBuka,
+        bolehPilihShift: penempatan.bolehPilihShift,
+        pilihanShift,
+        polaMinggu,
+      },
       sudahAbsen: !!record?.waktuAbsen,
       sudahPulang: !!record?.waktuPulang,
       status: record?.status ?? null,
@@ -165,7 +194,7 @@ export class AbsensiMagangService {
   async absenSendiri(
     userId: string,
     tipe: 'HADIR' | 'PULANG' | 'IZIN' | 'SAKIT',
-    extras: { lokasi?: string; waktuAbsen?: string; ttd?: string; fotoUrl?: string; catatan?: string } = {},
+    extras: { lokasi?: string; waktuAbsen?: string; ttd?: string; fotoUrl?: string; catatan?: string; shiftId?: string } = {},
   ) {
     const siswa = await this.prisma.siswa.findUnique({ where: { userId } });
     if (!siswa) throw new NotFoundException('Profil siswa tidak ditemukan');
@@ -175,20 +204,35 @@ export class AbsensiMagangService {
     });
     if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
 
-    const jadwal = jadwalPenempatan(penempatan);
-    const jendela = statusJendelaPkl(jadwal);
-    const ringkas = ringkasJadwal(jadwal);
+    const muat = await muatJadwalSiswa(this.prisma, penempatan);
+    let hariIni = muat.hariIni;
+    let shiftDipilihId: string | undefined;
+    if (tipe !== 'PULANG' && extras.shiftId) {
+      if (!penempatan.bolehPilihShift) throw new BadRequestException('Anda tidak diizinkan memilih shift sendiri. Hubungi guru pembimbing.');
+      const dipilih = muat.shiftList.find((x) => x.id === extras.shiftId);
+      if (!dipilih) throw new BadRequestException('Shift yang dipilih tidak ditemukan. Muat ulang halaman lalu coba lagi.');
+      hariIni = jadwalDariShift(dipilih, 'PILIHAN', hariIni.catatan);
+      shiftDipilihId = dipilih.id;
+    }
+    const jendela = statusJendelaPkl(hariIni, muat.kemarin);
     const tanggal = tipe === 'PULANG' ? jendela.tanggalAktif : todayStr();
     const existing = await this.prisma.absensiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal } },
     });
 
     if (tipe === 'PULANG' && !jendela.pulangBuka) {
-      throw new BadRequestException(`Absen pulang hanya bisa pukul ${ringkas.labelPulang}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
+      const j = ringkasJadwal(jendela.jadwalPulang);
+      throw new BadRequestException(jendela.jadwalPulang.libur
+        ? 'Hari ini jadwal Anda libur, tidak ada absen pulang.'
+        : `Absen pulang hanya bisa pukul ${j.labelPulang}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
     }
     if (tipe === 'HADIR' && !jendela.hadirBuka) {
-      throw new BadRequestException(`Absen hadir hanya bisa pukul ${ringkas.labelHadir}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
+      const j = ringkasJadwal(hariIni);
+      throw new BadRequestException(hariIni.libur
+        ? `Hari ini jadwal Anda libur.${penempatan.bolehPilihShift && muat.shiftList.length ? ' Jika tetap masuk, pilih shift yang Anda jalani.' : ' Hubungi guru pembimbing jika Anda tetap masuk.'}`
+        : `Absen hadir${hariIni.namaShift ? ` ${hariIni.namaShift}` : ''} hanya bisa pukul ${j.labelHadir}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
     }
+    const shiftSnapshot = snapshotShift(hariIni, shiftDipilihId);
 
     if (tipe === 'PULANG') {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen pulang');
@@ -226,6 +270,7 @@ export class AbsensiMagangService {
 
     const data = {
       status: tipe,
+      ...(shiftSnapshot ? { shift: shiftSnapshot } : {}),
       lokasi: extras.lokasi,
       waktuAbsen: extras.waktuAbsen,
       ttd: extras.ttd,

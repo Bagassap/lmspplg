@@ -1,8 +1,14 @@
 import { jakartaParts } from '../common/utils/jakarta-date.util';
 
 export type ModeJadwalPkl = 'NORMAL' | 'KHUSUS' | 'BEBAS';
+export type SumberJadwalPkl = 'NORMAL' | 'KHUSUS' | 'BEBAS' | 'POLA' | 'PILIHAN';
 
 export const JADWAL_PKL_NORMAL = { hadirMulai: 7 * 60, hadirSelesai: 10 * 60, pulangMulai: 15 * 60, pulangSelesai: 17 * 60 };
+export const HARI_POLA = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+export const ENTRI_KHUSUS_POLA = ['NORMAL', 'LIBUR', 'BEBAS'];
+
+export type ShiftPkl = { id: string; nama: string; hadirMulai: number; hadirSelesai: number; pulangMulai: number; pulangSelesai: number };
+export type PolaShiftPkl = { minggu: string[][]; mulai: string };
 
 type SumberJadwal = {
   jadwalMode?: string | null;
@@ -11,10 +17,14 @@ type SumberJadwal = {
   pulangMulai?: number | null;
   pulangSelesai?: number | null;
   catatanJadwal?: string | null;
+  polaShift?: unknown;
 };
 
 export type JadwalPkl = {
   mode: ModeJadwalPkl;
+  sumber: SumberJadwalPkl;
+  libur: boolean;
+  namaShift: string | null;
   hadirMulai: number;
   hadirSelesai: number;
   pulangMulai: number;
@@ -23,53 +33,164 @@ export type JadwalPkl = {
   catatan: string | null;
 };
 
-export function jadwalPenempatan(p: SumberJadwal): JadwalPkl {
-  const mode: ModeJadwalPkl = p.jadwalMode === 'KHUSUS' || p.jadwalMode === 'BEBAS' ? p.jadwalMode : 'NORMAL';
-  const khusus = mode === 'KHUSUS'
-    && p.hadirMulai != null && p.hadirSelesai != null && p.pulangMulai != null && p.pulangSelesai != null;
-  const j = khusus
-    ? { hadirMulai: p.hadirMulai!, hadirSelesai: p.hadirSelesai!, pulangMulai: p.pulangMulai!, pulangSelesai: p.pulangSelesai! }
-    : JADWAL_PKL_NORMAL;
+function menitValid(v: unknown, maks: number): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= maks;
+}
+
+export function shiftValid(s: unknown): s is ShiftPkl {
+  if (!s || typeof s !== 'object') return false;
+  const x = s as Record<string, unknown>;
+  return typeof x.id === 'string' && typeof x.nama === 'string'
+    && menitValid(x.hadirMulai, 1439) && menitValid(x.hadirSelesai, 1440)
+    && menitValid(x.pulangMulai, 1439) && menitValid(x.pulangSelesai, 1440);
+}
+
+export function bacaShiftList(v: unknown): ShiftPkl[] {
+  return Array.isArray(v) ? v.filter(shiftValid) : [];
+}
+
+export function bacaPola(v: unknown): PolaShiftPkl | null {
+  if (!v || typeof v !== 'object') return null;
+  const x = v as Record<string, unknown>;
+  if (typeof x.mulai !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.mulai)) return null;
+  if (!Array.isArray(x.minggu) || x.minggu.length < 1 || x.minggu.length > 2) return null;
+  const minggu = x.minggu.map((m) => (Array.isArray(m) && m.length === 7 && m.every((e) => typeof e === 'string') ? (m as string[]) : null));
+  if (minggu.some((m) => !m)) return null;
+  return { mulai: x.mulai, minggu: minggu as string[][] };
+}
+
+function hariKe(tanggal: string) {
+  const [y, m, d] = tanggal.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+export function seninDari(tanggal: string) {
+  const hari = hariKe(tanggal);
+  const dow = (new Date(hari * 86400000).getUTCDay() + 6) % 7;
+  const t = new Date((hari - dow) * 86400000);
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function geserHari(tanggal: string, n: number) {
+  const t = new Date((hariKe(tanggal) + n) * 86400000);
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function kemarin(tanggal: string): string {
+  return geserHari(tanggal, -1);
+}
+
+export function entriPola(pola: PolaShiftPkl, tanggal: string) {
+  const dow = (new Date(hariKe(tanggal) * 86400000).getUTCDay() + 6) % 7;
+  const pekan = Math.floor((hariKe(seninDari(tanggal)) - hariKe(seninDari(pola.mulai))) / 7);
+  const n = pola.minggu.length;
+  return { entri: pola.minggu[((pekan % n) + n) % n][dow], mingguKe: ((pekan % n) + n) % n };
+}
+
+function dasar(mode: ModeJadwalPkl, sumber: SumberJadwalPkl, catatan: string | null): JadwalPkl {
+  return { mode, sumber, libur: false, namaShift: null, ...JADWAL_PKL_NORMAL, lintasHari: false, catatan };
+}
+
+export function jadwalDariShift(s: Omit<ShiftPkl, 'id'>, sumber: SumberJadwalPkl, catatan: string | null = null): JadwalPkl {
   return {
-    mode: mode === 'KHUSUS' && !khusus ? 'NORMAL' : mode,
-    ...j,
-    lintasHari: khusus && j.pulangMulai < j.hadirMulai,
-    catatan: p.catatanJadwal ?? null,
+    mode: 'KHUSUS',
+    sumber,
+    libur: false,
+    namaShift: s.nama,
+    hadirMulai: s.hadirMulai,
+    hadirSelesai: s.hadirSelesai,
+    pulangMulai: s.pulangMulai,
+    pulangSelesai: s.pulangSelesai,
+    lintasHari: s.pulangMulai < s.hadirMulai,
+    catatan,
+  };
+}
+
+export function jadwalPenempatan(p: SumberJadwal): JadwalPkl {
+  const catatan = p.catatanJadwal ?? null;
+  if (p.jadwalMode === 'BEBAS') return dasar('BEBAS', 'BEBAS', catatan);
+  if (p.jadwalMode === 'KHUSUS' && p.hadirMulai != null && p.hadirSelesai != null && p.pulangMulai != null && p.pulangSelesai != null) {
+    return { ...jadwalDariShift({ nama: '', hadirMulai: p.hadirMulai, hadirSelesai: p.hadirSelesai, pulangMulai: p.pulangMulai, pulangSelesai: p.pulangSelesai }, 'KHUSUS', catatan), namaShift: null };
+  }
+  return dasar('NORMAL', 'NORMAL', null);
+}
+
+function jadwalEntri(entri: string | undefined, shiftList: ShiftPkl[], catatan: string | null): JadwalPkl {
+  if (entri === 'LIBUR') return { ...dasar('NORMAL', 'POLA', catatan), libur: true };
+  if (entri === 'BEBAS') return dasar('BEBAS', 'POLA', catatan);
+  const s = shiftList.find((x) => x.id === entri);
+  if (s) return jadwalDariShift(s, 'POLA', catatan);
+  return dasar('NORMAL', 'POLA', catatan);
+}
+
+export function jadwalHari(p: SumberJadwal, shiftList: ShiftPkl[], tanggal: string, snapshot?: unknown): JadwalPkl {
+  if (snapshot && typeof snapshot === 'object') {
+    const snap = snapshot as Record<string, unknown>;
+    if (snap.libur === true) return { ...dasar('NORMAL', 'POLA', p.catatanJadwal ?? null), libur: true };
+    if (shiftValid(snap)) return jadwalDariShift(snap, (snapshot as { sumber?: string }).sumber === 'POLA' ? 'POLA' : 'PILIHAN', p.catatanJadwal ?? null);
+  }
+  if (p.jadwalMode === 'POLA') {
+    const pola = bacaPola(p.polaShift);
+    if (!pola) return dasar('NORMAL', 'NORMAL', null);
+    return jadwalEntri(entriPola(pola, tanggal).entri, shiftList, p.catatanJadwal ?? null);
+  }
+  return jadwalPenempatan(p);
+}
+
+export function snapshotShift(j: JadwalPkl, id?: string) {
+  if (j.mode !== 'KHUSUS' || !j.namaShift) return undefined;
+  return {
+    id: id ?? '',
+    nama: j.namaShift,
+    hadirMulai: j.hadirMulai,
+    hadirSelesai: j.hadirSelesai,
+    pulangMulai: j.pulangMulai,
+    pulangSelesai: j.pulangSelesai,
+    sumber: j.sumber,
   };
 }
 
 export function labelMenit(menit: number): string {
-  return `${String(Math.floor(menit / 60)).padStart(2, '0')}.${String(menit % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(menit / 60) % 24).padStart(2, '0')}.${String(menit % 60).padStart(2, '0')}`;
 }
 
-function kemarin(tanggal: string): string {
-  const [y, m, d] = tanggal.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d - 1));
-  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+export function shiftBuka(s: Pick<ShiftPkl, 'hadirMulai' | 'hadirSelesai'>, sekarang: number) {
+  return sekarang >= s.hadirMulai && sekarang < s.hadirSelesai;
 }
 
-export function statusJendelaPkl(j: JadwalPkl, at: Date = new Date()) {
+export function statusJendelaPkl(hariIni: JadwalPkl, kemarinJ: JadwalPkl, at: Date = new Date()) {
   const { hour, minute, date } = jakartaParts(at);
   const sekarang = hour * 60 + minute;
-  const bebas = j.mode === 'BEBAS';
-  const hadirBuka = bebas || (sekarang >= j.hadirMulai && sekarang < j.hadirSelesai);
-  const pulangBuka = bebas || (sekarang >= j.pulangMulai && sekarang < j.pulangSelesai);
-  const tanggalAktif = j.lintasHari && sekarang < j.pulangSelesai ? kemarin(date) : date;
-  return { hadirBuka, pulangBuka, tanggalAktif, sekarang };
+  const hadirBuka = !hariIni.libur && (hariIni.mode === 'BEBAS' || shiftBuka(hariIni, sekarang));
+  if (!kemarinJ.libur && kemarinJ.lintasHari && sekarang < kemarinJ.pulangSelesai) {
+    return { hadirBuka, pulangBuka: sekarang >= kemarinJ.pulangMulai, tanggalAktif: kemarin(date), jadwalPulang: kemarinJ, sekarang };
+  }
+  const pulangBuka = !hariIni.libur && (hariIni.mode === 'BEBAS' || (!hariIni.lintasHari && sekarang >= hariIni.pulangMulai && sekarang < hariIni.pulangSelesai));
+  return { hadirBuka, pulangBuka, tanggalAktif: date, jadwalPulang: hariIni, sekarang };
 }
 
 export function ringkasJadwal(j: JadwalPkl) {
+  const bebas = j.mode === 'BEBAS';
   return {
     mode: j.mode,
+    sumber: j.sumber,
+    libur: j.libur,
+    namaShift: j.namaShift,
     hadirMulai: j.hadirMulai,
     hadirSelesai: j.hadirSelesai,
     pulangMulai: j.pulangMulai,
     pulangSelesai: j.pulangSelesai,
     lintasHari: j.lintasHari,
     catatan: j.catatan,
-    labelHadir: j.mode === 'BEBAS' ? 'Bebas' : `${labelMenit(j.hadirMulai)}–${labelMenit(j.hadirSelesai)} WIB`,
-    labelPulang: j.mode === 'BEBAS' ? 'Bebas' : `${labelMenit(j.pulangMulai)}–${labelMenit(j.pulangSelesai)} WIB${j.lintasHari ? ' (hari berikutnya)' : ''}`,
+    labelHadir: j.libur ? 'Libur' : bebas ? 'Bebas' : `${labelMenit(j.hadirMulai)}–${labelMenit(j.hadirSelesai)} WIB`,
+    labelPulang: j.libur ? 'Libur' : bebas ? 'Bebas' : `${labelMenit(j.pulangMulai)}–${labelMenit(j.pulangSelesai)} WIB${j.lintasHari ? ' (hari berikutnya)' : ''}`,
   };
+}
+
+export function labelEntriPola(entri: string | undefined, shiftList: ShiftPkl[]) {
+  if (entri === 'LIBUR') return 'Libur';
+  if (entri === 'BEBAS') return 'Jam bebas';
+  return shiftList.find((s) => s.id === entri)?.nama ?? 'Normal';
 }
 
 export function jendelaDokumentasi(j: JadwalPkl) {
@@ -82,12 +203,15 @@ export function jendelaDokumentasi(j: JadwalPkl) {
   return { bebas: false, mulai: 11 * 60, selesai: 13 * 60 };
 }
 
-export function statusDokumentasi(j: JadwalPkl, at: Date = new Date()) {
+export function statusDokumentasi(hariIni: JadwalPkl, kemarinJ: JadwalPkl, at: Date = new Date()) {
   const { hour, minute, date } = jakartaParts(at);
   const sekarang = hour * 60 + minute;
+  const pakaiKemarin = !kemarinJ.libur && kemarinJ.lintasHari && sekarang < kemarinJ.pulangSelesai;
+  const j = pakaiKemarin ? kemarinJ : hariIni;
+  const tanggal = pakaiKemarin ? kemarin(date) : date;
+  if (j.libur) return { buka: false, tanggal, label: 'Libur', mulai: 0, selesai: 0, bebas: false };
   const w = jendelaDokumentasi(j);
   const buka = w.bebas || (w.mulai < w.selesai ? sekarang >= w.mulai && sekarang < w.selesai : sekarang >= w.mulai || sekarang < w.selesai);
-  const tanggal = j.lintasHari && sekarang < j.hadirMulai ? kemarin(date) : date;
   return {
     buka,
     tanggal,

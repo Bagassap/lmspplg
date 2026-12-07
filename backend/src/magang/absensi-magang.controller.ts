@@ -316,6 +316,7 @@ export class AbsensiMagangController {
       ttd: dto.ttd,
       catatan: dto.catatan,
       fotoUrl,
+      shiftId: dto.shiftId,
     });
   }
 

@@ -1,4 +1,4 @@
-import { ArrayNotEmpty, IsArray, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsDateString, IsObject, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 const Rapikan = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -117,8 +117,14 @@ export class UpdatePenempatanDto {
 
 export class AturJadwalPklDto {
   @IsString()
-  @IsIn(['NORMAL', 'KHUSUS', 'BEBAS'])
-  jadwalMode!: 'NORMAL' | 'KHUSUS' | 'BEBAS';
+  @IsIn(['NORMAL', 'KHUSUS', 'BEBAS', 'POLA'])
+  jadwalMode!: 'NORMAL' | 'KHUSUS' | 'BEBAS' | 'POLA';
+
+  @IsOptional() @IsObject()
+  polaShift?: Record<string, unknown>;
+
+  @IsOptional() @IsBoolean()
+  bolehPilihShift?: boolean;
 
   @IsOptional() @IsInt() @Min(0) @Max(1439)
   hadirMulai?: number;
@@ -135,4 +141,10 @@ export class AturJadwalPklDto {
   @Rapikan()
   @IsOptional() @IsString() @MaxLength(200)
   catatanJadwal?: string;
+}
+
+export class AturShiftTempatDto {
+  @IsArray()
+  @ArrayMaxSize(12)
+  shifts!: Record<string, unknown>[];
 }

@@ -1,7 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { jakartaParts, todayJakarta } from '../common/utils/jakarta-date.util';
-import { jadwalPenempatan, statusDokumentasi } from './jadwal-pkl.util';
+import { statusDokumentasi } from './jadwal-pkl.util';
+import { muatJadwalSiswa } from './jadwal-pkl.loader';
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -45,7 +46,8 @@ export class DokumentasiMagangService {
   async getSaya(userId: string, tanggal?: string) {
     const { siswa, penempatan } = await this.penempatanAktifSiswa(userId);
     if (!penempatan) return { hasPenempatan: false };
-    const status = statusDokumentasi(jadwalPenempatan(penempatan));
+    const muat = await muatJadwalSiswa(this.prisma, penempatan);
+    const status = statusDokumentasi(muat.hariIni, muat.kemarin);
     const minggu = await this.getMinggu(siswa.id, tanggalValid(tanggal) ? tanggal! : status.tanggal, userId, 'SISWA');
     const hariIni = await this.prisma.dokumentasiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: status.tanggal } },
@@ -61,7 +63,8 @@ export class DokumentasiMagangService {
   async kirim(userId: string, deskripsi: string | undefined, fotoUrl?: string) {
     const { siswa, penempatan } = await this.penempatanAktifSiswa(userId);
     if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
-    const status = statusDokumentasi(jadwalPenempatan(penempatan));
+    const muat = await muatJadwalSiswa(this.prisma, penempatan);
+    const status = statusDokumentasi(muat.hariIni, muat.kemarin);
     if (!status.buka) {
       throw new BadRequestException(`Dokumentasi project hanya bisa dikirim pukul ${status.label}`);
     }

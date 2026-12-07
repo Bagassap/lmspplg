@@ -38,8 +38,13 @@ type StatusSaya = {
   } | null;
 };
 
+type PilihanShift = { id: string; nama: string; labelHadir: string; labelPulang: string; hadirMulai: number; hadirSelesai: number; buka: boolean };
+
 type JadwalSaya = {
   mode: "NORMAL" | "KHUSUS" | "BEBAS";
+  sumber?: "NORMAL" | "KHUSUS" | "BEBAS" | "POLA" | "PILIHAN";
+  libur?: boolean;
+  namaShift?: string | null;
   hadirMulai: number;
   hadirSelesai: number;
   pulangMulai: number;
@@ -48,6 +53,9 @@ type JadwalSaya = {
   catatan: string | null;
   labelHadir: string;
   labelPulang: string;
+  bolehPilihShift?: boolean;
+  pilihanShift?: PilihanShift[];
+  polaMinggu?: { tanggal: string; hari: string; label: string; hariIni: boolean }[] | null;
 };
 
 function menitJakarta() {
@@ -55,24 +63,32 @@ function menitJakarta() {
   return h * 60 + m;
 }
 
-function jendelaBuka(j: JadwalSaya | undefined, tipe: "HADIR" | "PULANG", menit: number) {
-  if (!j || j.mode === "BEBAS") return true;
-  return tipe === "HADIR" ? menit >= j.hadirMulai && menit < j.hadirSelesai : menit >= j.pulangMulai && menit < j.pulangSelesai;
+function jendelaBuka(j: JadwalSaya | undefined, tipe: "HADIR" | "PULANG", menit: number, shift?: PilihanShift | null) {
+  if (tipe === "HADIR" && shift) return menit >= shift.hadirMulai && menit < shift.hadirSelesai;
+  if (!j) return true;
+  if (j.libur) return false;
+  if (j.mode === "BEBAS") return true;
+  if (tipe === "HADIR") return menit >= j.hadirMulai && menit < j.hadirSelesai;
+  return menit >= j.pulangMulai && menit < j.pulangSelesai;
 }
 
-function KartuJadwalSaya({ jadwal, menit }: { jadwal: JadwalSaya; menit: number }) {
-  const judul = jadwal.mode === "KHUSUS" ? "Jadwal Shift Khusus" : jadwal.mode === "BEBAS" ? "Jam Absen Bebas" : "Jadwal Absen PKL";
+function KartuJadwalSaya({ jadwal, menit, dipilih, onPilih, bisaPilih }: {
+  jadwal: JadwalSaya; menit: number; dipilih?: PilihanShift | null; onPilih?: (s: PilihanShift | null) => void; bisaPilih?: boolean;
+}) {
+  const judul = jadwal.sumber === "POLA" ? "Jadwal Pola Shift" : jadwal.sumber === "PILIHAN" ? "Shift Pilihan Hari Ini" : jadwal.mode === "KHUSUS" ? "Jadwal Shift Khusus" : jadwal.mode === "BEBAS" ? "Jam Absen Bebas" : "Jadwal Absen PKL";
+  const chip = jadwal.libur ? "Libur" : jadwal.namaShift ? jadwal.namaShift : jadwal.mode === "KHUSUS" ? "Shift" : jadwal.mode === "BEBAS" ? "Bebas" : null;
   const baris = [
-    { label: "Datang", nilai: jadwal.labelHadir, buka: jendelaBuka(jadwal, "HADIR", menit), ikon: LogIn },
-    { label: "Pulang", nilai: jadwal.labelPulang, buka: jendelaBuka(jadwal, "PULANG", menit), ikon: LogOut },
+    { label: "Datang", nilai: dipilih ? `${dipilih.labelHadir} WIB` : jadwal.labelHadir, buka: jendelaBuka(jadwal, "HADIR", menit, dipilih), ikon: LogIn },
+    { label: "Pulang", nilai: dipilih ? `${dipilih.labelPulang} WIB` : jadwal.labelPulang, buka: dipilih ? false : jendelaBuka(jadwal, "PULANG", menit), ikon: LogOut },
   ];
+  const pilihan = bisaPilih ? jadwal.pilihanShift ?? [] : [];
   return (
     <div className="rounded-3xl bg-white p-4 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
       <div className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Clock size={16} /></span>
         <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">{judul}</p>
-        {jadwal.mode !== "NORMAL" && (
-          <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{jadwal.mode === "KHUSUS" ? "Shift" : "Bebas"}</span>
+        {(dipilih?.nama ?? chip) && (
+          <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{dipilih?.nama ?? chip}</span>
         )}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -86,8 +102,41 @@ function KartuJadwalSaya({ jadwal, menit }: { jadwal: JadwalSaya; menit: number 
           </div>
         ))}
       </div>
+
+      {jadwal.polaMinggu && (
+        <div className="mt-3 grid grid-cols-7 gap-1">
+          {jadwal.polaMinggu.map((h) => (
+            <div key={h.tanggal} className={`rounded-xl px-0.5 py-1.5 text-center ${h.hariIni ? "bg-[#7C3AED] text-white" : "bg-slate-50 text-slate-600 dark:bg-slate-900/60 dark:text-slate-300"}`}>
+              <p className="text-[9.5px] font-bold opacity-80">{h.hari.slice(0, 3)}</p>
+              <p className="truncate text-[10px] font-extrabold">{h.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {pilihan.length > 0 && onPilih && (
+        <div className="mt-3 space-y-1.5">
+          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">Pilih shift yang Anda jalani hari ini</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {pilihan.map((p) => {
+              const aktif = dipilih?.id === p.id;
+              return (
+                <button key={p.id} type="button" data-keep-style onClick={() => onPilih(aktif ? null : p)}
+                  className={`rounded-xl p-2.5 text-left transition-all ${aktif ? "bg-[#7C3AED]/10 ring-2 ring-[#7C3AED] dark:bg-[#7C3AED]/25" : "bg-slate-50 dark:bg-slate-900/60"}`}>
+                  <p className="flex items-center gap-1 text-[12px] font-extrabold text-slate-900 dark:text-white">
+                    {aktif && <CheckCircle2 size={12} className="text-[#6D28D9] dark:text-[#C4B5FD]" />}{p.nama}
+                  </p>
+                  <p className="text-[10.5px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">Datang {p.labelHadir}</p>
+                  {p.buka && <span className="mt-1 inline-flex rounded-md bg-[#22A06B]/12 px-1.5 py-0.5 text-[9.5px] font-bold text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]">Sedang dibuka</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {jadwal.catatan && <p className="mt-2.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">{jadwal.catatan}</p>}
-      {jadwal.mode === "NORMAL" && (
+      {jadwal.mode === "NORMAL" && !jadwal.libur && jadwal.sumber !== "POLA" && !pilihan.length && (
         <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">Jika instansi menerapkan shift, minta guru pembimbing mengatur jadwal shift Anda.</p>
       )}
     </div>
@@ -122,6 +171,7 @@ export default function SiswaMagangAbsensiPage() {
   const [ttd, setTtd] = useState<string | null>(null);
   const [catatan, setCatatan] = useState("");
   const [statusPilihan, setStatusPilihan] = useState<"HADIR" | "IZIN" | "SAKIT">("HADIR");
+  const [shiftDipilih, setShiftDipilih] = useState<PilihanShift | null>(null);
 
   const loadStatus = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -220,9 +270,14 @@ export default function SiswaMagangAbsensiPage() {
   async function handleSubmit() {
     if (!needsAction) return;
     const tipe = activeTipe;
-    if ((tipe === "HADIR" || tipe === "PULANG") && !jendelaBuka(data?.jadwal, tipe, menitJakarta())) {
+    const shiftKirim = tipe === "HADIR" ? shiftDipilih : null;
+    if (tipe === "HADIR" && data?.jadwal?.libur && !shiftKirim) {
+      toast.error("Hari ini jadwal Anda libur", data.jadwal.pilihanShift?.length ? "Jika tetap masuk, pilih shift yang Anda jalani di kartu jadwal." : "Hubungi guru pembimbing jika Anda tetap masuk.");
+      return;
+    }
+    if ((tipe === "HADIR" || tipe === "PULANG") && !jendelaBuka(data?.jadwal, tipe, menitJakarta(), shiftKirim)) {
       toast.error(tipe === "HADIR" ? "Di luar jam absen datang" : "Di luar jam absen pulang",
-        `Absen ${tipe === "HADIR" ? "datang" : "pulang"} hanya bisa pukul ${tipe === "HADIR" ? data?.jadwal?.labelHadir : data?.jadwal?.labelPulang}.`);
+        `Absen ${tipe === "HADIR" ? "datang" : "pulang"} hanya bisa pukul ${tipe === "HADIR" ? (shiftKirim ? `${shiftKirim.labelHadir} WIB` : data?.jadwal?.labelHadir) : data?.jadwal?.labelPulang}.`);
       return;
     }
     if (!lokasi) { toast.error("Lokasi (GPS) wajib diisi", ""); return; }
@@ -240,6 +295,7 @@ export default function SiswaMagangAbsensiPage() {
       if (catatan) formData.set("catatan", catatan);
       if (ttd) formData.set("ttd", ttd);
       if (fotoFile) formData.set("foto", fotoFile);
+      if (shiftKirim) formData.set("shiftId", shiftKirim.id);
 
       const res = await fetch("/api/magang/absensi/saya", { method: "POST", body: formData });
       if (res.ok) {
@@ -342,7 +398,7 @@ export default function SiswaMagangAbsensiPage() {
                 )}
               </div>
 
-              {data?.jadwal && <div className="mb-4"><KartuJadwalSaya jadwal={data.jadwal} menit={menit} /></div>}
+              {data?.jadwal && <div className="mb-4"><KartuJadwalSaya jadwal={data.jadwal} menit={menit} dipilih={shiftDipilih} onPilih={setShiftDipilih} bisaPilih={!data.sudahAbsen} /></div>}
 
               <div className="mb-4 flex gap-2 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-700">
                 {TABS.map((t) => {
@@ -458,7 +514,7 @@ export default function SiswaMagangAbsensiPage() {
                 <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Absensi PKL</h1>
               </div>
 
-              {data?.jadwal && <KartuJadwalSaya jadwal={data.jadwal} menit={menit} />}
+              {data?.jadwal && <KartuJadwalSaya jadwal={data.jadwal} menit={menit} dipilih={shiftDipilih} onPilih={setShiftDipilih} bisaPilih={!data.sudahAbsen} />}
 
               <section className="space-y-3">
                 <AppSectionTitle>Presensi Hari Ini</AppSectionTitle>

@@ -6,8 +6,26 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
 import { todayJakarta } from '../common/utils/jakarta-date.util';
 import { pastikanJenisKelaminCocok } from './jenis-kelamin.util';
-import { AjukanPenempatanDto, AturJadwalPklDto, TetapkanGuruDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
+import { AjukanPenempatanDto, AturJadwalPklDto, AturShiftTempatDto, TetapkanGuruDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
 import { pastikanKuotaTersedia } from './kuota.util';
+import { ENTRI_KHUSUS_POLA, bacaPola, bacaShiftList, seninDari } from './jadwal-pkl.util';
+
+function validasiJam(j: { hadirMulai?: number | null; hadirSelesai?: number | null; pulangMulai?: number | null; pulangSelesai?: number | null }, nama = 'shift') {
+  const { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai } = j;
+  if (hadirMulai == null || hadirSelesai == null || pulangMulai == null || pulangSelesai == null) {
+    throw new BadRequestException(`Jam datang dan jam pulang ${nama} wajib diisi lengkap`);
+  }
+  if (hadirMulai >= hadirSelesai) throw new BadRequestException(`Jam akhir absen datang ${nama} harus setelah jam mulainya`);
+  if (pulangMulai >= pulangSelesai) throw new BadRequestException(`Jam akhir absen pulang ${nama} harus setelah jam mulainya`);
+  if (pulangMulai >= hadirMulai && pulangMulai < hadirSelesai) {
+    throw new BadRequestException(`Jendela absen pulang ${nama} tidak boleh bertumpuk dengan jendela absen datang`);
+  }
+  if (pulangMulai < hadirMulai && pulangSelesai > hadirMulai) {
+    throw new BadRequestException(`Untuk ${nama} malam, absen pulang harus selesai sebelum jam absen datang dibuka`);
+  }
+  return { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai };
+}
+
 
 const INCLUDE_DETAIL = {
   siswa: {
@@ -74,40 +92,70 @@ export class PenempatanService {
       where: { status: 'AKTIF', ...(guruId ? { guruPembimbingId: guruId } : {}) },
       select: {
         id: true, jadwalMode: true, hadirMulai: true, hadirSelesai: true, pulangMulai: true, pulangSelesai: true, catatanJadwal: true,
-        tempatMagang: { select: { id: true, namaTempat: true } },
+        polaShift: true, bolehPilihShift: true,
+        tempatMagang: { select: { id: true, namaTempat: true, shiftPkl: true } },
         siswa: { select: { id: true, nis: true, user: { select: { nama: true, fotoProfil: true } }, kelas: { select: { nama: true } } } },
       },
     });
-    return rows.sort((a, b) => a.tempatMagang.namaTempat.localeCompare(b.tempatMagang.namaTempat) || (a.siswa.user?.nama ?? '').localeCompare(b.siswa.user?.nama ?? ''));
+    return rows
+      .map((r) => ({ ...r, tempatMagang: { ...r.tempatMagang, shiftPkl: bacaShiftList(r.tempatMagang.shiftPkl) } }))
+      .sort((a, b) => a.tempatMagang.namaTempat.localeCompare(b.tempatMagang.namaTempat) || (a.siswa.user?.nama ?? '').localeCompare(b.siswa.user?.nama ?? ''));
   }
 
   async aturJadwal(id: string, dto: AturJadwalPklDto, userId: string, role: string) {
-    const penempatan = await this.prisma.penempatanMagang.findUnique({ where: { id }, include: { guruPembimbing: { select: { userId: true } } } });
+    const penempatan = await this.prisma.penempatanMagang.findUnique({
+      where: { id },
+      include: { guruPembimbing: { select: { userId: true } }, tempatMagang: { select: { shiftPkl: true } } },
+    });
     if (!penempatan) throw new NotFoundException('Penempatan tidak ditemukan');
     if (role === 'GURU' && penempatan.guruPembimbing?.userId !== userId) {
       throw new ForbiddenException('Hanya guru pembimbing siswa ini yang dapat mengatur jadwalnya');
     }
     let jam = { hadirMulai: null as number | null, hadirSelesai: null as number | null, pulangMulai: null as number | null, pulangSelesai: null as number | null };
-    if (dto.jadwalMode === 'KHUSUS') {
-      const { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai } = dto;
-      if (hadirMulai == null || hadirSelesai == null || pulangMulai == null || pulangSelesai == null) {
-        throw new BadRequestException('Jam datang dan jam pulang shift wajib diisi lengkap');
+    if (dto.jadwalMode === 'KHUSUS') jam = validasiJam(dto);
+    let polaShift: object | undefined;
+    if (dto.jadwalMode === 'POLA') {
+      const pola = bacaPola(dto.polaShift);
+      if (!pola) throw new BadRequestException('Pola shift mingguan tidak valid');
+      const ids = new Set(bacaShiftList(penempatan.tempatMagang.shiftPkl).map((x) => x.id));
+      if (pola.minggu.flat().some((e) => !ENTRI_KHUSUS_POLA.includes(e) && !ids.has(e))) {
+        throw new BadRequestException('Pola memakai shift yang tidak ada di daftar shift instansi');
       }
-      if (hadirMulai >= hadirSelesai) throw new BadRequestException('Jam akhir absen datang harus setelah jam mulainya');
-      if (pulangMulai >= pulangSelesai) throw new BadRequestException('Jam akhir absen pulang harus setelah jam mulainya');
-      if (pulangMulai >= hadirMulai && pulangMulai < hadirSelesai) {
-        throw new BadRequestException('Jendela absen pulang tidak boleh bertumpuk dengan jendela absen datang');
-      }
-      if (pulangMulai < hadirMulai && pulangSelesai > hadirMulai) {
-        throw new BadRequestException('Untuk shift malam, absen pulang harus selesai sebelum jam absen datang dibuka');
-      }
-      jam = { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai };
+      polaShift = { minggu: pola.minggu, mulai: seninDari(pola.mulai) };
     }
     return this.prisma.penempatanMagang.update({
       where: { id },
-      data: { jadwalMode: dto.jadwalMode, ...jam, catatanJadwal: dto.jadwalMode === 'NORMAL' ? null : dto.catatanJadwal?.trim() || null },
-      select: { id: true, jadwalMode: true, hadirMulai: true, hadirSelesai: true, pulangMulai: true, pulangSelesai: true, catatanJadwal: true },
+      data: {
+        jadwalMode: dto.jadwalMode,
+        ...jam,
+        ...(polaShift ? { polaShift } : {}),
+        ...(dto.bolehPilihShift !== undefined ? { bolehPilihShift: dto.bolehPilihShift } : {}),
+        catatanJadwal: dto.jadwalMode === 'NORMAL' ? null : dto.catatanJadwal?.trim() || null,
+      },
+      select: { id: true, jadwalMode: true, hadirMulai: true, hadirSelesai: true, pulangMulai: true, pulangSelesai: true, catatanJadwal: true, polaShift: true, bolehPilihShift: true },
     });
+  }
+
+  async aturShiftTempat(tempatId: string, dto: AturShiftTempatDto, userId: string, role: string) {
+    const tempat = await this.prisma.tempatMagang.findUnique({ where: { id: tempatId }, select: { id: true } });
+    if (!tempat) throw new NotFoundException('Tempat PKL tidak ditemukan');
+    if (role === 'GURU') {
+      const ada = await this.prisma.penempatanMagang.findFirst({ where: { tempatMagangId: tempatId, status: 'AKTIF', guruPembimbing: { userId } }, select: { id: true } });
+      if (!ada) throw new ForbiddenException('Anda tidak membimbing siswa di tempat PKL ini');
+    }
+    const namaDipakai = new Set<string>();
+    const shifts = dto.shifts.map((x, i) => {
+      const nama = typeof x.nama === 'string' ? x.nama.trim() : '';
+      if (!nama || nama.length > 40) throw new BadRequestException(`Nama shift ke-${i + 1} wajib diisi (maks. 40 karakter)`);
+      if (namaDipakai.has(nama.toLowerCase())) throw new BadRequestException(`Nama shift "${nama}" dipakai lebih dari sekali`);
+      namaDipakai.add(nama.toLowerCase());
+      const angka = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1440 ? v : null);
+      const jamShift = validasiJam({ hadirMulai: angka(x.hadirMulai), hadirSelesai: angka(x.hadirSelesai), pulangMulai: angka(x.pulangMulai), pulangSelesai: angka(x.pulangSelesai) }, `shift ${nama}`);
+      const id = typeof x.id === 'string' && /^[a-z0-9]{4,32}$/.test(x.id) ? x.id : Math.random().toString(36).slice(2, 12);
+      return { id, nama, ...jamShift };
+    });
+    const hasil = await this.prisma.tempatMagang.update({ where: { id: tempatId }, data: { shiftPkl: shifts }, select: { id: true, shiftPkl: true } });
+    return { id: hasil.id, shiftPkl: bacaShiftList(hasil.shiftPkl) };
   }
 
   async findBimbingan(userId: string) {
