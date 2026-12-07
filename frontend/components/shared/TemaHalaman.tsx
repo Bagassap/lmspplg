@@ -7,7 +7,9 @@ import { halamanSelaluTerang, terapkanTema } from "@/lib/tema";
 export function TemaHalaman() {
   const pathname = usePathname();
   useEffect(() => {
-    if (halamanSelaluTerang(pathname)) document.documentElement.classList.remove("dark");
+    const publik = halamanSelaluTerang(pathname);
+    document.documentElement.toggleAttribute("data-publik", publik);
+    if (publik) document.documentElement.classList.remove("dark");
     else terapkanTema();
   }, [pathname]);
   return null;

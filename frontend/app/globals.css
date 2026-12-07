@@ -363,6 +363,12 @@ html [data-row-act] * { color: #475569 !important; }
 html [data-row-act]:hover:not(:disabled) { background: #cbd5e1 !important; }
 html [data-row-act]:disabled { opacity: 0.5; }
 
+@media (max-width: 1023px) {
+  html[data-app-mode]:not([data-publik]) body :is(.text-2xl, .text-3xl):not(input, select, textarea):not([style*="linear-gradient"] *):not([style*="background: rgb(62, 3, 179)"] *) { font-size: 1.125rem !important; line-height: 1.5rem !important; }
+  html[data-app-mode]:not([data-publik]) body :is(.text-xl, .text-lg):not(input, select, textarea):not([style*="linear-gradient"] *):not([style*="background: rgb(62, 3, 179)"] *) { font-size: 0.9375rem !important; line-height: 1.35rem !important; }
+  html[data-app-mode]:not([data-publik]) body :is(.text-base, [class~="text-[16px]"]):not(input, select, textarea) { font-size: 0.875rem !important; line-height: 1.3rem !important; }
+}
+
 @keyframes boot-reveal { to { visibility: visible; } }
 html[data-boot-mobile]:not([data-hydrated]) body { visibility: hidden; animation: boot-reveal 0s 2.5s forwards; }
 
