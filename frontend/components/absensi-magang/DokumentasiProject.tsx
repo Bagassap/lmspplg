@@ -241,6 +241,9 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
   const hariIni = data.hariIni;
   const tampilForm = j.buka && (!hariIni || ubah);
   const fotoTampil = fotoPreview ?? (ubah && hariIni ? resolveMediaSrc(hariIni.foto) ?? null : null);
+  const fotoKurang = !fotoTampil && !kompres;
+  const deskripsiKurang = deskripsi.trim().length < 5;
+  const lengkap = !!fotoTampil && !deskripsiKurang;
 
   return (
     <div className={penuh ? `${KARTU} flex h-full min-h-0 flex-col gap-4` : `${KARTU} space-y-4`}>
@@ -268,7 +271,7 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
         <div className="space-y-3">
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={pilihFoto} />
           <button type="button" data-keep-style onClick={() => fileRef.current?.click()} disabled={kompres}
-            className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-50 text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
+            className={`relative flex h-40 w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-50 text-slate-500 dark:bg-slate-900/60 dark:text-slate-400 ${fotoKurang ? "ring-2 ring-[#7C3AED]/40" : ""}`}>
             {fotoTampil ? (
               <img src={fotoTampil} alt="Pratinjau foto" className="h-full w-full object-cover" />
             ) : kompres ? (
@@ -282,15 +285,17 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
               </span>
             )}
           </button>
+          {fotoKurang && <p className="-mt-1 text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">Foto project wajib diisi</p>}
           <textarea value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} maxLength={1000} rows={3}
             placeholder="Deskripsi project yang dikerjakan hari ini..."
-            className="w-full resize-none rounded-2xl border-0 bg-slate-50 px-3.5 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100" />
+            className={`w-full resize-none rounded-2xl border-0 bg-slate-50 px-3.5 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100 ${deskripsiKurang ? "ring-2 ring-[#7C3AED]/40" : ""}`} />
+          {deskripsiKurang && <p className="-mt-1 text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">Deskripsi wajib diisi, minimal 5 karakter</p>}
           <div className="flex gap-2">
             {ubah && (
               <button type="button" data-keep-style onClick={() => { setUbah(false); setFotoFile(null); setFotoPreview(null); }}
                 className="h-11 rounded-xl bg-slate-100 px-4 text-sm font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">Batal</button>
             )}
-            <button type="button" data-keep-style onClick={simpan} disabled={kirim || kompres}
+            <button type="button" data-keep-style onClick={simpan} disabled={kirim || kompres || !lengkap}
               className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-60" style={{ background: GRADIEN }}>
               {kirim ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}Kirim Dokumentasi
             </button>

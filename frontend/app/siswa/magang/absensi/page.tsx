@@ -390,9 +390,7 @@ export default function SiswaMagangAbsensiPage() {
       return;
     }
     if (!lokasi) { toast.error("Lokasi (GPS) wajib diisi", ""); return; }
-    if (tipe === "IZIN" || tipe === "SAKIT") {
-      if (!catatan.trim()) { toast.error("Keterangan wajib diisi", ""); return; }
-    }
+    if (!catatan.trim()) { toast.error("Keterangan wajib diisi", ""); return; }
     if (!fotoFile) { toast.error("Foto wajib diisi", ""); return; }
     if (!ttd) { toast.error("Tanda tangan wajib diisi", ""); return; }
     setSubmitting(true);
@@ -401,7 +399,7 @@ export default function SiswaMagangAbsensiPage() {
       formData.set("tipe", tipe);
       formData.set("waktuAbsen", new Date().toLocaleTimeString("id-ID", { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }));
       if (lokasi) formData.set("lokasi", lokasi);
-      if (catatan) formData.set("catatan", catatan);
+      formData.set("catatan", catatan.trim());
       if (ttd) formData.set("ttd", ttd);
       if (fotoFile) formData.set("foto", fotoFile);
       if (shiftKirim) formData.set("shiftId", shiftKirim.id);
@@ -920,7 +918,7 @@ function FormAbsen({
   const fotoMissing = !fotoPreview;
   const lokasiMissing = !lokasi;
   const ttdMissing = !ttd;
-  const catatanMissing = isIzinSakit && !catatan.trim();
+  const catatanMissing = !catatan.trim();
   const disabled = submitting || compressingFoto || fotoMissing || lokasiMissing || ttdMissing || catatanMissing;
 
   const fotoLabel = isIzinSakit ? "Foto Surat Izin/Sakit" : "Foto Selfie";
@@ -1022,10 +1020,10 @@ function FormAbsen({
             <MessageSquareText size={12} />
             {isIzinSakit
               ? <>Keterangan / Alasan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>
-              : "Keterangan (opsional)"}
+              : <>Keterangan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>}
           </p>
           <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
-            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : "Tulis keterangan tambahan..."}
+            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
             className={`w-full resize-none rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-200 ${
               catatanMissing ? "ring-2 ring-[#7C3AED]/40" : ""
             }`} />
@@ -1093,7 +1091,7 @@ function MobileFormAbsen({
   const fotoMissing = !fotoPreview;
   const lokasiMissing = !lokasi;
   const ttdMissing = !ttd;
-  const catatanMissing = isIzinSakit && !catatan.trim();
+  const catatanMissing = !catatan.trim();
   const accentColor = app ? "#3E03B3" : activeTipe === "PULANG" ? PULANG_CFG.clr : BRAND_GRADIENT;
   const fotoLabel = isIzinSakit ? "Foto Surat Izin/Sakit" : "Foto Selfie";
   const titikLokasi = lokasi ? parseLokasi(lokasi) : null;
@@ -1186,7 +1184,7 @@ function MobileFormAbsen({
                         ) : (
                           <button onClick={() => fileInputRef.current?.click()} disabled={compressingFoto}
                             className={`flex h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-slate-400 transition-colors active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 ${
-                              fotoMissing ? "border-[#F26A3D] dark:border-[#48700B]" : "border-slate-200 dark:border-slate-600"
+                              fotoMissing ? "border-[#7C3AED]/50 dark:border-[#7C3AED]/60" : "border-slate-200 dark:border-slate-600"
                             }`}>
                             {compressingFoto ? (
                               <>
@@ -1215,7 +1213,7 @@ function MobileFormAbsen({
                           <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span>
                         </p>
                         <div className={`flex items-center gap-2.5 rounded-2xl border bg-slate-50 px-3.5 py-4 dark:bg-slate-900/40 ${
-                          lokasiMissing ? "border-[#F26A3D] dark:border-[#48700B]" : "border-slate-100 dark:border-slate-700"
+                          lokasiMissing ? "border-[#7C3AED]/50 dark:border-[#7C3AED]/60" : "border-slate-100 dark:border-slate-700"
                         }`}>
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: lokasi ? "#F26A3D18" : "#F26A3D18" }}>
                             <MapPin size={16} className={lokasi ? "text-[#6D28D9] dark:text-[#C4B5FD]" : "text-[#6D28D9] dark:text-[#C4B5FD]"} />
@@ -1277,12 +1275,12 @@ function MobileFormAbsen({
                             <MessageSquareText size={12} />
                             {isIzinSakit
                               ? <>Keterangan / Alasan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>
-                              : "Keterangan (opsional)"}
+                              : <>Keterangan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>}
                           </p>
                           <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
-                            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : "Tulis keterangan tambahan..."}
+                            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
                             className={`w-full resize-none rounded-2xl border bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 dark:bg-slate-900/40 dark:text-slate-200 ${
-                              catatanMissing ? "border-[#F26A3D] focus:ring-[#F26A3D] dark:border-[#48700B]" : "border-slate-200 focus:ring-[#3E03B3] dark:border-slate-600"
+                              catatanMissing ? "border-[#7C3AED]/50 focus:ring-[#7C3AED] dark:border-[#7C3AED]/60" : "border-slate-200 focus:ring-[#3E03B3] dark:border-slate-600"
                             }`} />
                           {catatanMissing && <p className="mt-2 text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">Keterangan wajib diisi</p>}
                         </div>

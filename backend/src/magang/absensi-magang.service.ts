@@ -238,6 +238,7 @@ export class AbsensiMagangService {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen pulang');
       if (!isValidGpsLokasi(extras.lokasi)) throw new BadRequestException('Lokasi (GPS) wajib diisi dan harus berupa koordinat valid untuk absen pulang');
       if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk absen pulang');
+      if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk absen pulang');
 
       const pulangData = {
         lokasiPulang: extras.lokasi,
@@ -260,6 +261,7 @@ export class AbsensiMagangService {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen hadir');
       if (!isValidGpsLokasi(extras.lokasi)) throw new BadRequestException('Lokasi (GPS) wajib diisi dan harus berupa koordinat valid untuk absen hadir');
       if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk absen hadir');
+      if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk absen hadir');
     }
     if (tipe === 'IZIN' || tipe === 'SAKIT') {
       if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk Izin/Sakit');
