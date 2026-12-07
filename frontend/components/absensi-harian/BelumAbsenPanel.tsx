@@ -61,7 +61,7 @@ function StatTrigger({
           <Icon size={19} color="#fff" />
         </span>
         <div className="min-w-0">
-          <p className="text-xl font-extrabold leading-none text-slate-900">{items.length}</p>
+          <p className="text-lg font-extrabold leading-none text-slate-900">{items.length}</p>
           <p className="mt-1 truncate text-[11px] font-semibold text-slate-600">{compactTitle ?? title}</p>
         </div>
       </motion.button>

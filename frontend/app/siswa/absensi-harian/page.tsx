@@ -353,7 +353,7 @@ export default function SiswaAbsensiHarianPage() {
                       <div className="flex h-16 w-16 items-center justify-center rounded-xl" style={{ background: BRAND_GRADIENT }}>
                         <Moon size={26} className="text-white" />
                       </div>
-                      <h2 className="mt-4 text-lg font-extrabold text-slate-800 dark:text-white">Belum Waktunya</h2>
+                      <h2 className="mt-4 text-base font-extrabold text-slate-800 dark:text-white">Belum Waktunya</h2>
                       <p className="mt-1.5 max-w-sm text-sm text-slate-400 dark:text-slate-500">
                         Absen datang hanya tersedia jam 06.00-09.00 WIB, Senin-Jumat.
                       </p>
@@ -396,7 +396,7 @@ export default function SiswaAbsensiHarianPage() {
                         style={window_ === "HADIR" ? { background: "#F1EDFA" } : undefined}>
                         {window_ === "HADIR" ? <Clock size={26} style={{ color: "#3E03B3" }} /> : <AlertCircle size={26} className="text-[#5D900F] dark:text-[#C4B5FD]" />}
                       </div>
-                      <h2 className="mt-4 text-lg font-extrabold text-slate-800 dark:text-white">
+                      <h2 className="mt-4 text-base font-extrabold text-slate-800 dark:text-white">
                         {window_ === "HADIR" ? "Belum Waktunya" : "Waktu Sudah Berakhir"}
                       </h2>
                       <p className="mt-1.5 max-w-sm text-sm text-slate-400 dark:text-slate-500">
@@ -656,11 +656,11 @@ function RingkasanAbsen({
             className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-xl shadow-lg" style={{ background: accentColor }}>
             <CheckCircle2 size={30} className="text-white" />
           </motion.div>
-          <h2 className="mt-4 text-lg font-extrabold text-slate-800 dark:text-white">{title}</h2>
+          <h2 className="mt-4 text-base font-extrabold text-slate-800 dark:text-white">{title}</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{desc}</p>
           <div className="mx-auto mt-5 flex max-w-xs items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 py-2.5 dark:bg-slate-800">
             <Clock size={14} className="text-slate-400" />
-            <span className="font-mono text-xl font-extrabold text-slate-800 dark:text-white">{waktu ?? "—"}</span>
+            <span className="font-mono text-lg font-extrabold text-slate-800 dark:text-white">{waktu ?? "—"}</span>
           </div>
 
           <div className="relative mx-auto mt-6 grid max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
@@ -730,11 +730,11 @@ function RingkasanAbsen({
           className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-white/25 shadow-lg">
           <CheckCircle2 size={30} className="text-white" />
         </motion.div>
-        <h2 className="mt-4 text-lg font-extrabold text-white">{title}</h2>
+        <h2 className="mt-4 text-base font-extrabold text-white">{title}</h2>
         <p className="mt-1 text-sm text-white/80">{desc}</p>
         <div className="mx-auto mt-5 flex max-w-xs items-center justify-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 backdrop-blur-sm">
           <Clock size={14} className="text-white/70" />
-          <span className="font-mono text-xl font-extrabold text-white">{waktu ?? "—"}</span>
+          <span className="font-mono text-lg font-extrabold text-white">{waktu ?? "—"}</span>
         </div>
 
         <div className="relative mx-auto mt-6 grid max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1072,7 +1072,7 @@ function MobileFormAbsen({
                 </div>
                 <div className="min-w-0">
                   <span className="block text-[10.5px] font-bold uppercase tracking-wider" style={{ color: accentColor }}>{headerTitle} · {step + 1}/{steps.length}</span>
-                  <h3 className="text-lg font-extrabold leading-tight text-slate-800 dark:text-white">{stepLabels[stepKey]}</h3>
+                  <h3 className="text-base font-extrabold leading-tight text-slate-800 dark:text-white">{stepLabels[stepKey]}</h3>
                 </div>
               </div>
 

@@ -53,7 +53,7 @@ export function AppMobileFrame({
 export function AppSectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">{children}</h2>
+      <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">{children}</h2>
       {action}
     </div>
   );
@@ -108,7 +108,7 @@ export function AppTabs<T extends string>({
         const active = value === key;
         return (
           <button key={key} type="button" onClick={() => onChange(key)}
-            className="relative pb-3 text-[15px] font-semibold transition-colors"
+            className="relative pb-2.5 text-[13px] font-bold transition-colors"
             style={{ color: active ? APP_ACCENT : "#64748b" }}>
             {label}
             {active && <motion.span layoutId={layoutId} className="absolute inset-x-0 -bottom-px h-0.5 rounded-xl" style={{ background: APP_ORANGE }} />}
@@ -178,7 +178,7 @@ export function AppDetailSheet({
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px]" style={icon3dStyle(tone)}>
           <Icon size={28} color="#fff" />
         </span>
-        <h2 className="mt-3 text-lg font-extrabold text-slate-900">{title}</h2>
+        <h2 className="mt-3 text-base font-extrabold text-slate-900">{title}</h2>
       </div>
       <div className="mx-auto max-w-md space-y-2 px-6 pt-3 text-left">
         {rows.map((r) => (
@@ -237,7 +237,7 @@ export function AppStatusSheet({
     <MobileDetailModal onClose={onClose} accent="#FFFFFF">
       <div className="px-6 pb-2 pt-9">
         <p className="text-xs font-semibold text-slate-400">Ubah Status Kehadiran</p>
-        <h2 className="mt-0.5 text-xl font-extrabold text-slate-900">{nama}</h2>
+        <h2 className="mt-0.5 text-base font-extrabold text-slate-900">{nama}</h2>
       </div>
       <div className="space-y-2.5 px-6 pb-7 pt-3">
         {options.map((o) => {
@@ -250,7 +250,7 @@ export function AppStatusSheet({
                 <o.icon size={24} color="#fff" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold text-slate-900">{o.label}</span>
+                <span className="block text-sm font-bold text-slate-900">{o.label}</span>
                 <span className="block text-[11px] text-slate-500">{o.desc}</span>
               </span>
               {active && <span className="rounded-xl px-3 py-1 text-[10px] font-bold text-white" style={{ background: APP_ACCENT }}>Saat ini</span>}

@@ -98,14 +98,14 @@ export function AbsensiAppMobile<R extends RowLite>({
       </motion.button>
 
       <section>
-        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Riwayat Absen</h2>
+        <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Riwayat Absen</h2>
         <div className="mt-4 flex gap-7 border-b border-slate-200 dark:border-slate-700/60">
           {([["DATANG", "Datang"], ["PULANG", "Pulang"]] as const).map(([key, label]) => {
             const active = selectedRiwayatTab === key;
             return (
               <button
                 key={key} type="button" onClick={() => setSelectedRiwayatTab(key)}
-                className="relative pb-3 text-[15px] font-semibold transition-colors"
+                className="relative pb-2.5 text-[13px] font-bold transition-colors"
                 style={{ color: active ? ACCENT : "#64748b" }}
               >
                 {label}
@@ -144,7 +144,7 @@ export function AbsensiAppMobile<R extends RowLite>({
                     {selectedRiwayatTab === "DATANG" ? <LogIn size={20} color="#fff" /> : <LogOut size={20} color="#fff" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{formatTgl(row.tanggal)}</p>
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{formatTgl(row.tanggal)}</p>
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                       <span>{label}</span><span>•</span><span>{i === 0 ? "Terbaru" : "Tercatat"}</span>
                     </div>

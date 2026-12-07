@@ -448,7 +448,7 @@ export default function AdminMagangAbsensiPage() {
                   <ClipboardCheck size={22} color="#fff" />
                 </span>
                 <div>
-                  <p className="text-xl font-extrabold leading-none text-slate-900 dark:text-white">{sudahAbsen}/{total}</p>
+                  <p className="text-lg font-extrabold leading-none text-slate-900 dark:text-white">{sudahAbsen}/{total}</p>
                   <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Progres Absen</p>
                 </div>
               </div>

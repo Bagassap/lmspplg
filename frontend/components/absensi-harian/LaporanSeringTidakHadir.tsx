@@ -106,7 +106,7 @@ export function LaporanSeringTidakHadir({ kelasId, kelasNama, compact, cta, sumb
             <TrendingDown size={22} color="#fff" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-extrabold text-slate-900 dark:text-white">Siswa Bermasalah</p>
+            <p className="text-sm font-extrabold text-slate-900 dark:text-white">Siswa Bermasalah</p>
           </div>
           <ArrowRight size={16} className="shrink-0 text-slate-400" />
         </button>
