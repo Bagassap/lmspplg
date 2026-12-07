@@ -16,7 +16,7 @@ import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
 import { namaOrang } from "@/lib/nama";
 import { inisial, warnaInisial } from "@/lib/inisial";
-import { AppFeaturedRow, AppListItem, relDeadline, type AppItemMeta } from "@/components/materi/AppMateriTugasUI";
+import { AppFeaturedRow, AppListItem, PilMapel, relDeadline, type AppItemMeta } from "@/components/materi/AppMateriTugasUI";
 
 function chunkOf4<T>(items: T[]): T[][] {
   const out: T[][] = [];
@@ -242,11 +242,7 @@ export function TugasListCard({
         {uniqueMapel.length > 1 && (
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[null, ...uniqueMapel].map((mp) => (
-              <button key={mp ?? "all"} type="button" onClick={() => setMapelFilter(mp)}
-                className="shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
-                style={mapelFilter === mp ? { background: "#3E03B3", color: "#fff" } : { background: "#F1F5F9", color: "#475569" }}>
-                {mp ?? "Semua"}
-              </button>
+              <PilMapel key={mp ?? "all"} aktif={mapelFilter === mp} onClick={() => setMapelFilter(mp)}>{mp ?? "Semua"}</PilMapel>
             ))}
           </div>
         )}
@@ -255,7 +251,7 @@ export function TugasListCard({
           <div className="space-y-4">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />)}</div>
         ) : (
           <>
-            <AppFeaturedRow judul="Tugas Terdekat" items={semuaApp.slice(0, 5)} icon={ClipboardList} meta={metaApp} onOpen={setDetailItem} />
+            <AppFeaturedRow jenis="tugas" judul="Tugas Terdekat" items={semuaApp.slice(0, 5)} icon={ClipboardList} meta={metaApp} onOpen={setDetailItem} />
             <section>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Semua Tugas</h2>
@@ -275,7 +271,7 @@ export function TugasListCard({
                 <ul className="space-y-3">
                   {semuaApp.map((t, i) => (
                     <li key={t.id}>
-                      <AppListItem i={i} icon={ClipboardList} judul={t.judul} mapel={t.mapel} tanggal={formatTgl(t.deadline)}
+                      <AppListItem jenis="tugas" i={i} icon={ClipboardList} judul={t.judul} mapel={t.mapel} tanggal={formatTgl(t.deadline)}
                         meta={metaApp(t)} badge={submisiList.filter((s) => s.tugasId === t.id).length} onOpen={() => setDetailItem(t)} />
                     </li>
                   ))}

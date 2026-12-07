@@ -17,7 +17,7 @@ import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
 import { namaOrang } from "@/lib/nama";
 import { MateriViewerPage } from "./MateriViewerPage";
-import { AppFeaturedRow, AppListItem } from "./AppMateriTugasUI";
+import { AppFeaturedRow, AppListItem, PilMapel } from "./AppMateriTugasUI";
 import { inisial, warnaInisial } from "@/lib/inisial";
 
 function formatDate(iso: string): string {
@@ -291,11 +291,7 @@ export function MateriListPage({
           {uniqueMapel.length > 1 && (
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {[null, ...uniqueMapel].map((mp) => (
-                <button key={mp ?? "all"} type="button" onClick={() => setMapelFilter(mp)}
-                  className="shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
-                  style={mapelFilter === mp ? { background: "#3E03B3", color: "#fff" } : { background: "#F1F5F9", color: "#475569" }}>
-                  {mp ?? "Semua"}
-                </button>
+                <PilMapel key={mp ?? "all"} aktif={mapelFilter === mp} onClick={() => setMapelFilter(mp)}>{mp ?? "Semua"}</PilMapel>
               ))}
             </div>
           )}
