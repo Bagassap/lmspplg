@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Building2, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, Lock, LogIn, LogOut, MoreVertical } from "lucide-react";
-import { icon3dStyle, type Tone3D } from "@/components/shared/Icon3D";
+import { BarChart3, Briefcase, Building2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardList, Lock, LogIn, LogOut } from "lucide-react";
+import type { Tone3D } from "@/components/shared/Icon3D";
 import { RiwayatAbsenPkl } from "./RiwayatAbsenPkl";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { LaporDiriSiswaList } from "./LaporDiriSiswaList";
@@ -13,6 +13,25 @@ import { LaporDiriSiswaList } from "./LaporDiriSiswaList";
 type Role = "admin" | "guru" | "siswa";
 
 type Sub = { key: string; label: string; href: string; icon: typeof Building2; tone: Tone3D; Comp: ComponentType };
+
+const WARNA: Record<Tone3D, string> = { violet: "#7C3AED", amber: "#F26A3D", emerald: "#22A06B", sky: "#0EA5E9" } as Record<Tone3D, string>;
+const HERO = "linear-gradient(180deg, #2D0281 0%, #3E03B3 50%, #6D28D9 100%)";
+
+const KETERANGAN: Record<string, string> = {
+  "admin:pendaftaran": "Verifikasi siswa yang mendaftar",
+  "admin:penempatan": "Instansi, surat, dan pembimbing",
+  "admin:absensi": "Kehadiran siswa di tempat PKL",
+  "admin:rekap": "Rekap kehadiran dan laporan",
+  "guru:penempatan": "Siswa bimbingan dan instansinya",
+  "guru:absensi": "Pantau kehadiran siswa bimbingan",
+  "guru:rekap": "Rekap kehadiran dan laporan",
+  "siswa:penempatan": "Daftar PKL dan isi data instansi",
+  "siswa:instansi": "Lihat instansi dan sisa kuota",
+  "siswa:absensi": "Absen datang dan pulang",
+  "siswa:rekap": "Riwayat kehadiran PKL",
+};
+
+type Ringkas = { label: string; nilai: string }[];
 
 const memuat = () => <LoadingState />;
 
@@ -43,13 +62,49 @@ export function PklHub({ role }: { role: Role }) {
   const [pklAktif, setPklAktif] = useState(false);
   const [absensiBuka, setAbsensiBuka] = useState(true);
 
+  const [ringkas, setRingkas] = useState<Ringkas | null>(null);
+  const [statusTeks, setStatusTeks] = useState("");
+
   useEffect(() => {
-    if (role !== "siswa") return;
     let batal = false;
-    fetch("/api/magang/penempatan/saya", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => { if (!batal) setPklAktif(Array.isArray(d) && d.some((p: { status: string }) => p.status === "AKTIF")); })
-      .catch(() => {});
+    const ambil = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
+    type Pen = { status: string; tempatMagang?: { id: string; namaTempat: string } };
+    if (role === "siswa") {
+      ambil("/api/magang/penempatan/saya").then((d: Pen[]) => {
+        if (batal) return;
+        const aktif = d.find((p) => p.status === "AKTIF");
+        const tunggu = d.find((p) => p.status === "MENUNGGU");
+        setPklAktif(!!aktif);
+        setStatusTeks(aktif ? "PKL sedang berjalan" : tunggu ? "Penempatan menunggu verifikasi" : "Belum ada penempatan aktif");
+        setRingkas([
+          { label: "Status", nilai: aktif ? "Aktif" : tunggu ? "Menunggu" : "Belum" },
+          { label: "Instansi", nilai: (aktif ?? tunggu)?.tempatMagang?.namaTempat ?? "-" },
+        ]);
+      });
+    } else if (role === "guru") {
+      ambil("/api/magang/penempatan/bimbingan").then((d: Pen[]) => {
+        if (batal) return;
+        const aktif = d.filter((p) => p.status === "AKTIF").length;
+        setStatusTeks(`${d.length} siswa dalam bimbingan Anda`);
+        setRingkas([
+          { label: "Siswa bimbingan", nilai: `${d.length}` },
+          { label: "PKL aktif", nilai: `${aktif}` },
+          { label: "Instansi", nilai: `${new Set(d.map((p) => p.tempatMagang?.id)).size}` },
+        ]);
+      });
+    } else {
+      Promise.all([ambil("/api/magang/pendaftaran"), ambil("/api/magang/penempatan")]).then(([daftar, tempat]: [Pen[], Pen[]]) => {
+        if (batal) return;
+        const daftarTunggu = daftar.filter((p) => p.status === "MENUNGGU").length;
+        const tempatTunggu = tempat.filter((p) => p.status === "MENUNGGU").length;
+        setStatusTeks(daftarTunggu + tempatTunggu > 0 ? `${daftarTunggu + tempatTunggu} pengajuan perlu diproses` : "Semua pengajuan sudah diproses");
+        setRingkas([
+          { label: "Pendaftar", nilai: `${daftar.length}` },
+          { label: "Perlu verifikasi", nilai: `${daftarTunggu + tempatTunggu}` },
+          { label: "PKL aktif", nilai: `${tempat.filter((p) => p.status === "AKTIF").length}` },
+        ]);
+      });
+    }
     return () => { batal = true; };
   }, [role]);
 
@@ -68,28 +123,57 @@ export function PklHub({ role }: { role: Role }) {
 
   return (
     <div className="space-y-5 lg:hidden">
+      <div>
+        <div className="relative -mx-4 -mt-4 overflow-hidden px-6 pb-16 pt-4 text-center md:-mx-6 md:-mt-6" style={{ background: HERO }}>
+          <div className="pointer-events-none absolute -left-16 top-6 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
+          <span className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: "rgba(255,255,255,0.16)" }}>
+            <Briefcase size={22} />
+          </span>
+          <p className="relative mt-3 text-[22px] font-extrabold leading-tight text-white">Praktik Kerja Lapangan</p>
+          <p className="relative mt-1 text-xs font-medium" style={{ color: "rgba(255,255,255,0.82)" }}>{statusTeks || "\u00A0"}</p>
+        </div>
+        <div className={`relative z-10 -mt-11 grid gap-2 rounded-3xl bg-white p-3 shadow-[0_14px_30px_-12px_rgba(62,3,179,0.45)] dark:bg-[#1E293B] ${(ringkas?.length ?? 3) === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+          {(ringkas ?? [{ label: "", nilai: "" }, { label: "", nilai: "" }, { label: "", nilai: "" }]).map((r, i) => (
+            <div key={i} className="min-w-0 rounded-2xl bg-slate-50 px-2 py-2.5 text-center dark:bg-slate-800">
+              {ringkas ? (
+                <>
+                  <p className="truncate text-sm font-extrabold text-[#3E03B3] dark:text-[#C4B5FD]">{r.nilai}</p>
+                  <p className="mt-0.5 truncate text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">{r.label}</p>
+                </>
+              ) : <div className="mx-auto h-8 w-12 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <section>
-        <h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">Menu PKL</h2>
-        <ul className="space-y-4">
+        <h2 className="mb-3 text-[15px] font-extrabold text-slate-900 dark:text-white">Menu PKL</h2>
+        <ul className="space-y-2.5">
           {subs.map((s, i) => {
             const dropdown = role === "siswa" && s.key === "absensi";
+            const warna = WARNA[s.tone] ?? "#7C3AED";
             return (
-              <motion.li key={s.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: i * 0.04 }}>
+              <motion.li key={s.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: i * 0.04 }}
+                className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
                 <button type="button" onClick={() => (dropdown ? setAbsensiBuka((v) => !v) : setBuka(s))} aria-expanded={dropdown ? absensiBuka : undefined}
-                  className="flex w-full items-center gap-4 text-left active:opacity-70">
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl" style={icon3dStyle(s.tone)}>
-                    <s.icon size={26} color="#fff" />
+                  className="flex w-full items-center gap-3 p-3 text-left active:bg-slate-50 dark:active:bg-slate-800">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${warna}1A`, color: warna }}>
+                    <s.icon size={21} />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-slate-900 dark:text-white">{s.label}</span>
-                  {dropdown
-                    ? <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${absensiBuka ? "rotate-180" : ""}`} />
-                    : <MoreVertical size={18} className="shrink-0 text-slate-400" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-extrabold text-slate-900 dark:text-white">{s.label}</span>
+                    <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{KETERANGAN[`${role}:${s.key}`] ?? ""}</span>
+                  </span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                    {dropdown ? <ChevronDown size={16} className={`transition-transform ${absensiBuka ? "rotate-180" : ""}`} /> : <ChevronRight size={16} />}
+                  </span>
                 </button>
                 <AnimatePresence initial={false}>
                   {dropdown && absensiBuka && (
                     <motion.div key="isi" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.25 }} className="overflow-hidden">
-                      <div className="mt-3 space-y-5 rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:bg-slate-800">
+                      <div className="space-y-5 px-3 pb-4 pt-1">
                         {pklAktif ? (
                           <>
                             <div className="pkl-inline"><AbsensiSiswa /></div>
@@ -100,8 +184,8 @@ export function PklHub({ role }: { role: Role }) {
                             <div className="grid grid-cols-2 gap-3">
                               {([["Absen Datang", LogIn], ["Absen Pulang", LogOut]] as const).map(([label, Ikon]) => (
                                 <button key={label} type="button" disabled
-                                  className="flex items-center gap-2.5 rounded-2xl bg-slate-100 px-3 py-3 text-slate-400 disabled:cursor-not-allowed dark:bg-slate-700 dark:text-slate-500">
-                                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-800">
+                                  className="flex items-center gap-2.5 rounded-2xl bg-slate-100 px-3 py-3 text-slate-400 disabled:cursor-not-allowed dark:bg-slate-800 dark:text-slate-500">
+                                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-700">
                                     <Ikon size={17} />
                                     <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-400 text-white dark:bg-slate-600">
                                       <Lock size={8} />
@@ -111,7 +195,7 @@ export function PklHub({ role }: { role: Role }) {
                                 </button>
                               ))}
                             </div>
-                            <p className="flex items-start gap-2 rounded-2xl bg-[#F1EDFA] px-3 py-2.5 text-xs font-semibold text-[#3E03B3] dark:bg-slate-700 dark:text-[#C4B5FD]">
+                            <p className="flex items-start gap-2 rounded-2xl bg-[#F1EDFA] px-3 py-2.5 text-xs font-semibold text-[#3E03B3] dark:bg-slate-800 dark:text-[#C4B5FD]">
                               <Lock size={13} className="mt-0.5 shrink-0" /> Absen terbuka setelah pendaftaran dan penempatan PKL diverifikasi admin
                             </p>
                             <RiwayatAbsenPkl />
@@ -137,10 +221,10 @@ export function PklHub({ role }: { role: Role }) {
             <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
               className="pkl-embed relative z-10 flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-[0_-12px_40px_-12px_rgba(15,23,42,0.35)] dark:bg-[#0F172A]">
-              <div className="flex shrink-0 justify-center bg-[#3E03B3] pt-2">
+              <div className="flex shrink-0 justify-center pt-2" style={{ background: "#2D0281" }}>
                 <span className="h-1.5 w-10 rounded-full bg-white/40" />
               </div>
-              <div className="flex shrink-0 items-center gap-3 bg-[#3E03B3] px-4 pb-3 pt-2">
+              <div className="flex shrink-0 items-center gap-3 rounded-b-[24px] px-4 pb-4 pt-2" style={{ background: "linear-gradient(180deg, #2D0281 0%, #3E03B3 100%)" }}>
                 <button type="button" onClick={() => setBuka(null)} aria-label="Tutup"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25">
                   <ChevronLeft size={18} />

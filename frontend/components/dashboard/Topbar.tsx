@@ -155,6 +155,7 @@ export function Topbar({ user }: { user: UserPayload }) {
   const { title } = getPageInfo(pathname);
   const appMode = useIsAppMode();
   const appHome = appMode && (pathname === "/siswa/dashboard" || pathname === "/guru/dashboard" || pathname === "/admin/dashboard");
+  const appHero = appHome || (appMode && /^\/(siswa|guru|admin)\/magang$/.test(pathname ?? ""));
   const purpleMobile = hasPurpleMobileHeader(pathname) || appMode;
 
   const [isDark, setIsDark] = useState(false);
@@ -318,7 +319,7 @@ export function Topbar({ user }: { user: UserPayload }) {
       <header
         className={`sticky top-0 z-30 flex items-center gap-3 px-4 py-4 transition-colors duration-200 lg:bg-white lg:px-5 lg:py-5 lg:shadow-[0_1px_4px_rgba(0,0,0,0.08)] lg:dark:bg-[#1E293B] 2xl:px-10 ${
           purpleMobile ? (appMode ? "bg-[#3E03B3] bg-linear-to-br from-[#2D0281] via-[#3E03B3] to-[#7C3AED] lg:bg-none" : "bg-[#3E03B3]") : "bg-surface dark:bg-[#0F172A]"
-        } ${appMode && !appHome ? "rounded-b-[28px] shadow-[0_10px_24px_-10px_rgba(62,3,179,0.6)] lg:rounded-none" : ""} ${appHome ? "bg-none! bg-[#2D0281]! lg:bg-white! lg:dark:bg-[#1E293B]!" : ""}`}
+        } ${appMode && !appHero ? "rounded-b-[28px] shadow-[0_10px_24px_-10px_rgba(62,3,179,0.6)] lg:rounded-none" : ""} ${appHero ? "bg-none! bg-[#2D0281]! lg:bg-white! lg:dark:bg-[#1E293B]!" : ""}`}
       >
         {appMode && (
           <div className="flex min-w-0 items-center gap-3 lg:hidden">
