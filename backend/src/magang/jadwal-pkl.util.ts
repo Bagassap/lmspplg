@@ -71,3 +71,29 @@ export function ringkasJadwal(j: JadwalPkl) {
     labelPulang: j.mode === 'BEBAS' ? 'Bebas' : `${labelMenit(j.pulangMulai)}–${labelMenit(j.pulangSelesai)} WIB${j.lintasHari ? ' (hari berikutnya)' : ''}`,
   };
 }
+
+export function jendelaDokumentasi(j: JadwalPkl) {
+  if (j.mode === 'BEBAS') return { bebas: true, mulai: 0, selesai: 1440 };
+  if (j.mode === 'KHUSUS') {
+    const durasi = (j.pulangMulai - j.hadirMulai + 1440) % 1440;
+    const tengah = (j.hadirMulai + Math.round(durasi / 2)) % 1440;
+    return { bebas: false, mulai: (tengah - 60 + 1440) % 1440, selesai: (tengah + 60) % 1440 };
+  }
+  return { bebas: false, mulai: 11 * 60, selesai: 13 * 60 };
+}
+
+export function statusDokumentasi(j: JadwalPkl, at: Date = new Date()) {
+  const { hour, minute, date } = jakartaParts(at);
+  const sekarang = hour * 60 + minute;
+  const w = jendelaDokumentasi(j);
+  const buka = w.bebas || (w.mulai < w.selesai ? sekarang >= w.mulai && sekarang < w.selesai : sekarang >= w.mulai || sekarang < w.selesai);
+  const tanggal = j.lintasHari && sekarang < j.hadirMulai ? kemarin(date) : date;
+  return {
+    buka,
+    tanggal,
+    label: w.bebas ? 'Bebas' : `${labelMenit(w.mulai)}–${labelMenit(w.selesai)} WIB`,
+    mulai: w.mulai,
+    selesai: w.selesai,
+    bebas: w.bebas,
+  };
+}

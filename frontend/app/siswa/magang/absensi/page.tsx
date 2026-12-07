@@ -14,6 +14,7 @@ import { compressImage, readAsDataUrl, describePhotoError } from "@/lib/compress
 import { AppEmpty, AppCard, AppSectionTitle, APP_ACCENT, APP_SOFT } from "@/components/app/AppUI";
 import { icon3dStyle, MENU_TONE } from "@/components/shared/Icon3D";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { DokumentasiProjectSiswa } from "@/components/absensi-magang/DokumentasiProject";
 
 type StatusSaya = {
   hasPenempatan: boolean;
@@ -427,10 +428,11 @@ export default function SiswaMagangAbsensiPage() {
               </AnimatePresence>
             </div>
 
+            <div className="col-span-12 space-y-4 xl:col-span-5">
             {data?.tempatMagang && (
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.25 }}
-                className="col-span-12 rounded-2xl bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:bg-[#1E293B] xl:col-span-5">
+                className="rounded-2xl bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:bg-[#1E293B]">
                 <h2 className="text-base font-bold text-slate-800 dark:text-white">Tempat PKL</h2>
                 <div className="mt-4 flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-900/40">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F1EDFA] dark:bg-slate-700">
@@ -445,6 +447,8 @@ export default function SiswaMagangAbsensiPage() {
                 </div>
               </motion.div>
             )}
+            {!appMode && <DokumentasiProjectSiswa />}
+            </div>
           </div>
 
           {appMode && (
@@ -491,6 +495,8 @@ export default function SiswaMagangAbsensiPage() {
                   </div>
                 ))}
               </section>
+
+              <DokumentasiProjectSiswa />
 
               {data?.tempatMagang && (
                 <section className="space-y-3">

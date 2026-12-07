@@ -9,8 +9,7 @@ import {
   ClipboardCheck, Briefcase,
   ArrowRight, ChevronLeft, Eye, X,
   Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw,
-  CalendarClock, ChevronRight,
-} from "lucide-react";
+  CalendarClock, ChevronRight, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
@@ -19,6 +18,7 @@ import { AbsensiMagangTable } from "@/components/absensi-magang/AbsensiMagangTab
 import { AbsensiDesktopShell } from "@/components/absensi-harian/AbsensiDesktopShell";
 import { UnduhLaporanButton } from "@/components/absensi-harian/UnduhLaporanButton";
 import { JadwalShiftModal } from "@/components/absensi-magang/JadwalShiftModal";
+import { DokumentasiProjectModal } from "@/components/absensi-magang/DokumentasiProject";
 import { ExportButtons } from "@/components/absensi-magang/ExportButtons";
 import { useExportRange } from "@/components/absensi-harian/useExportRange";
 import { StatusBadge } from "@/components/absensi-harian/StatusBadge";
@@ -290,6 +290,7 @@ export default function GuruMagangAbsensiPage() {
   const exportRange = useExportRange(tanggal);
   const [rekapAll, setRekapAll] = useState<RekapTempat[]>([]);
   const [jadwalOpen, setJadwalOpen] = useState(false);
+  const [dokOpen, setDokOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dokumenSiswa, setDokumenSiswa] = useState<SiswaAbsensi | null>(null);
   const [dokumenSource, setDokumenSource] = useState<"hadir" | "pulang">("hadir");
@@ -409,6 +410,10 @@ export default function GuruMagangAbsensiPage() {
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-4 text-xs font-bold text-[#5B21B6] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
                 <CalendarClock size={14} /> Jadwal Shift
               </button>
+              <button type="button" onClick={() => setDokOpen(true)}
+                className="flex h-10 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-4 text-xs font-bold text-[#5B21B6] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
+                <NotebookPen size={14} /> Dokumentasi
+              </button>
               <UnduhLaporanButton sumber="pkl" tanggal={tanggal} kelasId={selectedId} kelasNama={selectedTempat?.namaTempat ?? "Tempat"} siswaList={siswaList} />
               <button type="button" onClick={loadRekap} disabled={loading}
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
@@ -456,6 +461,12 @@ export default function GuruMagangAbsensiPage() {
             className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><CalendarClock size={18} /></span>
             <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-white">Jadwal Shift Siswa</span>
+            <ChevronRight size={16} className="shrink-0 text-slate-400" />
+          </button>
+          <button type="button" onClick={() => setDokOpen(true)}
+            className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><NotebookPen size={18} /></span>
+            <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-white">Dokumentasi Project</span>
             <ChevronRight size={16} className="shrink-0 text-slate-400" />
           </button>
           <div className="flex items-start justify-between gap-3">
@@ -725,6 +736,7 @@ export default function GuruMagangAbsensiPage() {
         )}
       </AnimatePresence>
       {jadwalOpen && <JadwalShiftModal tempatId={selectedId || undefined} onClose={() => { setJadwalOpen(false); loadRekap(); }} />}
+      {dokOpen && <DokumentasiProjectModal tempatId={selectedId || undefined} onClose={() => setDokOpen(false)} />}
     </>
   );
 }

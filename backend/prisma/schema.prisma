@@ -153,6 +153,7 @@ model Siswa {
   penempatan        PenempatanMagang[]
   pendaftaranMagang PendaftaranMagang?
   absensiMagang     AbsensiMagang[]
+  dokumentasiMagang DokumentasiMagang[]
   izinMagang        IzinMagang[]
   laporDiriMagang   LaporDiriMagang[]
   laporanAkhirMagang LaporanAkhirMagang[]
@@ -449,6 +450,7 @@ model TempatMagang {
   penempatan   PenempatanMagang[]
   pendaftaran  PendaftaranMagang[]
   absensi      AbsensiMagang[]
+  dokumentasi  DokumentasiMagang[]
   laporDiri    LaporDiriMagang[]
   laporanAkhir LaporanAkhirMagang[]
 
@@ -504,6 +506,7 @@ model PenempatanMagang {
   updatedAt DateTime @updatedAt
 
   absensi      AbsensiMagang[]
+  dokumentasi  DokumentasiMagang[]
   izin         IzinMagang[]
   laporDiri    LaporDiriMagang[]
   laporanAkhir LaporanAkhirMagang?
@@ -585,6 +588,27 @@ model AbsensiMagang {
 
   @@unique([penempatanId, tanggal])
   @@map("absensi_magang")
+}
+
+model DokumentasiMagang {
+  id             String           @id @default(cuid())
+  siswaId        String
+  siswa          Siswa            @relation(fields: [siswaId], references: [id])
+  penempatanId   String
+  penempatan     PenempatanMagang @relation(fields: [penempatanId], references: [id])
+  tempatMagangId String
+  tempatMagang   TempatMagang     @relation(fields: [tempatMagangId], references: [id])
+  tanggal        String
+  waktuKirim     String
+  foto           String
+  deskripsi      String           @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([penempatanId, tanggal])
+  @@index([siswaId, tanggal])
+  @@map("dokumentasi_magang")
 }
 
 model IzinMagang {

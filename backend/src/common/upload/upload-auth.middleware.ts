@@ -101,6 +101,12 @@ export function createUploadAuthMiddleware(
         select: { id: true },
       });
       owned = !!row;
+    } else if (req.path.startsWith('/dokumentasi-magang/')) {
+      const row = await prisma.dokumentasiMagang.findFirst({
+        where: { siswaId: siswa.id, foto: requestedUrl },
+        select: { id: true },
+      });
+      owned = !!row;
     } else if (req.path.startsWith('/lapor-diri-magang/')) {
       const row = await prisma.laporDiriMagang.findFirst({
         where: { siswaId: siswa.id, fileUrl: requestedUrl },
