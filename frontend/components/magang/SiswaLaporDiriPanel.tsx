@@ -70,7 +70,7 @@ export function SiswaLaporDiriPanel() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-3xl border border-slate-100 bg-white py-16 dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex items-center justify-center rounded-3xl shadow-sm bg-white py-16 dark:border-slate-700 dark:bg-slate-800">
         <Loader2 size={24} className={`animate-spin ${app ? "text-[#3E03B3]" : "text-[#3E03B3]"}`} />
       </div>
     );
@@ -78,7 +78,7 @@ export function SiswaLaporDiriPanel() {
 
   if (!status?.hasPenempatan) {
     return (
-      <div className="flex flex-col items-center rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex flex-col items-center rounded-3xl shadow-sm bg-white px-6 py-14 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className={`flex h-16 w-16 items-center justify-center rounded-xl ${app ? "" : "bg-[#F6FEE8] dark:bg-slate-700"}`} style={app ? { background: "#F1EDFA" } : undefined}>
           <AlertCircle size={26} className={app ? "text-[#3E03B3]" : "text-[#5D900F] dark:text-[#C4B5FD]"} />
         </div>
@@ -92,7 +92,7 @@ export function SiswaLaporDiriPanel() {
 
   return (
     <div className="space-y-4">
-      <div className={`bg-white p-4 dark:bg-slate-800 ${app ? "rounded-3xl shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "rounded-2xl border border-slate-100 shadow-sm dark:border-slate-700"}`}>
+      <div className={`bg-white p-4 dark:bg-slate-800 ${app ? "rounded-3xl shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "rounded-2xl shadow-sm"}`}>
         <p className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
           <Briefcase size={15} className={app ? "text-[#3E03B3]" : "text-[#3E03B3]"} /> {status.tempatMagang.namaTempat}
         </p>
@@ -103,7 +103,7 @@ export function SiswaLaporDiriPanel() {
 
       {status.sudahLapor && status.current ? (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-3xl shadow-lg" style={{ background: app ? "#F1EDFA" : "#F26A3D" }}>
+          className="overflow-hidden rounded-3xl shadow-lg" style={{ background: "#F1EDFA" }}>
           <div className="relative px-6 py-8 text-center">
             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", damping: 10, delay: 0.1 }}
               className={`relative mx-auto flex h-16 w-16 items-center justify-center rounded-xl shadow-lg ${app ? "bg-white" : "bg-slate-200"}`}>
@@ -119,12 +119,12 @@ export function SiswaLaporDiriPanel() {
           </div>
         </motion.div>
       ) : (
-        <div className={`px-4 py-3 text-sm font-semibold ${app ? "rounded-3xl text-[#3E03B3]" : "rounded-2xl border border-[#F6FEE8] bg-[#F6FEE8] text-[#5D900F] dark:border-[#48700B]/40 dark:bg-slate-700 dark:text-[#C4B5FD]"}`} style={app ? { background: "#F1EDFA" } : undefined}>
+        <div className={`px-4 py-3 text-sm font-semibold ${app ? "rounded-3xl text-[#3E03B3]" : "rounded-2xl bg-[#F26A3D]/10 text-[#C2410C] dark:bg-[#F26A3D]/20 dark:text-[#FDBA74]"}`} style={app ? { background: "#F1EDFA" } : undefined}>
           Anda belum lapor diri untuk periode {status?.periode ? periodeLabel(status.periode) : "bulan ini"}.
         </div>
       )}
 
-      <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "border border-slate-100 shadow-sm dark:border-slate-700"}`}>
+      <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : " shadow-sm"}`}>
         <h2 className="text-sm font-bold text-slate-800 dark:text-white">
           {status.sudahLapor ? "Unggah Ulang Laporan" : "Unggah Laporan Bulan Ini"}
         </h2>
@@ -162,7 +162,7 @@ export function SiswaLaporDiriPanel() {
       </div>
 
       {status.history.length > 0 && (
-        <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "border border-slate-100 shadow-sm dark:border-slate-700"}`}>
+        <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : " shadow-sm"}`}>
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
             <History size={15} className={app ? "text-[#3E03B3]" : "text-[#3E03B3]"} /> Riwayat Lapor Diri
           </h2>

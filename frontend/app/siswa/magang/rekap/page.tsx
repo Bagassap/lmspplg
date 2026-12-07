@@ -21,7 +21,7 @@ export default function SiswaMagangRekapPage() {
 
       <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[280px_1fr]">
         <div>
-          <div className="hidden rounded-3xl border border-slate-100 bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
+          <div className="hidden rounded-3xl shadow-sm bg-white p-8 shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:block">
             <p className="mb-4 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Kategori</p>
             <div className="flex flex-col gap-4">
               <button type="button" onClick={() => setCategory("lapor-diri")}
@@ -44,9 +44,9 @@ export default function SiswaMagangRekapPage() {
               <button type="button" onClick={() => setCategory("laporan")}
                 className="relative flex h-24 items-center gap-4 overflow-hidden rounded-2xl px-5 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
                 style={{
-                  background: "#F26A3D", color: "#FFFFFF",
-                  boxShadow: category === "laporan" ? "0 8px 24px rgba(242,106,61,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
-                  outline: category === "laporan" ? "2px solid #F26A3D" : "none",
+                  background: "#7C3AED", color: "#FFFFFF",
+                  boxShadow: category === "laporan" ? "0 8px 24px rgba(124,58,237,0.35)" : "0 8px 24px rgba(0,0,0,0.15)",
+                  outline: category === "laporan" ? "2px solid #7C3AED" : "none",
                   outlineOffset: "3px",
                 }}>
                 <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/10" />
@@ -90,10 +90,10 @@ export default function SiswaMagangRekapPage() {
               </button>
               <button type="button" onClick={() => setCategory("laporan")}
                 className="relative flex flex-1 items-center justify-center gap-1.5 rounded-xl py-3 text-sm font-bold transition-colors"
-                style={{ color: category === "laporan" ? "#0F172A" : "#94a3b8" }}>
+                style={{ color: category === "laporan" ? "#FFFFFF" : "#94a3b8" }}>
                 {category === "laporan" && (
                   <motion.span layoutId="rekapPklTabPill" className="absolute inset-0 rounded-xl"
-                    style={{ background: "#F26A3D" }} transition={{ type: "spring", stiffness: 500, damping: 35 }} />
+                    style={{ background: "#7C3AED" }} transition={{ type: "spring", stiffness: 500, damping: 35 }} />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5"><BarChart3 size={15} /> Laporan</span>
               </button>

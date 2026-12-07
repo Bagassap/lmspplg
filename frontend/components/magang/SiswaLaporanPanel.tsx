@@ -65,7 +65,7 @@ export function SiswaLaporanPanel() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-3xl border border-slate-100 bg-white py-16 dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex items-center justify-center rounded-3xl shadow-sm bg-white py-16 dark:border-slate-700 dark:bg-slate-800">
         <Loader2 size={24} className={`animate-spin ${app ? "text-[#3E03B3]" : "text-[#3E03B3]"}`} />
       </div>
     );
@@ -73,7 +73,7 @@ export function SiswaLaporanPanel() {
 
   if (!status?.hasPenempatan) {
     return (
-      <div className="flex flex-col items-center rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex flex-col items-center rounded-3xl shadow-sm bg-white px-6 py-14 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className={`flex h-16 w-16 items-center justify-center rounded-xl ${app ? "" : "bg-[#F6FEE8] dark:bg-slate-700"}`} style={app ? { background: "#F1EDFA" } : undefined}>
           <AlertCircle size={26} className={app ? "text-[#3E03B3]" : "text-[#5D900F] dark:text-[#C4B5FD]"} />
         </div>
@@ -90,7 +90,7 @@ export function SiswaLaporanPanel() {
 
   return (
     <div className="space-y-4">
-      <div className={`bg-white p-4 dark:bg-slate-800 ${app ? "rounded-3xl shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "rounded-2xl border border-slate-100 shadow-sm dark:border-slate-700"}`}>
+      <div className={`bg-white p-4 dark:bg-slate-800 ${app ? "rounded-3xl shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "rounded-2xl shadow-sm"}`}>
         <p className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
           <Briefcase size={15} className={app ? "text-[#3E03B3]" : "text-[#3E03B3]"} /> {status.tempatMagang.namaTempat}
         </p>
@@ -102,11 +102,11 @@ export function SiswaLaporanPanel() {
       {laporan && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
           className="overflow-hidden rounded-3xl shadow-lg"
-          style={{ background: app ? "#F1EDFA" : laporan.status === "DITERIMA" ? "#F26A3D" : laporan.status === "REVISI" ? "#0F172A" : "#0EA5E9" }}>
-          <div className="relative px-6 py-8 text-center" style={{ color: app ? "#1E293B" : laporan.status === "DITERIMA" ? "#0F172A" : "#FFFFFF" }}>
+          style={{ background: app ? "#F1EDFA" : laporan.status === "DITERIMA" ? "linear-gradient(135deg, #2D0281 0%, #3E03B3 45%, #7C3AED 100%)" : laporan.status === "REVISI" ? "#0F172A" : "#7C3AED" }}>
+          <div className="relative px-6 py-8 text-center" style={{ color: app ? "#1E293B" : "#FFFFFF" }}>
             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", damping: 10, delay: 0.1 }}
               className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-xl shadow-lg"
-              style={{ background: app ? "#FFFFFF" : laporan.status === "DITERIMA" ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.25)", color: app ? (laporan.status === "DITERIMA" ? "#3E03B3" : "#3E03B3") : undefined }}>
+              style={{ background: app ? "#FFFFFF" : "rgba(255,255,255,0.22)", color: app ? (laporan.status === "DITERIMA" ? "#3E03B3" : "#3E03B3") : undefined }}>
               {laporan.status === "DITERIMA" ? <CheckCircle2 size={30} />
                 : laporan.status === "REVISI" ? <AlertTriangle size={30} />
                 : <Clock size={30} />}
@@ -133,7 +133,7 @@ export function SiswaLaporanPanel() {
       )}
 
       {canUpload && (
-        <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : "border border-slate-100 shadow-sm dark:border-slate-700"}`}>
+        <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : " shadow-sm"}`}>
           <h2 className="text-sm font-bold text-slate-800 dark:text-white">
             {laporan ? "Kirim Ulang Laporan" : "Kirim Laporan Akhir"}
           </h2>

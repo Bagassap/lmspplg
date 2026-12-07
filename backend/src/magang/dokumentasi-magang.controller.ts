@@ -57,6 +57,12 @@ export class DokumentasiMagangController {
     }
   }
 
+  @Roles(Role.ADMIN, Role.GURU)
+  @Get('rekap')
+  rekap(@Query('tanggal') tanggal: string, @Request() req: any) {
+    return this.service.getRekap(req.user.id, req.user.role, tanggal);
+  }
+
   @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Get('minggu')
   async minggu(@Query('siswaId') siswaId: string, @Query('tanggal') tanggal: string, @Request() req: any) {

@@ -135,4 +135,30 @@ export class DokumentasiMagangService {
       items: Object.fromEntries(tanggalList.map((t) => [t, peta.get(t) ?? null])),
     };
   }
+
+  async getRekap(userId: string, role: string, tanggal?: string) {
+    const tanggalList = tanggalMingguDari(tanggalValid(tanggal) ? tanggal! : todayJakarta());
+    const daftar = await this.prisma.penempatanMagang.findMany({
+      where: { status: 'AKTIF', ...(role === 'GURU' ? { guruPembimbing: { userId } } : {}) },
+      include: {
+        siswa: { select: { id: true, nis: true, nama: true, user: { select: { nama: true, fotoProfil: true } }, kelas: { select: { nama: true } } } },
+        tempatMagang: { select: { id: true, namaTempat: true } },
+        guruPembimbing: { select: { user: { select: { nama: true } } } },
+        dokumentasi: { where: { tanggal: { in: tanggalList } }, select: { tanggal: true, waktuKirim: true }, orderBy: { tanggal: 'desc' } },
+      },
+    });
+    return {
+      tanggalList,
+      rows: daftar
+        .map((p) => ({
+          penempatanId: p.id,
+          siswa: { id: p.siswa.id, nama: p.siswa.user?.nama ?? p.siswa.nama ?? null, nis: p.siswa.nis, fotoProfil: p.siswa.user?.fotoProfil ?? null, kelas: p.siswa.kelas?.nama ?? null },
+          tempatMagang: p.tempatMagang,
+          guruPembimbing: { nama: p.guruPembimbing?.user.nama ?? null },
+          terisi: p.dokumentasi.map((d) => d.tanggal),
+          terakhir: p.dokumentasi[0] ?? null,
+        }))
+        .sort((a, b) => (a.siswa.nama ?? '').localeCompare(b.siswa.nama ?? '', 'id')),
+    };
+  }
 }

@@ -31,7 +31,7 @@ type DataSaya = {
   minggu?: DataMinggu;
 };
 
-function geserTanggal(t: string, hari: number) {
+export function geserTanggal(t: string, hari: number) {
   const d = new Date(`${t}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + hari);
   return d.toISOString().slice(0, 10);
@@ -41,7 +41,7 @@ function fmt(t: string, opsi: Intl.DateTimeFormatOptions) {
   return new Date(`${t}T00:00:00Z`).toLocaleDateString("id-ID", { ...opsi, timeZone: "UTC" });
 }
 
-function labelMinggu(list: string[]) {
+export function labelMinggu(list: string[]) {
   if (list.length === 0) return "";
   return `${fmt(list[0], { day: "numeric", month: "short" })} – ${fmt(list[list.length - 1], { day: "numeric", month: "short", year: "numeric" })}`;
 }
@@ -94,7 +94,7 @@ function TombolUnduh({ params, kecil }: { params: URLSearchParams; kecil?: boole
   );
 }
 
-function NavMinggu({ list, onGeser, bolehMaju = true }: { list: string[]; onGeser: (arah: -1 | 1) => void; bolehMaju?: boolean }) {
+export function NavMinggu({ list, onGeser, bolehMaju = true }: { list: string[]; onGeser: (arah: -1 | 1) => void; bolehMaju?: boolean }) {
   return (
     <div className="flex items-center gap-2 rounded-2xl bg-slate-50 p-1.5 dark:bg-slate-900/60">
       <button type="button" data-keep-style onClick={() => onGeser(-1)} aria-label="Minggu sebelumnya"
@@ -312,12 +312,12 @@ function hariIniJakarta() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-export function DokumentasiProjectModal({ tempatId, onClose }: { tempatId?: string; onClose: () => void }) {
+export function DokumentasiProjectModal({ tempatId, siswaIdAwal, tanggalAwal, onClose }: { tempatId?: string; siswaIdAwal?: string; tanggalAwal?: string; onClose: () => void }) {
   const [rows, setRows] = useState<BarisSiswa[]>([]);
   const [loading, setLoading] = useState(true);
   const [cari, setCari] = useState("");
   const [dipilih, setDipilih] = useState<BarisSiswa | null>(null);
-  const [acuan, setAcuan] = useState(hariIniJakarta());
+  const [acuan, setAcuan] = useState(tanggalAwal ?? hariIniJakarta());
   const [minggu, setMinggu] = useState<DataMinggu | null>(null);
   const [memuatMinggu, setMemuatMinggu] = useState(false);
   const [galat, setGalat] = useState("");
@@ -327,12 +327,14 @@ export function DokumentasiProjectModal({ tempatId, onClose }: { tempatId?: stri
       try {
         const res = await fetch("/api/magang/penempatan/jadwal", { cache: "no-store" });
         const d = await res.json().catch(() => []);
-        setRows(Array.isArray(d) ? d : []);
+        const daftar: BarisSiswa[] = Array.isArray(d) ? d : [];
+        setRows(daftar);
+        if (siswaIdAwal) setDipilih(daftar.find((r) => r.siswa.id === siswaIdAwal) ?? null);
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [siswaIdAwal]);
 
   useEffect(() => {
     if (!dipilih) return;
