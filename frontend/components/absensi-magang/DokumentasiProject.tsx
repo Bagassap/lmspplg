@@ -152,7 +152,7 @@ export function DaftarMingguDokumentasi({ data }: { data: DataMinggu }) {
 
 export type StatusDokumentasiSaya = { terkirim: string | null; buka: boolean; label: string; libur: boolean };
 
-export function DokumentasiProjectSiswa({ onStatus }: { onStatus?: (s: StatusDokumentasiSaya) => void }) {
+export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?: (s: StatusDokumentasiSaya) => void; penuh?: boolean }) {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<DataSaya | null>(null);
@@ -243,7 +243,7 @@ export function DokumentasiProjectSiswa({ onStatus }: { onStatus?: (s: StatusDok
   const fotoTampil = fotoPreview ?? (ubah && hariIni ? resolveMediaSrc(hariIni.foto) ?? null : null);
 
   return (
-    <div className={`${KARTU} space-y-4`}>
+    <div className={penuh ? `${KARTU} flex h-full min-h-0 flex-col gap-4` : `${KARTU} space-y-4`}>
       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-700/60">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><NotebookPen size={16} /></span>
         <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Dokumentasi Project</p>
@@ -303,9 +303,11 @@ export function DokumentasiProjectSiswa({ onStatus }: { onStatus?: (s: StatusDok
       )}
 
       {minggu && (
-        <div className="space-y-2.5">
+        <div className={penuh ? "flex min-h-0 flex-1 flex-col gap-2.5" : "space-y-2.5"}>
           <NavMinggu list={minggu.tanggalList} onGeser={geser} />
-          <DaftarMingguDokumentasi data={minggu} />
+          <div className={penuh ? "-mr-2 min-h-0 flex-1 overflow-y-auto pr-2" : ""}>
+            <DaftarMingguDokumentasi data={minggu} />
+          </div>
           <TombolUnduh params={params} />
         </div>
       )}
