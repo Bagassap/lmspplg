@@ -10,7 +10,6 @@ import {
   FileText,
   Settings,
   School,
-  KeyRound,
   ClipboardList,
 } from "lucide-react";
 import { AppCard, AppEmpty } from "@/components/app/AppUI";
@@ -43,7 +42,6 @@ const MENU: AksiHome[] = [
   { href: "/admin/magang/pendaftaran", label: "Daftar PKL", icon: Briefcase, warna: "#F26A3D" },
   { href: "/admin/magang/penempatan", label: "Penempatan", icon: School, warna: "#22A06B" },
   { href: "/admin/ujian-ukk/jadwal-soal", label: "UKK", icon: FileText, warna: "#7C3AED" },
-  { href: "/admin/data-siswa?tab=password", label: "Password", icon: KeyRound, warna: "#D97706" },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings, warna: "#3E03B3" },
   { href: "/admin/materi?tab=tugas", label: "Tugas", icon: ClipboardList, warna: "#EC4899" },
 ];

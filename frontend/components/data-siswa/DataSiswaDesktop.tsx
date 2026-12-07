@@ -9,7 +9,7 @@ export type FilterLengkap = "" | "lengkap" | "belum";
 
 export function DataSiswaDesktop({
   kelasList, selectedKelasId, onKelas, search, onSearch, filterGender, onGender, filterLengkap, onLengkap,
-  inKelas, jumlahTampil, aksi, tabel, sampingBawah,
+  inKelas, jumlahTampil, aksi, tabel, sampingBawah, pemberitahuan,
 }: {
   kelasList: KelasRef[];
   selectedKelasId: string;
@@ -25,6 +25,7 @@ export function DataSiswaDesktop({
   aksi?: ReactNode;
   tabel: ReactNode;
   sampingBawah?: ReactNode;
+  pemberitahuan?: ReactNode;
 }) {
   const total = inKelas.length;
   const lengkap = inKelas.filter((s) => completeness(s) === 100).length;
@@ -50,6 +51,7 @@ export function DataSiswaDesktop({
       cari={search}
       onCari={onSearch}
       placeholderCari="Cari nama atau NIS..."
+      pemberitahuan={pemberitahuan}
       tabel={tabel}
       samping={<>
         <KartuSamping judul="Statistik Data Siswa" ikon={<BarChart3 size={18} />}>

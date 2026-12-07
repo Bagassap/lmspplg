@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/shared/ToastSystem";
-import { DataSiswaTab, type TabDataSiswa } from "@/components/data-siswa/DataSiswaTab";
-import ManajemenPasswordClient from "@/components/manajemen-password/ManajemenPasswordClient";
+import { WaliKelasBaris, type WaliKelasInfo } from "@/components/data-siswa/WaliKelasBaris";
+import { PasswordSiswaModal } from "@/components/shared/PasswordSiswaModal";
+import { namaOrang } from "@/lib/nama";
 import { ArrowUpCircle } from "lucide-react";
 import { ResetPasswordModal } from "@/components/shared/ResetPasswordModal";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
@@ -19,9 +19,8 @@ import { type SiswaCardData, type KelasRef, getNama, completeness } from "@/comp
 import { namaSiswa } from "@/lib/nama";
 
 export default function DataSiswaAdminClient({ superAdmin }: { superAdmin: boolean }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [tab, setTab] = useState<TabDataSiswa>(() => (superAdmin && searchParams.get("tab") === "password" ? "password" : "data"));
+  const [statusAkun, setStatusAkun] = useState<Record<string, { mustChangePassword: boolean; fotoProfil?: string | null }>>({});
+  const [waliAksi, setWaliAksi] = useState<{ jenis: "lihat" | "reset"; wali: WaliKelasInfo } | null>(null);
   const [siswaList, setSiswaList] = useState<SiswaCardData[]>([]);
   const [kelasList, setKelasList] = useState<KelasRef[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,28 +100,36 @@ export default function DataSiswaAdminClient({ superAdmin }: { superAdmin: boole
     }
   }
 
+  useEffect(() => {
+    if (!superAdmin) return;
+    let batal = false;
+    fetch("/api/users/password-status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { id: string; mustChangePassword: boolean; fotoProfil?: string | null }[]) => {
+        if (batal || !Array.isArray(list)) return;
+        const peta: Record<string, { mustChangePassword: boolean; fotoProfil?: string | null }> = {};
+        for (const a of list) peta[a.id] = { mustChangePassword: a.mustChangePassword, fotoProfil: a.fotoProfil };
+        setStatusAkun(peta);
+      })
+      .catch(() => {});
+    return () => { batal = true; };
+  }, [superAdmin]);
+
   const isFiltered = !!(search || filterGender || filterLengkap);
   const selectedKelas = kelasList.find((k) => k.id === selectedKelasId);
-
-  function gantiTab(t: TabDataSiswa) {
-    setTab(t);
-    router.replace(t === "password" ? "/admin/data-siswa?tab=password" : "/admin/data-siswa", { scroll: false });
-  }
-
-  if (superAdmin && tab === "password") {
-    return (
-      <div>
-        <DataSiswaHeader title="Data Siswa" />
-        <DataSiswaTab value={tab} onChange={gantiTab} />
-        <ManajemenPasswordClient tertanam />
-      </div>
-    );
-  }
+  const waliUser = selectedKelas?.waliKelasGuru?.user;
+  const wali: WaliKelasInfo | null = waliUser
+    ? { id: waliUser.id, nama: waliUser.nama, fotoProfil: statusAkun[waliUser.id]?.fotoProfil, mustChangePassword: statusAkun[waliUser.id]?.mustChangePassword }
+    : null;
+  const barisWali = (
+    <WaliKelasBaris wali={wali} kelasNama={selectedKelas?.nama}
+      onLihat={wali ? () => setWaliAksi({ jenis: "lihat", wali }) : undefined}
+      onReset={wali ? () => setWaliAksi({ jenis: "reset", wali }) : undefined} />
+  );
 
   return (
     <div>
       <DataSiswaHeader title="Data Siswa" />
-      {superAdmin && <DataSiswaTab value={tab} onChange={gantiTab} />}
 
       <DataSiswaDesktop
         kelasList={kelasList} selectedKelasId={selectedKelasId} onKelas={setSelectedKelasId}
@@ -130,6 +137,7 @@ export default function DataSiswaAdminClient({ superAdmin }: { superAdmin: boole
         filterGender={filterGender} onGender={setFilterGender}
         filterLengkap={filterLengkap} onLengkap={setFilterLengkap}
         inKelas={inKelas} jumlahTampil={displayed.length}
+        pemberitahuan={barisWali}
         aksi={<button type="button" onClick={() => setKenaikanOpen(true)}
           className="flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-bold text-white hover:brightness-110">
           <ArrowUpCircle size={14} /> Kenaikan Kelas
@@ -163,7 +171,8 @@ export default function DataSiswaAdminClient({ superAdmin }: { superAdmin: boole
             displayedCount={displayed.length}
             compact
           />
-          <div className="border-t border-slate-100 dark:border-slate-700/50">
+          <div className="border-t border-slate-100 pt-3 dark:border-slate-700/50">
+            {barisWali}
             <SiswaTable
               loading={loading}
               siswas={displayed}
@@ -188,6 +197,26 @@ export default function DataSiswaAdminClient({ superAdmin }: { superAdmin: boole
       />
 
       {editTarget && <EditSiswaModal siswa={editTarget} kelasList={kelasList} onClose={() => setEditTarget(null)} onSave={handleSaved} />}
+
+      {waliAksi?.jenis === "lihat" && (
+        <PasswordSiswaModal
+          jenis="guru"
+          userId={waliAksi.wali.id}
+          nama={namaOrang(waliAksi.wali.nama)}
+          onClose={() => setWaliAksi(null)}
+          onReset={() => setWaliAksi({ jenis: "reset", wali: waliAksi.wali })}
+        />
+      )}
+
+      {waliAksi?.jenis === "reset" && (
+        <ResetPasswordModal
+          userId={waliAksi.wali.id}
+          userName={namaOrang(waliAksi.wali.nama)}
+          mustChangePassword={!!waliAksi.wali.mustChangePassword}
+          onClose={() => setWaliAksi(null)}
+          onSuccess={() => { fetchData(); loadKelasList(); }}
+        />
+      )}
 
       {resetTarget?.user && (
         <ResetPasswordModal
