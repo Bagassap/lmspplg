@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ClipboardCheck, CalendarDays, BookOpen, Settings2, ArrowRight, ChevronLeft, ChevronRight, ChevronDown, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw } from "lucide-react";
+import { ClipboardCheck, Settings2, ArrowRight, ChevronLeft, ChevronDown, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw, ListChecks } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { ExportButtons } from "@/components/absensi-harian/ExportButtons";
@@ -20,11 +20,11 @@ import { KelolaKelasModal, type Guru } from "@/components/absensi-harian/KelolaK
 import { StatusBadge } from "@/components/absensi-harian/StatusBadge";
 import { Avatar } from "@/components/shared/Avatar";
 import { MobileDatePicker } from "@/components/shared/MobileDatePicker";
+import { PanelAbsensiPklApp, TombolTempatHero } from "@/components/absensi-magang/PanelAbsensiPklApp";
 import { PageSizeToggle, paginate } from "@/components/shared/PageSizeToggle";
 import { STATUS_CFG, PULANG_CFG, MONTH_NAMES, RANGE_MODE_CARDS, todayJakarta, formatTglSlash, avatarColor } from "@/components/absensi-harian/shared";
 import { OptionCard3D } from "@/components/shared/Icon3D";
 import type { Kelas, RekapKelas, SiswaAbsensi, StatusAbsensi, FilterAbsensi } from "@/components/absensi-harian/types";
-import { AppCard, AppSectionTitle } from "@/components/app/AppUI";
 import { Rocket } from "@/components/app/Rocket";
 import { icon3dStyle, MENU_TONE } from "@/components/shared/Icon3D";
 import { useIsAppMode } from "@/lib/pwaInstall";
@@ -67,7 +67,7 @@ function KirimPengingatCard({ tanggal, siswaList, bold }: { tanggal: string; sis
     return (
       <button type="button" onClick={kirim} disabled={belum.length === 0 || sending}
         className="flex h-full w-full flex-col justify-between rounded-3xl p-4 text-left transition-transform active:scale-[0.98] disabled:opacity-60"
-        style={{ background: app ? "#F1EDFA" : "#F26A3D" }}>
+        style={{ background: app ? "#F1EDFA" : "#7C3AED" }}>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-white ${app ? "text-primary" : "text-[#5D900F] dark:text-[#C4B5FD]"}`}>
           {sent ? <Check size={16} /> : <Bell size={16} />}
         </span>
@@ -427,57 +427,24 @@ export default function AdminAbsensiHarianPage() {
       </div>
 
       {appMode && (
-        <div className="space-y-6 lg:hidden">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setKelasPickerOpen(true)}
-              className="flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl bg-primary-light px-4 text-left">
-              <span className="truncate text-sm font-bold text-primary">
-                {selected ? selected.kelas.nama : "Pilih kelas"}
-              </span>
-              <ChevronDown size={16} className="ml-2 shrink-0 text-primary" />
-            </button>
-            <MobileDatePicker value={tanggal} onChange={setTanggal} />
-            <button type="button" onClick={() => setShowKelola(true)} aria-label="Kelola kelas"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
-              <Settings2 size={16} />
-            </button>
-          </div>
-
-          <button type="button" onClick={() => setStatusPageOpen(true)}
-            className="relative flex w-full items-center overflow-hidden rounded-3xl px-5 py-6 text-left active:scale-[0.99]" style={{ background: "linear-gradient(135deg, #F26A3D 0%, #FF8A4C 100%)" }}>
-            <div className="relative z-10 min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white/80">Kehadiran hari ini{selected?.kelas.nama ? ` · ${selected.kelas.nama}` : ""}</p>
-              <p className="mt-0.5 text-[34px] font-extrabold leading-none tabular-nums" style={{ color: "#FFFFFF" }}>{hadirPct}%</p>
-              <p className="mt-1.5 text-sm font-semibold text-white">{rekap.HADIR} dari {total} siswa hadir</p>
-            </div>
-            <div className="relative z-10 -my-2 h-24 w-24 shrink-0"><Rocket /></div>
-          </button>
-
-          <section className="space-y-3">
-            <AppSectionTitle>Progres &amp; Pengingat</AppSectionTitle>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col justify-between gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl" style={icon3dStyle(MENU_TONE.absensi)}>
-                  <ClipboardCheck size={22} color="#fff" />
-                </span>
-                <div>
-                  <p className="text-lg font-extrabold leading-none text-slate-900 dark:text-white">{sudahAbsen}/{total}</p>
-                  <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Progres Absen</p>
-                </div>
-              </div>
-              <KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} bold />
-            </div>
-          </section>
-
-          <section className="space-y-3">
-            <AppSectionTitle>Belum Absen</AppSectionTitle>
-            <AppCard><BelumAbsenPanel siswaList={siswaList} compact /></AppCard>
-          </section>
-
-          <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} cta />
-
-          <JadwalAbsenCard />
-        </div>
+        <PanelAbsensiPklApp
+          judul="Absensi Harian"
+          kicker="Presensi Wajib Harian"
+          pemilihTempat={<TombolTempatHero label={selected ? selected.kelas.nama : "Pilih kelas"} onClick={() => setKelasPickerOpen(true)} />}
+          pemilihTanggal={<MobileDatePicker value={tanggal} onChange={setTanggal} />}
+          hadirPct={hadirPct}
+          rekap={rekap}
+          pulang={pulangCount}
+          sudahAbsen={sudahAbsen}
+          total={total}
+          labelTotal="siswa"
+          onStatus={() => setStatusPageOpen(true)}
+          aksi={[{ ikon: ListChecks, label: "Status Siswa", onClick: () => setStatusPageOpen(true) }, { ikon: Download, label: "Unduh Laporan", onClick: () => setLaporanOpen(true) }, { ikon: Settings2, label: "Kelola Kelas", onClick: () => setShowKelola(true) }]}
+          pengingat={<KirimPengingatCard tanggal={tanggal} siswaList={rekapAll.flatMap((r) => r.siswa)} bold />}
+          belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
+          laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} cta />}
+          tambahan={<JadwalAbsenCard />}
+        />
       )}
       <div className={appMode ? "hidden" : "contents"}>
       <div className="relative -m-4 lg:hidden" style={{ background: "#3E03B3" }}>

@@ -25,10 +25,16 @@ function AksiCepat({ ikon: Ikon, label, onClick }: { ikon: LucideIcon; label: st
   );
 }
 
+export type AksiPanel = { ikon: LucideIcon; label: string; onClick: () => void };
+
 export function PanelAbsensiPklApp({
-  pemilihTempat, pemilihTanggal, hadirPct, rekap, pulang, sudahAbsen, total, labelTotal,
-  onStatus, onJadwal, onDokumentasi, pengingat, belumAbsen, laporan,
+  judul = "Absensi PKL", kicker = "PKL", pemilihTempat, pemilihTanggal, hadirPct, rekap, pulang, sudahAbsen, total, labelTotal,
+  onStatus, onJadwal, onDokumentasi, aksi, pengingat, belumAbsen, laporan, tambahan,
 }: {
+  judul?: string;
+  kicker?: string;
+  aksi?: AksiPanel[];
+  tambahan?: ReactNode;
   pemilihTempat: ReactNode;
   pemilihTanggal: ReactNode;
   hadirPct: number;
@@ -38,8 +44,8 @@ export function PanelAbsensiPklApp({
   total: number;
   labelTotal: string;
   onStatus: () => void;
-  onJadwal: () => void;
-  onDokumentasi: () => void;
+  onJadwal?: () => void;
+  onDokumentasi?: () => void;
   pengingat: ReactNode;
   belumAbsen: ReactNode;
   laporan: ReactNode;
@@ -51,13 +57,18 @@ export function PanelAbsensiPklApp({
     { label: "Alpa", nilai: rekap.ALPA, warna: "#FCA5A5" },
   ];
   const progres = total > 0 ? Math.round((sudahAbsen / total) * 100) : 0;
+  const daftarAksi: AksiPanel[] = aksi ?? [
+    { ikon: ListChecks, label: "Status Siswa", onClick: onStatus },
+    ...(onJadwal ? [{ ikon: CalendarClock, label: "Jadwal Shift", onClick: onJadwal }] : []),
+    ...(onDokumentasi ? [{ ikon: NotebookPen, label: "Dokumentasi", onClick: onDokumentasi }] : []),
+  ];
 
   return (
     <div className="space-y-6 lg:hidden">
       <div className="flex items-center justify-between gap-3">
         <div data-pkl-header>
-          <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">PKL</p>
-          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">Absensi PKL</h1>
+          <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{kicker}</p>
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">{judul}</h1>
         </div>
         {pemilihTanggal}
       </div>
@@ -93,10 +104,8 @@ export function PanelAbsensiPklApp({
 
       <section>
         <JudulBagian>Aksi Cepat</JudulBagian>
-        <div className="grid grid-cols-3 gap-2.5">
-          <AksiCepat ikon={ListChecks} label="Status Siswa" onClick={onStatus} />
-          <AksiCepat ikon={CalendarClock} label="Jadwal Shift" onClick={onJadwal} />
-          <AksiCepat ikon={NotebookPen} label="Dokumentasi" onClick={onDokumentasi} />
+        <div className={`grid gap-2.5 ${daftarAksi.length >= 3 ? "grid-cols-3" : daftarAksi.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {daftarAksi.map((a) => <AksiCepat key={a.label} ikon={a.ikon} label={a.label} onClick={a.onClick} />)}
         </div>
       </section>
 
@@ -123,6 +132,7 @@ export function PanelAbsensiPklApp({
       </section>
 
       {laporan}
+      {tambahan}
     </div>
   );
 }
