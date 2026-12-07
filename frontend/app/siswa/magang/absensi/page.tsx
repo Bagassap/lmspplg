@@ -21,6 +21,7 @@ type StatusSaya = {
   sudahAbsen: boolean;
   sudahPulang: boolean;
   status: StatusAbsensi | null;
+  jadwal?: JadwalSaya;
   tanggal?: string;
   record?: {
     waktuAbsen?: string | null;
@@ -35,6 +36,62 @@ type StatusSaya = {
     catatanPulang?: string | null;
   } | null;
 };
+
+type JadwalSaya = {
+  mode: "NORMAL" | "KHUSUS" | "BEBAS";
+  hadirMulai: number;
+  hadirSelesai: number;
+  pulangMulai: number;
+  pulangSelesai: number;
+  lintasHari: boolean;
+  catatan: string | null;
+  labelHadir: string;
+  labelPulang: string;
+};
+
+function menitJakarta() {
+  const [h, m] = new Date().toLocaleTimeString("en-GB", { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).split(":").map(Number);
+  return h * 60 + m;
+}
+
+function jendelaBuka(j: JadwalSaya | undefined, tipe: "HADIR" | "PULANG", menit: number) {
+  if (!j || j.mode === "BEBAS") return true;
+  return tipe === "HADIR" ? menit >= j.hadirMulai && menit < j.hadirSelesai : menit >= j.pulangMulai && menit < j.pulangSelesai;
+}
+
+function KartuJadwalSaya({ jadwal, menit }: { jadwal: JadwalSaya; menit: number }) {
+  const judul = jadwal.mode === "KHUSUS" ? "Jadwal Shift Khusus" : jadwal.mode === "BEBAS" ? "Jam Absen Bebas" : "Jadwal Absen PKL";
+  const baris = [
+    { label: "Datang", nilai: jadwal.labelHadir, buka: jendelaBuka(jadwal, "HADIR", menit), ikon: LogIn },
+    { label: "Pulang", nilai: jadwal.labelPulang, buka: jendelaBuka(jadwal, "PULANG", menit), ikon: LogOut },
+  ];
+  return (
+    <div className="rounded-3xl bg-white p-4 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Clock size={16} /></span>
+        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">{judul}</p>
+        {jadwal.mode !== "NORMAL" && (
+          <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{jadwal.mode === "KHUSUS" ? "Shift" : "Bebas"}</span>
+        )}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {baris.map((b) => (
+          <div key={b.label} className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+            <p className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400"><b.ikon size={11} />{b.label}</p>
+            <p className="mt-0.5 text-[13px] font-extrabold tabular-nums text-slate-900 dark:text-white">{b.nilai}</p>
+            <span className={`mt-1.5 inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-bold ${b.buka
+              ? "bg-[#22A06B]/12 text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]"
+              : "bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{b.buka ? "Sedang dibuka" : "Di luar jam"}</span>
+          </div>
+        ))}
+      </div>
+      {jadwal.catatan && <p className="mt-2.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">{jadwal.catatan}</p>}
+      {jadwal.mode === "NORMAL" && (
+        <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">Jika instansi menerapkan shift, minta guru pembimbing mengatur jadwal shift Anda.</p>
+      )}
+    </div>
+  );
+}
 
 type Tab = "DATANG" | "PULANG";
 
@@ -79,6 +136,12 @@ export default function SiswaMagangAbsensiPage() {
   }, [today]);
 
   useEffect(() => { loadStatus(); }, [loadStatus]);
+
+  const [menit, setMenit] = useState(menitJakarta);
+  useEffect(() => {
+    const t = setInterval(() => setMenit(menitJakarta()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const hasPenempatan = data?.hasPenempatan ?? false;
   const needsActionDatang = hasPenempatan && !data?.sudahAbsen;
@@ -156,6 +219,11 @@ export default function SiswaMagangAbsensiPage() {
   async function handleSubmit() {
     if (!needsAction) return;
     const tipe = activeTipe;
+    if ((tipe === "HADIR" || tipe === "PULANG") && !jendelaBuka(data?.jadwal, tipe, menitJakarta())) {
+      toast.error(tipe === "HADIR" ? "Di luar jam absen datang" : "Di luar jam absen pulang",
+        `Absen ${tipe === "HADIR" ? "datang" : "pulang"} hanya bisa pukul ${tipe === "HADIR" ? data?.jadwal?.labelHadir : data?.jadwal?.labelPulang}.`);
+      return;
+    }
     if (!lokasi) { toast.error("Lokasi (GPS) wajib diisi", ""); return; }
     if (tipe === "IZIN" || tipe === "SAKIT") {
       if (!catatan.trim()) { toast.error("Keterangan wajib diisi", ""); return; }
@@ -273,6 +341,8 @@ export default function SiswaMagangAbsensiPage() {
                 )}
               </div>
 
+              {data?.jadwal && <div className="mb-4"><KartuJadwalSaya jadwal={data.jadwal} menit={menit} /></div>}
+
               <div className="mb-4 flex gap-2 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-700">
                 {TABS.map((t) => {
                   const active = activeTab === t.key;
@@ -383,6 +453,8 @@ export default function SiswaMagangAbsensiPage() {
                 <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">PKL</p>
                 <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Absensi PKL</h1>
               </div>
+
+              {data?.jadwal && <KartuJadwalSaya jadwal={data.jadwal} menit={menit} />}
 
               <section className="space-y-3">
                 <AppSectionTitle>Presensi Hari Ini</AppSectionTitle>

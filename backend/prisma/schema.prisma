@@ -493,6 +493,12 @@ model PenempatanMagang {
   tanggalMulai     DateTime         @db.Date
   tanggalSelesai   DateTime?        @db.Date
   status           StatusPenempatan @default(MENUNGGU)
+  jadwalMode       String           @default("NORMAL")
+  hadirMulai       Int?
+  hadirSelesai     Int?
+  pulangMulai      Int?
+  pulangSelesai    Int?
+  catatanJadwal    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

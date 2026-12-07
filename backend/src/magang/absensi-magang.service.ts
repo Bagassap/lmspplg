@@ -4,6 +4,7 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
 import { todayJakarta as todayStr, effectiveWeekdaysInRange, monthToDateRange, addDaysUTC } from '../common/utils/jakarta-date.util';
 import { isValidGpsLokasi } from '../common/utils/gps.util';
+import { jadwalPenempatan, ringkasJadwal, statusJendelaPkl } from './jadwal-pkl.util';
 
 type BimbinganPenempatan = { id: string; siswaId: string; tempatMagangId: string };
 
@@ -137,13 +138,22 @@ export class AbsensiMagangService {
     });
     if (!penempatan) return { hasPenempatan: false, sudahAbsen: false, sudahPulang: false, status: null };
 
-    const tgl = tanggal || todayStr();
+    const jadwal = jadwalPenempatan(penempatan);
+    const jendela = statusJendelaPkl(jadwal);
+    let tgl = tanggal || todayStr();
+    if (tgl === todayStr() && jendela.tanggalAktif !== tgl) {
+      const shiftKemarin = await this.prisma.absensiMagang.findUnique({
+        where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: jendela.tanggalAktif } },
+      });
+      if (shiftKemarin?.waktuAbsen && !shiftKemarin.waktuPulang) tgl = jendela.tanggalAktif;
+    }
     const record = await this.prisma.absensiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: tgl } },
     });
     return {
       hasPenempatan: true,
       tempatMagang: penempatan.tempatMagang,
+      jadwal: { ...ringkasJadwal(jadwal), hadirBuka: jendela.hadirBuka, pulangBuka: jendela.pulangBuka },
       sudahAbsen: !!record?.waktuAbsen,
       sudahPulang: !!record?.waktuPulang,
       status: record?.status ?? null,
@@ -165,10 +175,20 @@ export class AbsensiMagangService {
     });
     if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
 
-    const tanggal = todayStr();
+    const jadwal = jadwalPenempatan(penempatan);
+    const jendela = statusJendelaPkl(jadwal);
+    const ringkas = ringkasJadwal(jadwal);
+    const tanggal = tipe === 'PULANG' ? jendela.tanggalAktif : todayStr();
     const existing = await this.prisma.absensiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal } },
     });
+
+    if (tipe === 'PULANG' && !jendela.pulangBuka) {
+      throw new BadRequestException(`Absen pulang hanya bisa pukul ${ringkas.labelPulang}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
+    }
+    if (tipe === 'HADIR' && !jendela.hadirBuka) {
+      throw new BadRequestException(`Absen hadir hanya bisa pukul ${ringkas.labelHadir}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
+    }
 
     if (tipe === 'PULANG') {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen pulang');

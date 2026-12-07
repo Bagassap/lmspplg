@@ -1,4 +1,4 @@
-import { ArrayNotEmpty, IsArray, IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, Matches, ValidateNested } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 const Rapikan = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -113,4 +113,26 @@ export class UpdatePenempatanDto {
   @IsIn(['MENUNGGU', 'AKTIF', 'SELESAI', 'BATAL'])
   @IsOptional()
   status?: 'MENUNGGU' | 'AKTIF' | 'SELESAI' | 'BATAL';
+}
+
+export class AturJadwalPklDto {
+  @IsString()
+  @IsIn(['NORMAL', 'KHUSUS', 'BEBAS'])
+  jadwalMode!: 'NORMAL' | 'KHUSUS' | 'BEBAS';
+
+  @IsOptional() @IsInt() @Min(0) @Max(1439)
+  hadirMulai?: number;
+
+  @IsOptional() @IsInt() @Min(1) @Max(1440)
+  hadirSelesai?: number;
+
+  @IsOptional() @IsInt() @Min(0) @Max(1439)
+  pulangMulai?: number;
+
+  @IsOptional() @IsInt() @Min(1) @Max(1440)
+  pulangSelesai?: number;
+
+  @Rapikan()
+  @IsOptional() @IsString() @MaxLength(200)
+  catatanJadwal?: string;
 }

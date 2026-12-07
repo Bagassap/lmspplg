@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PenempatanService } from './penempatan.service';
-import { AjukanPenempatanDto, TetapkanGuruDto, TolakPenempatanDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
+import { AjukanPenempatanDto, AturJadwalPklDto, TetapkanGuruDto, TolakPenempatanDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
 import { documentUploadOptions } from '../common/upload/file-filters';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -80,6 +80,20 @@ export class PenempatanController {
   unggahSurat(@UploadedFile() file: Express.Multer.File | undefined, @Request() req: any) {
     if (!file) throw new BadRequestException('Bukti surat keterangan PKL wajib diunggah');
     return this.service.unggahSurat(req.user.id, { url: `/uploads/surat-pkl/${file.filename}`, nama: file.originalname });
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.GURU)
+  @Get('jadwal')
+  daftarJadwal(@Request() req: any) {
+    return this.service.daftarJadwal(req.user.id, req.user.role);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.GURU)
+  @Put(':id/jadwal')
+  aturJadwal(@Param('id') id: string, @Body() dto: AturJadwalPklDto, @Request() req: any) {
+    return this.service.aturJadwal(id, dto, req.user.id, req.user.role);
   }
 
   @UseGuards(RolesGuard)

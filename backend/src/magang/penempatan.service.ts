@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as fs from 'fs';
 import { basename, join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,7 +6,7 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
 import { todayJakarta } from '../common/utils/jakarta-date.util';
 import { pastikanJenisKelaminCocok } from './jenis-kelamin.util';
-import { AjukanPenempatanDto, TetapkanGuruDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
+import { AjukanPenempatanDto, AturJadwalPklDto, TetapkanGuruDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
 import { pastikanKuotaTersedia } from './kuota.util';
 
 const INCLUDE_DETAIL = {
@@ -60,6 +60,53 @@ export class PenempatanService {
       where: { siswaId: siswa.id },
       include: INCLUDE_DETAIL,
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async daftarJadwal(userId: string, role: string) {
+    let guruId: string | undefined;
+    if (role === 'GURU') {
+      const guru = await this.prisma.guru.findUnique({ where: { userId } });
+      if (!guru) return [];
+      guruId = guru.id;
+    }
+    const rows = await this.prisma.penempatanMagang.findMany({
+      where: { status: 'AKTIF', ...(guruId ? { guruPembimbingId: guruId } : {}) },
+      select: {
+        id: true, jadwalMode: true, hadirMulai: true, hadirSelesai: true, pulangMulai: true, pulangSelesai: true, catatanJadwal: true,
+        tempatMagang: { select: { id: true, namaTempat: true } },
+        siswa: { select: { id: true, nis: true, user: { select: { nama: true, fotoProfil: true } }, kelas: { select: { nama: true } } } },
+      },
+    });
+    return rows.sort((a, b) => a.tempatMagang.namaTempat.localeCompare(b.tempatMagang.namaTempat) || (a.siswa.user?.nama ?? '').localeCompare(b.siswa.user?.nama ?? ''));
+  }
+
+  async aturJadwal(id: string, dto: AturJadwalPklDto, userId: string, role: string) {
+    const penempatan = await this.prisma.penempatanMagang.findUnique({ where: { id }, include: { guruPembimbing: { select: { userId: true } } } });
+    if (!penempatan) throw new NotFoundException('Penempatan tidak ditemukan');
+    if (role === 'GURU' && penempatan.guruPembimbing?.userId !== userId) {
+      throw new ForbiddenException('Hanya guru pembimbing siswa ini yang dapat mengatur jadwalnya');
+    }
+    let jam = { hadirMulai: null as number | null, hadirSelesai: null as number | null, pulangMulai: null as number | null, pulangSelesai: null as number | null };
+    if (dto.jadwalMode === 'KHUSUS') {
+      const { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai } = dto;
+      if (hadirMulai == null || hadirSelesai == null || pulangMulai == null || pulangSelesai == null) {
+        throw new BadRequestException('Jam datang dan jam pulang shift wajib diisi lengkap');
+      }
+      if (hadirMulai >= hadirSelesai) throw new BadRequestException('Jam akhir absen datang harus setelah jam mulainya');
+      if (pulangMulai >= pulangSelesai) throw new BadRequestException('Jam akhir absen pulang harus setelah jam mulainya');
+      if (pulangMulai >= hadirMulai && pulangMulai < hadirSelesai) {
+        throw new BadRequestException('Jendela absen pulang tidak boleh bertumpuk dengan jendela absen datang');
+      }
+      if (pulangMulai < hadirMulai && pulangSelesai > hadirMulai) {
+        throw new BadRequestException('Untuk shift malam, absen pulang harus selesai sebelum jam absen datang dibuka');
+      }
+      jam = { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai };
+    }
+    return this.prisma.penempatanMagang.update({
+      where: { id },
+      data: { jadwalMode: dto.jadwalMode, ...jam, catatanJadwal: dto.jadwalMode === 'NORMAL' ? null : dto.catatanJadwal?.trim() || null },
+      select: { id: true, jadwalMode: true, hadirMulai: true, hadirSelesai: true, pulangMulai: true, pulangSelesai: true, catatanJadwal: true },
     });
   }
 
