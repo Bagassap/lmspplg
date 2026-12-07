@@ -10,7 +10,7 @@ import {
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { formatTgl, isTugasActive, tipeLabel } from "./types";
 import type { TugasItem, TugasSubmisiItem } from "./types";
-import { AppDetailSheet } from "@/components/app/AppUI";
+import { LayarDetailApp } from "@/components/materi/LayarDetailApp";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
@@ -444,20 +444,21 @@ export function TugasListCard({
         const cnt = submisiList.filter((s) => s.tugasId === detailItem.id).length;
         const Icon = TIPE_BADGE[detailItem.tipe]?.icon ?? ClipboardList;
         return (
-          <AppDetailSheet
-            onClose={() => setDetailItem(null)}
-            icon={Icon}
-            tone="emerald"
-            title={detailItem.judul}
-            rows={[
-              { label: "Mapel", value: detailItem.mapel },
-              { label: "Jenis", value: tipeLabel(detailItem.tipe) },
-              { label: "Deadline", value: formatTgl(detailItem.deadline) },
-              { label: "Terkumpul", value: `${cnt} siswa` },
+          <LayarDetailApp
+            jenis="tugas" icon={Icon} judul={detailItem.judul} mapel={detailItem.mapel}
+            status={isTugasActive(detailItem) ? { icon: Clock, text: relDeadline(detailItem.deadline) } : { icon: Clock, text: "Berakhir" }}
+            onBack={() => setDetailItem(null)}
+            info={[
+              { icon: Tag, label: "Jenis Tugas", value: tipeLabel(detailItem.tipe) },
+              { icon: CalendarClock, label: "Batas Waktu", value: formatTgl(detailItem.deadline) },
+              { icon: Inbox, label: "Terkumpul", value: `${cnt} siswa` },
+              { icon: UserRound, label: "Pengajar", value: namaOrang(detailItem.createdBy.nama) },
             ]}
-            chips={{ label: "Kelas Target", values: detailItem.kelasList.map((k) => k.nama) }}
-            primary={{ label: `Lihat Submisi${cnt > 0 ? ` (${cnt})` : ""}`, icon: Send, onClick: () => { const t = detailItem; setDetailItem(null); onLihatSubmisi(t); } }}
-            secondary={canEdit(detailItem) ? [
+            deskripsi={detailItem.deskripsi}
+            kelas={detailItem.kelasList.map((k) => k.nama)}
+            lampiran={detailItem.fileUrl ? { nama: detailItem.fileName ?? "Lampiran tugas", href: detailItem.fileUrl } : null}
+            utama={{ label: `Lihat Pengumpulan${cnt > 0 ? ` (${cnt})` : ""}`, icon: Send, onClick: () => { const t = detailItem; setDetailItem(null); onLihatSubmisi(t); } }}
+            lainnya={canEdit(detailItem) ? [
               { label: "Edit", icon: Pencil, onClick: () => { onEditTugas(detailItem); setDetailItem(null); } },
               { label: "Hapus", icon: Trash2, danger: true, onClick: () => { onDeleteTugas(detailItem.id); setDetailItem(null); } },
             ] : []}

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { Portal } from "@/components/shared/Portal";
 import type { MateriItem } from "./MateriFormModal";
 import { useIsAppMode } from "@/lib/pwaInstall";
+import { GRADIEN_APP } from "./AppMateriTugasUI";
 
 const MateriPdfContinuous = dynamic(
   () => import("./MateriPdfContinuous").then((m) => m.MateriPdfContinuous),
@@ -71,33 +72,33 @@ export function MateriViewerPage({ materiId, backHref, onClose }: { materiId: st
   }, [proxyUrl, pdf]);
 
   const TopBar = materi ? (
-    <div className="relative flex shrink-0 items-center gap-3 overflow-hidden px-4 py-3 sm:px-6 sm:py-4" style={{ background: app ? "#F1EDFA" : "#3E03B3" }}>
+    <div className="relative flex shrink-0 items-center gap-3 overflow-hidden px-4 py-3 sm:px-6 sm:py-4" style={{ background: app ? GRADIEN_APP : "#3E03B3", paddingTop: app ? "max(0.75rem, env(safe-area-inset-top))" : undefined }}>
       <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10" />
       <button onClick={kembali} aria-label={onClose ? "Tutup" : "Kembali"}
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${app ? "bg-white text-slate-700" : "bg-white/15 text-white hover:bg-white/25"}`}>
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${app ? "rounded-2xl text-white" : "bg-white/15 text-white hover:bg-white/25"}`} style={app ? { background: "rgba(255,255,255,0.16)" } : undefined}>
         <Kembali size={17} />
       </button>
-      <div className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${app ? "bg-white text-[#3E03B3]" : "bg-white/15 text-white"}`}>
+      <div className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${app ? "rounded-2xl text-white" : "bg-white/15 text-white"}`} style={app ? { background: "rgba(255,255,255,0.16)" } : undefined}>
         <BookOpen size={18} />
       </div>
       <div className="relative min-w-0 flex-1">
-        <h2 className={`truncate text-base font-extrabold ${app ? "text-slate-900" : "text-white"}`}>{materi.judul}</h2>
+        <h2 className={`truncate text-base font-extrabold text-white`}>{materi.judul}</h2>
       </div>
       {fileUrl && (
         <a href={fileUrl} target="_blank" rel="noopener noreferrer"
-          className={`relative flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-bold text-white transition-colors sm:px-4 ${app ? "rounded-xl" : "rounded-xl bg-white/15 hover:bg-white/25"}`}
-          style={app ? { background: "#3E03B3" } : undefined}>
+          className={`relative flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-bold transition-colors sm:px-4 ${app ? "rounded-2xl" : "rounded-xl bg-white/15 text-white hover:bg-white/25"}`}
+          style={app ? { background: "#FFFFFF", color: "#3E03B3" } : undefined}>
           <Download size={14} /> <span className="hidden sm:inline">Unduh</span>
         </a>
       )}
     </div>
   ) : (
-    <div className="relative flex shrink-0 items-center gap-3 overflow-hidden px-4 py-3 sm:px-6 sm:py-4" style={{ background: app ? "#F1EDFA" : "#3E03B3" }}>
+    <div className="relative flex shrink-0 items-center gap-3 overflow-hidden px-4 py-3 sm:px-6 sm:py-4" style={{ background: app ? GRADIEN_APP : "#3E03B3", paddingTop: app ? "max(0.75rem, env(safe-area-inset-top))" : undefined }}>
       <button onClick={kembali} aria-label={onClose ? "Tutup" : "Kembali"}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${app ? "bg-white text-slate-700" : "bg-white/15 text-white hover:bg-white/25"}`}>
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${app ? "rounded-2xl text-white" : "bg-white/15 text-white hover:bg-white/25"}`} style={app ? { background: "rgba(255,255,255,0.16)" } : undefined}>
         <Kembali size={17} />
       </button>
-      <h2 className={`text-base font-extrabold ${app ? "text-slate-900" : "text-white"}`}>Materi</h2>
+      <h2 className={`text-base font-extrabold text-white`}>Materi</h2>
     </div>
   );
 
@@ -112,7 +113,7 @@ export function MateriViewerPage({ materiId, backHref, onClose }: { materiId: st
       </div>
     </Portal>
   ) : (
-    <div className="fixed inset-0 z-[9999] flex flex-col bg-[#FFFFFF] dark:bg-slate-900">{isi}</div>
+    <div className="fixed inset-0 z-[9999] flex flex-col bg-slate-50 dark:bg-[#0F172A]">{isi}</div>
   );
 
   if (loading) {

@@ -11,7 +11,7 @@ import {
 import { useToast } from "@/components/shared/ToastSystem";
 import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { MateriFormModal, type MateriItem } from "./MateriFormModal";
-import { AppDetailSheet } from "@/components/app/AppUI";
+import { LayarDetailApp } from "./LayarDetailApp";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
@@ -506,24 +506,23 @@ export function MateriListPage({
 
       <AnimatePresence>
         {detailItem && appMode && (
-          <AppDetailSheet
-            onClose={() => setDetailItem(null)}
-            icon={FileText}
-            title={detailItem.judul}
-            rows={[
-              { label: "Mapel", value: detailItem.mapel },
-              { label: "Tanggal Dibuat", value: formatDate(detailItem.createdAt) },
-              { label: "Dibuat Oleh", value: namaOrang(detailItem.createdBy.nama) },
+          <LayarDetailApp
+            jenis="materi" icon={BookOpen} judul={detailItem.judul} mapel={detailItem.mapel}
+            onBack={() => setDetailItem(null)}
+            info={[
+              { icon: Tag, label: "Mata Pelajaran", value: detailItem.mapel },
+              { icon: CalendarDays, label: "Dibuat", value: formatDate(detailItem.createdAt) },
+              { icon: UserRound, label: "Pengajar", value: namaOrang(detailItem.createdBy.nama) },
+              { icon: Users, label: "Kelas", value: detailItem.kelasList.length ? `${detailItem.kelasList.length} kelas` : "-" },
             ]}
-            chips={{ label: "Kelas Target", values: detailItem.kelasList.map((k) => k.nama) }}
-            primary={{ label: "Lihat Materi", icon: Eye, onClick: () => { const id = detailItem.id; setDetailItem(null); bukaMateri(id); } }}
-            secondary={[
-              ...(detailItem.fileUrl ? [{ label: "Unduh", icon: Download, href: detailItem.fileUrl }] : []),
-              ...(canEdit(detailItem) ? [
-                { label: "Edit", icon: Pencil, onClick: () => { setEditItem(detailItem); setModalOpen(true); setDetailItem(null); } },
-                { label: "Hapus", icon: Trash2, danger: true, onClick: () => { handleDelete(detailItem); setDetailItem(null); } },
-              ] : []),
-            ]}
+            deskripsi={detailItem.deskripsi}
+            kelas={detailItem.kelasList.map((k) => k.nama)}
+            lampiran={detailItem.fileUrl ? { nama: detailItem.fileName ?? "Berkas materi", href: detailItem.fileUrl } : null}
+            utama={{ label: "Lihat Materi", icon: Eye, onClick: () => { const id = detailItem.id; setDetailItem(null); bukaMateri(id); } }}
+            lainnya={canEdit(detailItem) ? [
+              { label: "Edit", icon: Pencil, onClick: () => { setEditItem(detailItem); setModalOpen(true); setDetailItem(null); } },
+              { label: "Hapus", icon: Trash2, danger: true, onClick: () => { handleDelete(detailItem); setDetailItem(null); } },
+            ] : []}
           />
         )}
       </AnimatePresence>
