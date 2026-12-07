@@ -20,7 +20,7 @@ export default function SiswaMagangRekapPage() {
   return (
     <div className="space-y-6">
 
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-stretch">
         <div>
           <KategoriSampingPkl value={category} onChange={setCategory}
             items={[{ key: "lapor-diri", label: "Lapor Diri", ikon: FileUp, warna: "#3E03B3" }, { key: "laporan", label: "Laporan Akhir", ikon: BarChart3, warna: "#7C3AED" }]} />

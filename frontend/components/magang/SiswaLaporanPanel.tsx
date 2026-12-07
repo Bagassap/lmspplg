@@ -68,7 +68,7 @@ export function SiswaLaporanPanel() {
     if (loading) {
       return (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="space-y-5">
+          <div className="flex flex-col gap-5 [&>*:last-child]:flex-1">
             <div className="h-40 animate-pulse rounded-3xl bg-[#7C3AED]/15" />
             <div className="h-72 animate-pulse rounded-3xl bg-white dark:bg-[#1E293B]" />
           </div>
@@ -93,8 +93,8 @@ export function SiswaLaporanPanel() {
           ? { ikon: AlertTriangle, judul: "Laporan perlu direvisi", chip: "Revisi" }
           : { ikon: Clock, judul: "Menunggu review", chip: "Menunggu" };
     return (
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-5">
+      <div className="grid h-full items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-5 [&>*:last-child]:flex-1">
           <HeroStatusPkl ikon={info.ikon} kicker={lap ? `Laporan Akhir · dikirim ${fmtTgl(lap.submittedAt)}` : "Laporan Akhir"} judul={info.judul} chip={info.chip}>
             {lap && <TautanBerkasHero href={`/api/uploads${lap.fileUrl}`} nama={lap.fileName} />}
             {lap?.status === "REVISI" && lap.pesanRevisi && (
@@ -138,7 +138,7 @@ export function SiswaLaporanPanel() {
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5 [&>*:last-child]:flex-1">
           <SeksiPkl ikon={Briefcase} judul="Tempat PKL">
             <p className="text-sm font-bold text-slate-900 dark:text-white">{status.tempatMagang.namaTempat}</p>
             <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">

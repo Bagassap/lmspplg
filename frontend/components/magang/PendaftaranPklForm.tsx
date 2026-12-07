@@ -110,7 +110,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
       { icon: Building2, label: "Tempat PKL", value: p.tempatMagang?.namaTempat ?? "Belum memilih", bg: "#E0F2FE", fg: "#0EA5E9" },
     ];
     return (
-      <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+      <div className="h-full rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-3xl" style={{ background: "#F1EDFA", color: "#3E03B3" }}>
             <Clock size={30} />
@@ -138,7 +138,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
       {p && status && (
         <div className="flex items-start gap-3 rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: status.bg, color: status.clr }}>
@@ -168,7 +168,7 @@ export function PendaftaranPklForm({ data, onChange, instansi, instansiLoading, 
         </div>
       )}
 
-      <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+      <div className="flex-1 rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
         <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-700/60">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><ClipboardList size={16} /></span>
           <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Formulir Pendaftaran PKL</p>

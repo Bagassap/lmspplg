@@ -64,7 +64,7 @@ export default function SiswaMagangPenempatanPage() {
   );
 
   const panelPenempatan = (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 [&>*:last-child]:flex-1">
       {loading ? (
         <div className="h-72 animate-pulse rounded-3xl bg-white dark:bg-[#1E293B]" />
       ) : berjalan ? (
@@ -115,7 +115,7 @@ export default function SiswaMagangPenempatanPage() {
   );
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-stretch">
       <div>
       <KategoriSampingPkl value={kategori} onChange={setKategori}
         items={KATEGORI.map((k) => ({ ...k, warna: k.key === "daftar" ? "#3E03B3" : "#7C3AED" }))} />
@@ -138,13 +138,17 @@ export default function SiswaMagangPenempatanPage() {
       </div>
       </div>
 
-    <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-stretch 2xl:grid-cols-[minmax(0,1fr)_23rem]">
       {kategori === "daftar" ? panelDaftar : panelPenempatan}
 
-      <DaftarInstansiList list={instansi.list} loading={instansi.loading} judul="Daftar Instansi PKL" mode={kategori === "penempatan" ? "ditempati" : "daftar"}
+      <div className="xl:relative xl:min-h-[38rem]">
+      <div className="flex flex-col xl:absolute xl:inset-0">
+      <DaftarInstansiList penuh list={instansi.list} loading={instansi.loading} judul="Daftar Instansi PKL" mode={kategori === "penempatan" ? "ditempati" : "daftar"}
         onPilih={bolehIsi ? (i) => { setDipilih(i); window.scrollTo({ top: 0, behavior: "smooth" }); } : undefined}
         pilihId={kategori === "penempatan" ? dipilih?.id ?? null : null}
         jenisKelaminSiswa={daftar?.profil.jenisKelamin} />
+      </div>
+      </div>
     </div>
     </div>
   );

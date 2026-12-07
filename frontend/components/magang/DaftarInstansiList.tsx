@@ -17,7 +17,7 @@ const TAB_INSTANSI = [
 ] as const;
 type TabInstansi = (typeof TAB_INSTANSI)[number]["value"];
 
-export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL", onPilih, pilihId, jenisKelaminSiswa, mode = "daftar", pagerLengkap = false }: {
+export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL", onPilih, pilihId, jenisKelaminSiswa, mode = "daftar", pagerLengkap = false, penuh = false }: {
   list: Instansi[];
   loading: boolean;
   judul?: string;
@@ -26,6 +26,7 @@ export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL
   jenisKelaminSiswa?: string | null;
   mode?: "daftar" | "ditempati";
   pagerLengkap?: boolean;
+  penuh?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [terbuka, setTerbuka] = useState<Instansi | null>(null);
@@ -53,7 +54,7 @@ export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL
   const potong = pg.pageItems;
 
   return (
-    <div className="card-pisah flex min-h-0 flex-col rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+    <div className={`card-pisah flex min-h-0 flex-col ${penuh ? "xl:flex-1" : ""} rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]`}>
       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-700/60">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Building2 size={16} /></span>
         <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">{judul} <span className="font-medium text-slate-400 dark:text-slate-500">({aktif.length})</span></p>
@@ -74,7 +75,7 @@ export function DaftarInstansiList({ list, loading, judul = "Daftar Instansi PKL
           className="h-9 w-full rounded-xl border-0 bg-slate-50 pl-9 pr-3 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#3E03B3] dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400" />
       </div>
 
-      <div className="-mr-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2 lg:max-h-[calc(100dvh-260px)]">
+      <div className={`-mr-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2 ${penuh ? "lg:max-h-[calc(100dvh-260px)] xl:max-h-none" : "lg:max-h-[calc(100dvh-260px)]"}`}>
         {loading ? (
           [0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700" />)
         ) : tampil.length === 0 ? (

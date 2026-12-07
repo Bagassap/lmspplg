@@ -90,7 +90,7 @@ export function TautanBerkasHero({ href, nama }: { href: string; nama: string })
 
 export function KosongPkl({ ikon: Ikon, judul, children }: { ikon: LucideIcon; judul: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-14 text-center shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl bg-white px-6 py-14 text-center shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
       <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Ikon size={28} /></span>
       <p className="text-lg font-extrabold text-slate-900 dark:text-white">{judul}</p>
       {children}
@@ -104,7 +104,7 @@ export function KategoriSampingPkl<T extends string>({ items, value, onChange }:
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:sticky lg:top-4 lg:block">
+    <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:block lg:h-full">
       <div className="flex items-center gap-2 px-1 pb-3">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><LayoutGrid size={14} /></span>
         <p className="text-sm font-bold text-slate-900 dark:text-white">Kategori</p>
