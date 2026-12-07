@@ -19,6 +19,7 @@ import { namaOrang } from "@/lib/nama";
 import { MateriViewerPage } from "./MateriViewerPage";
 import { AppFeaturedRow, AppListItem, PilMapel } from "./AppMateriTugasUI";
 import { inisial, warnaInisial } from "@/lib/inisial";
+import { jenisMateri } from "./warnaJenis";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
@@ -30,22 +31,7 @@ function chunkOf4<T>(items: T[]): T[][] {
   return out;
 }
 
-const JENIS_MATERI: { cocok: RegExp; label: string; warna: string }[] = [
-  { cocok: /\.pdf$/i, label: "PDF", warna: "#DC2626" },
-  { cocok: /\.(pptx?|odp)$/i, label: "Slide", warna: "#EA580C" },
-  { cocok: /\.(docx?|odt|rtf|txt)$/i, label: "Dokumen", warna: "#2563EB" },
-  { cocok: /\.(xlsx?|ods|csv)$/i, label: "Sheet", warna: "#16A34A" },
-  { cocok: /\.(mp4|webm|mov|mkv|avi)$/i, label: "Video", warna: "#A855F7" },
-  { cocok: /\.(png|jpe?g|gif|webp|svg)$/i, label: "Gambar", warna: "#0891B2" },
-  { cocok: /\.(zip|rar|7z)$/i, label: "Arsip", warna: "#64748B" },
-];
-
-export function jenisMateri(berkas: string | null): { label: string; warna: string } {
-  if (!berkas) return { label: "Teks", warna: "#3E03B3" };
-  const bersih = berkas.split("?")[0];
-  return JENIS_MATERI.find((j) => j.cocok.test(bersih)) ?? { label: "Berkas", warna: "#7C3AED" };
-}
-
+export { jenisMateri };
 
 export function MateriListPage({
   embedded = false, currentUserId, currentUserRole, mapelOptions, canCreate = true,
@@ -308,7 +294,8 @@ export function MateriListPage({
           ) : (
             <>
               <AppFeaturedRow judul="Materi Terbaru" items={terbaru.slice(0, 5)} icon={BookOpen}
-                meta={(m) => ({ icon: Clock, text: formatDate(m.createdAt) })} onOpen={setDetailItem} />
+                meta={(m) => ({ icon: Clock, text: formatDate(m.createdAt) })} onOpen={setDetailItem}
+                gaya={(m) => jenisMateri(m.fileName ?? m.fileUrl)} kelas={(m) => m.kelasList.length} />
               <section>
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Semua Materi</h2>
@@ -329,6 +316,7 @@ export function MateriListPage({
                     {terbaru.map((m, i) => (
                       <li key={m.id}>
                         <AppListItem i={i} icon={BookOpen} judul={m.judul} mapel={m.mapel} tanggal={formatDate(m.createdAt)}
+                          gaya={jenisMateri(m.fileName ?? m.fileUrl)} kelas={m.kelasList.length} pengajar={namaOrang(m.createdBy.nama)}
                           meta={{ icon: Clock, text: formatDate(m.createdAt) }} onOpen={() => setDetailItem(m)} />
                       </li>
                     ))}

@@ -11,6 +11,7 @@ import { MobileDetailModal } from "@/components/shared/MobileDetailModal";
 import { formatTgl, isTugasActive, tipeLabel } from "./types";
 import type { TugasItem, TugasSubmisiItem } from "./types";
 import { LayarDetailApp } from "@/components/materi/LayarDetailApp";
+import { gayaTugas } from "@/components/materi/warnaJenis";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { TabelPaginasi } from "@/components/shared/TabelPaginasi";
 import { paginate } from "@/components/shared/PageSizeToggle";
@@ -251,7 +252,8 @@ export function TugasListCard({
           <div className="space-y-4">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />)}</div>
         ) : (
           <>
-            <AppFeaturedRow jenis="tugas" judul="Tugas Terdekat" items={semuaApp.slice(0, 5)} icon={ClipboardList} meta={metaApp} onOpen={setDetailItem} />
+            <AppFeaturedRow jenis="tugas" judul="Tugas Terdekat" items={semuaApp.slice(0, 5)} icon={ClipboardList} meta={metaApp} onOpen={setDetailItem}
+              gaya={(t) => gayaTugas(t.tipe)} kelas={(t) => t.kelasList.length} />
             <section>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Semua Tugas</h2>
@@ -272,6 +274,7 @@ export function TugasListCard({
                   {semuaApp.map((t, i) => (
                     <li key={t.id}>
                       <AppListItem jenis="tugas" i={i} icon={ClipboardList} judul={t.judul} mapel={t.mapel} tanggal={formatTgl(t.deadline)}
+                        gaya={gayaTugas(t.tipe)} kelas={t.kelasList.length} pengajar={namaOrang(t.createdBy.nama)}
                         meta={metaApp(t)} badge={submisiList.filter((s) => s.tugasId === t.id).length} onOpen={() => setDetailItem(t)} />
                     </li>
                   ))}

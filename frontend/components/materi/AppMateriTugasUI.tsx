@@ -1,7 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { GraduationCap } from "lucide-react";
+import { CalendarDays, GraduationCap } from "lucide-react";
+import { inisial, warnaInisial } from "@/lib/inisial";
+import type { GayaItem } from "./warnaJenis";
 
 export type AppItemMeta = { icon: React.ElementType; text: string; done?: boolean };
 
@@ -73,47 +75,102 @@ export function PilMapel({ aktif, children, onClick }: { aktif: boolean; childre
   );
 }
 
-export function KartuUnggulan({ icon: Icon, jenis, judul, mapel, meta, onOpen }: {
+function ChipJenis({ gaya }: { gaya: GayaItem }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-bold" style={{ background: `${gaya.warna}1A`, color: gaya.warna }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: gaya.warna }} />{gaya.label}
+    </span>
+  );
+}
+
+function ChipKelas({ jumlah }: { jumlah: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#3B82F6]/10 py-0.5 pl-0.5 pr-1.5 text-[10.5px] font-bold text-[#2563EB] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]">
+      {jumlah > 0
+        ? <><span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#3B82F6] px-0.5 text-[9px] font-extrabold text-white">{jumlah}</span>Kelas</>
+        : <span className="pl-1">Semua kelas</span>}
+    </span>
+  );
+}
+
+function ChipTanggal({ teks }: { teks: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#22A06B]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]">
+      <CalendarDays size={10} />{teks}
+    </span>
+  );
+}
+
+function AvatarPengajar({ nama }: { nama: string }) {
+  const w = warnaInisial(nama);
+  return (
+    <span title={nama} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold" style={{ background: `${w}1F`, color: w }}>
+      {inisial(nama)}
+    </span>
+  );
+}
+
+export function KartuUnggulan({ icon: Icon, jenis, judul, mapel, meta, onOpen, gaya, kelas, tanggal }: {
   icon: React.ElementType; jenis: "materi" | "tugas"; judul: string; mapel: string; meta: AppItemMeta; onOpen: () => void;
+  gaya?: GayaItem; kelas?: number; tanggal?: string;
 }) {
+  const g = gaya ?? { label: jenis === "materi" ? "Materi" : "Tugas", warna: "#3E03B3" };
+  const IkonG = g.icon ?? Icon;
   return (
     <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onOpen}
-      className="w-44 shrink-0 overflow-hidden rounded-3xl bg-white text-left shadow-[0_8px_22px_-10px_rgba(62,3,179,0.35)] dark:bg-[#1E293B]">
-      <div className="relative flex h-20 items-end overflow-hidden p-3" style={{ background: GRADIEN_APP }}>
-        <span className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full" style={{ background: "rgba(255,255,255,0.10)" }} />
-        <span className="relative flex h-10 w-10 items-center justify-center rounded-xl text-white" style={{ background: "rgba(255,255,255,0.18)" }}>
-          <Icon size={19} />
+      className="w-48 shrink-0 overflow-hidden rounded-3xl bg-white text-left shadow-[0_8px_22px_-12px_rgba(15,23,42,0.35)] dark:bg-[#1E293B]">
+      <div className="relative flex h-20 items-end overflow-hidden p-3" style={{ background: `linear-gradient(135deg, ${g.warna}33 0%, ${g.warna}14 100%)` }}>
+        <span className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full" style={{ background: `${g.warna}1F` }} />
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-xl shadow-sm" style={{ background: "#FFFFFF", color: g.warna }}>
+          <IkonG size={19} />
         </span>
-        <span className="relative ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: "rgba(255,255,255,0.18)", color: "#FFFFFF" }}>{jenis === "materi" ? "Materi" : "Tugas"}</span>
+        <span className="relative ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ background: "#FFFFFF", color: g.warna }}>{g.label}</span>
       </div>
       <div className="p-3">
         <p className="line-clamp-2 min-h-9 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">{judul}</p>
         <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400"><GraduationCap size={11} className="shrink-0" /><span className="truncate">{mapel}</span></p>
-        <div className="mt-2"><ChipStatus meta={meta} /></div>
+        <div className="mt-2 flex flex-wrap gap-1">
+          {typeof kelas === "number" && <ChipKelas jumlah={kelas} />}
+          {jenis === "materi" ? <ChipTanggal teks={tanggal ?? meta.text} /> : <ChipStatus meta={meta} />}
+        </div>
       </div>
     </motion.button>
   );
 }
 
-export function BarisItem({ icon, jenis, judul, mapel, tanggal, meta, badge, onOpen }: {
+export function BarisItem({ icon, jenis, judul, mapel, tanggal, meta, badge, onOpen, gaya, kelas, pengajar }: {
   icon: React.ElementType; jenis: "materi" | "tugas"; judul: string; mapel: string; tanggal: string; meta: AppItemMeta; badge?: number; onOpen: () => void;
+  gaya?: GayaItem; kelas?: number; pengajar?: string;
 }) {
+  const IkonG = gaya?.icon ?? icon;
   return (
     <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-3xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
-      <KotakIkon icon={icon} jenis={jenis} />
+      className="flex w-full items-start gap-3 rounded-3xl bg-white p-3 text-left shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
+      {gaya ? (
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${gaya.warna}1F`, color: gaya.warna }}>
+          <IkonG size={20} />
+        </span>
+      ) : <KotakIkon icon={icon} jenis={jenis} />}
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-900 dark:text-white">{judul}</p>
-        <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{mapel} · {tanggal}</p>
-        <div className="mt-1.5"><ChipStatus meta={meta} /></div>
+        <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400"><GraduationCap size={11} className="shrink-0" /><span className="truncate">{mapel}</span></p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          {gaya && <ChipJenis gaya={gaya} />}
+          {typeof kelas === "number" && <ChipKelas jumlah={kelas} />}
+          {jenis === "materi" ? <ChipTanggal teks={tanggal} /> : <ChipStatus meta={meta} />}
+        </div>
       </div>
-      {!!badge && <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-[#3E03B3] px-2 text-[11px] font-bold text-white">{badge}</span>}
+      <div className="flex shrink-0 flex-col items-end gap-1.5 self-stretch">
+        {pengajar && <AvatarPengajar nama={pengajar} />}
+        {!!badge && <span className="mt-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-[#3E03B3] px-1.5 text-[10.5px] font-bold text-white">{badge}</span>}
+      </div>
     </motion.button>
   );
 }
 
-export function AppFeaturedRow<T extends { id: string; judul: string; mapel: string }>({ judul, items, icon, meta, onOpen, jenis = "materi" }: {
+export function AppFeaturedRow<T extends { id: string; judul: string; mapel: string }>({ judul, items, icon, meta, onOpen, jenis = "materi", gaya, kelas, tanggal }: {
   judul: string; items: T[]; icon: React.ElementType; meta: (x: T) => AppItemMeta; onOpen: (x: T) => void; jenis?: "materi" | "tugas";
+  gaya?: (x: T) => GayaItem; kelas?: (x: T) => number; tanggal?: (x: T) => string;
 }) {
   if (items.length === 0) return null;
   return (
@@ -121,15 +178,17 @@ export function AppFeaturedRow<T extends { id: string; judul: string; mapel: str
       <h2 className="mb-3 text-[15px] font-extrabold text-slate-900 dark:text-white">{judul}</h2>
       <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => (
-          <KartuUnggulan key={item.id} icon={icon} jenis={jenis} judul={item.judul} mapel={item.mapel} meta={meta(item)} onOpen={() => onOpen(item)} />
+          <KartuUnggulan key={item.id} icon={icon} jenis={jenis} judul={item.judul} mapel={item.mapel} meta={meta(item)} onOpen={() => onOpen(item)}
+            gaya={gaya?.(item)} kelas={kelas?.(item)} tanggal={tanggal?.(item)} />
         ))}
       </div>
     </section>
   );
 }
 
-export function AppListItem({ icon, judul, mapel, tanggal, meta, badge, onOpen, jenis = "materi" }: {
+export function AppListItem({ icon, judul, mapel, tanggal, meta, badge, onOpen, jenis = "materi", gaya, kelas, pengajar }: {
   i?: number; icon: React.ElementType; judul: string; mapel: string; tanggal: string; meta: AppItemMeta; badge?: number; onOpen: () => void; jenis?: "materi" | "tugas";
+  gaya?: GayaItem; kelas?: number; pengajar?: string;
 }) {
-  return <BarisItem icon={icon} jenis={jenis} judul={judul} mapel={mapel} tanggal={tanggal} meta={meta} badge={badge} onOpen={onOpen} />;
+  return <BarisItem icon={icon} jenis={jenis} judul={judul} mapel={mapel} tanggal={tanggal} meta={meta} badge={badge} onOpen={onOpen} gaya={gaya} kelas={kelas} pengajar={pengajar} />;
 }

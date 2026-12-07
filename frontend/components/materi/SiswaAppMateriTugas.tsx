@@ -8,6 +8,8 @@ import {
   Users, CheckCircle2,
 } from "lucide-react";
 import { LayarDetailApp, type AksiDetail } from "@/components/materi/LayarDetailApp";
+import { gayaTugas, jenisMateri } from "@/components/materi/warnaJenis";
+import { namaOrang } from "@/lib/nama";
 import {
   formatTgl, formatTglJam, isTugasActive, statusInfo, type TugasItem, type TugasSubmisiItem,
 } from "@/components/tugas/types";
@@ -81,6 +83,10 @@ export function SiswaAppMateriTugas({
     setSelected(tab === "materi" ? { kind: "materi", item: item as MateriItem, i } : { kind: "tugas", item: item as TugasItem, i });
   }
 
+  function gayaItem(item: MateriItem | TugasItem) {
+    return tab === "materi" ? jenisMateri((item as MateriItem).fileName ?? (item as MateriItem).fileUrl) : gayaTugas((item as TugasItem).tipe);
+  }
+
   function itemMeta(item: MateriItem | TugasItem) {
     if (tab === "materi") {
       return { icon: Clock, text: formatTgl((item as MateriItem).createdAt), done: false };
@@ -138,7 +144,8 @@ export function SiswaAppMateriTugas({
               {featured.map((item, i) => {
                 const meta = itemMeta(item);
                 return (
-                  <KartuUnggulan key={item.id} icon={tab === "materi" ? BookOpen : ClipboardList} jenis={tab} judul={item.judul} mapel={item.mapel} meta={meta} onOpen={() => openDetail(item, i)} />
+                  <KartuUnggulan key={item.id} icon={tab === "materi" ? BookOpen : ClipboardList} jenis={tab} judul={item.judul} mapel={item.mapel} meta={meta} onOpen={() => openDetail(item, i)}
+                    gaya={gayaItem(item)} />
                 );
               })}
             </div>
@@ -155,7 +162,8 @@ export function SiswaAppMateriTugas({
                   <li key={item.id}>
                     <BarisItem icon={tab === "materi" ? BookOpen : ClipboardList} jenis={tab} judul={item.judul} mapel={item.mapel}
                       tanggal={tab === "materi" ? formatTgl((item as MateriItem).createdAt) : formatTgl((item as TugasItem).deadline)}
-                      meta={meta} onOpen={() => openDetail(item, i)} />
+                      meta={meta} onOpen={() => openDetail(item, i)}
+                      gaya={gayaItem(item)} pengajar={item.createdBy?.nama ? namaOrang(item.createdBy.nama) : undefined} />
                   </li>
                 );
               })}
