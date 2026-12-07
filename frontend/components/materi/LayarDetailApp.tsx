@@ -57,6 +57,7 @@ export function LayarDetailApp({
       <motion.div
         initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
         transition={{ type: "spring", damping: 32, stiffness: 320 }}
+        data-plain
         className="fixed inset-0 z-[90] flex flex-col bg-slate-50 dark:bg-[#0F172A] lg:hidden">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="relative overflow-hidden rounded-b-[32px] px-5 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-white" style={{ background: GRADIEN_APP }}>
@@ -80,7 +81,7 @@ export function LayarDetailApp({
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <span className="max-w-full truncate rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.16)" }}>{mapel}</span>
                   {status && (
-                    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: "#FFFFFF", color: "#3E03B3" }}>
+                    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
                       <status.icon size={11} />{status.text}
                     </span>
                   )}
@@ -130,7 +131,7 @@ export function LayarDetailApp({
                     <FileText size={18} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{lampiran.nama}</span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3E03B3] text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white" style={{ background: GRADIEN_APP }}>
                     <Download size={14} />
                   </span>
                 </a>

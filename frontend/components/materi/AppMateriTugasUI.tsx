@@ -56,7 +56,7 @@ export function TabSegmen<T extends string>({ tabs, value, onChange, layoutId }:
             className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-bold transition-colors ${active ? "text-white" : "text-slate-500 dark:text-slate-400"}`}>
             {active && <motion.span layoutId={layoutId} className="absolute inset-0 rounded-xl shadow-[0_6px_14px_-6px_rgba(62,3,179,0.7)]" style={{ background: GRADIEN_APP }} transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
             <span className="relative">{label}</span>
-            {!!badge && <span className={`relative flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${active ? "bg-white text-[#3E03B3]" : "bg-[#3E03B3] text-white"}`}>{badge}</span>}
+            {!!badge && <span className={`relative flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${active ? "bg-white text-[#3E03B3] dark:bg-white" : "bg-[#3E03B3] text-white"}`}>{badge}</span>}
           </button>
         );
       })}
@@ -121,10 +121,10 @@ export function KartuUnggulan({ icon: Icon, jenis, judul, mapel, meta, onOpen, g
       className="w-48 shrink-0 overflow-hidden rounded-3xl bg-white text-left shadow-[0_8px_22px_-12px_rgba(15,23,42,0.35)] dark:bg-[#1E293B]">
       <div className="relative flex h-20 items-end overflow-hidden p-3" style={{ background: `linear-gradient(135deg, ${g.warna}33 0%, ${g.warna}14 100%)` }}>
         <span className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full" style={{ background: `${g.warna}1F` }} />
-        <span className="relative flex h-10 w-10 items-center justify-center rounded-xl shadow-sm" style={{ background: "#FFFFFF", color: g.warna }}>
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-slate-900" style={{ color: g.warna }}>
           <IkonG size={19} />
         </span>
-        <span className="relative ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ background: "#FFFFFF", color: g.warna }}>{g.label}</span>
+        <span className="relative ml-auto rounded-full bg-white px-2 py-0.5 text-[10px] font-bold shadow-sm dark:bg-slate-900" style={{ color: g.warna }}>{g.label}</span>
       </div>
       <div className="p-3">
         <p className="line-clamp-2 min-h-9 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">{judul}</p>
