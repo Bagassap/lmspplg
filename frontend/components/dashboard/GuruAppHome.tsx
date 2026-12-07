@@ -48,12 +48,11 @@ const MENU: AksiHome[] = [
 ];
 
 export function GuruAppHome({ data, nama, onOpenPengumuman }: { data: GuruHomeData; nama: string; onOpenPengumuman: (slug: string) => void }) {
-  const k = data.kehadiran;
 
   return (
     <div className="space-y-6">
       <div>
-        <AppHomeHero nama={nama} nilai={`${k.persen}%`} keterangan={`Kehadiran hari ini · ${k.hadir} hadir dari ${data.siswaAmpu} siswa diampu`} href="/guru/absensi-harian" />
+        <AppHomeHero nama={nama} pengajar />
         <AppAksiCepat items={AKSI} />
       </div>
 

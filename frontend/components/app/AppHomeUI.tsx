@@ -12,22 +12,44 @@ const HERO_GRADIENT = "linear-gradient(180deg, #2D0281 0%, #3E03B3 50%, #6D28D9 
 
 export type AksiHome = { href: string; label: string; icon: LucideIcon; warna: string };
 
-export function AppHomeHero({ nama, nilai, keterangan, href }: { nama: string; nilai: string; keterangan?: string; href?: string }) {
+const SEMANGAT_SISWA = [
+  "Belajar sedikit setiap hari, hasilnya besar nanti.",
+  "Hari ini kesempatan baru untuk jadi lebih hebat.",
+  "Terus semangat, masa depanmu sedang kamu bangun.",
+  "Jangan berhenti mencoba, kamu pasti bisa!",
+  "Ilmu hari ini adalah bekal untuk esok.",
+  "Kerjakan yang terbaik, nikmati prosesnya.",
+  "Langkah kecil yang konsisten membawa hasil besar.",
+];
+
+const SEMANGAT_PENGAJAR = [
+  "Terima kasih telah menginspirasi siswa hari ini.",
+  "Setiap ilmu yang dibagikan menjadi cahaya bagi mereka.",
+  "Semangat mendidik, masa depan siswa ada di tangan kita.",
+  "Hari yang baik untuk menebar ilmu dan kebaikan.",
+  "Kesabaran hari ini adalah keberhasilan mereka esok.",
+  "Terus berkarya, perjuangan Anda sangat berarti.",
+  "Mari jadikan hari ini penuh makna untuk siswa.",
+];
+
+export function AppHomeHero({ nama, pengajar = false }: { nama: string; pengajar?: boolean }) {
   const [salam, setSalam] = useState("");
-  useEffect(() => { setSalam(salamWaktu()); }, []);
-  const isi = (
-    <>
+  const [semangat, setSemangat] = useState("");
+  useEffect(() => {
+    setSalam(salamWaktu());
+    const daftar = pengajar ? SEMANGAT_PENGAJAR : SEMANGAT_SISWA;
+    const hari = Math.floor(Date.now() / 86_400_000);
+    setSemangat(daftar[hari % daftar.length]);
+  }, [pengajar]);
+  return (
+    <div className="relative -mx-4 -mt-4 overflow-hidden px-6 pb-16 pt-5 text-center md:-mx-6 md:-mt-6" style={{ background: HERO_GRADIENT }}>
       <div className="pointer-events-none absolute -left-16 top-6 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
-      <p className="relative truncate text-sm font-bold text-white">{salam ? `${salam}, ${namaPanggilan(nama)} 👋` : namaPanggilan(nama)}</p>
-      <p className="relative mt-2 text-[38px] font-extrabold leading-none tabular-nums text-white">{nilai}</p>
-      {keterangan && <p className="relative mt-2 text-xs font-medium text-white/80">{keterangan}</p>}
-    </>
+      <p className="relative text-sm font-semibold" style={{ color: "rgba(255,255,255,0.8)" }}>{salam || " "}</p>
+      <p className="relative mt-1 truncate text-[26px] font-extrabold leading-tight text-white">{namaPanggilan(nama)} 👋</p>
+      <p className="relative mx-auto mt-2 max-w-xs text-xs font-medium leading-relaxed" style={{ color: "rgba(255,255,255,0.85)" }}>{semangat || " "}</p>
+    </div>
   );
-  const cls = "relative -mx-4 -mt-4 block overflow-hidden px-6 pb-16 pt-4 text-center md:-mx-6 md:-mt-6";
-  return href
-    ? <Link href={href} className={cls} style={{ background: HERO_GRADIENT }}>{isi}</Link>
-    : <div className={cls} style={{ background: HERO_GRADIENT }}>{isi}</div>;
 }
 
 export function AppAksiCepat({ items }: { items: AksiHome[] }) {

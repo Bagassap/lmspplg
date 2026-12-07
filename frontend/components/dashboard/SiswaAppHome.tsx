@@ -75,7 +75,6 @@ export function SiswaAppHome({ nama }: { nama: string }) {
 
   const loading = tab === "materi" ? materi === null : tugas === null;
 
-  const perluDikerjakan = (tugas ?? []).filter((t) => isTugasActive(t) && !(t.submisi?.length)).length;
   const aksi: AksiHome[] = [
     { href: "/siswa/absensi-harian", label: "Absensi", icon: ClipboardCheck, warna: "#22A06B" },
     { href: "/siswa/pengumuman", label: "Pengumuman", icon: Megaphone, warna: "#F26A3D" },
@@ -92,7 +91,7 @@ export function SiswaAppHome({ nama }: { nama: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <AppHomeHero nama={nama} nilai={tugas === null ? "…" : `${perluDikerjakan}`} keterangan="Tugas perlu dikerjakan · jangan lupa absen hari ini" href="/siswa/materi?tab=tugas" />
+        <AppHomeHero nama={nama} />
         <AppAksiCepat items={aksi} />
       </div>
 
