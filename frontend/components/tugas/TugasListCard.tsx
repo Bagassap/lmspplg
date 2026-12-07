@@ -258,7 +258,7 @@ export function TugasListCard({
             <AppFeaturedRow judul="Tugas Terdekat" items={semuaApp.slice(0, 5)} icon={ClipboardList} meta={metaApp} onOpen={setDetailItem} />
             <section>
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Semua Tugas</h2>
+                <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Semua Tugas</h2>
                 {canCreate && (
                   <button type="button" onClick={onAddTugas}
                     className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white active:scale-95"

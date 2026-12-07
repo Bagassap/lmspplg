@@ -143,7 +143,7 @@ export function SiswaAppMateriTugas({
           const active = tab === key;
           return (
             <button key={key} type="button" onClick={() => switchTab(key)}
-              className="relative pb-3 text-[15px] font-semibold transition-colors"
+              className="relative pb-2.5 text-[13px] font-bold transition-colors"
               style={{ color: active ? ACCENT : "#64748b" }}>
               {label}
               {active && <motion.span layoutId="app-mt-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-xl" style={{ background: "#F26A3D" }} />}
@@ -178,7 +178,7 @@ export function SiswaAppMateriTugas({
       ) : (
         <>
           <section>
-            <h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">
+            <h2 className="mb-3 text-[15px] font-extrabold text-slate-900 dark:text-white">
               {tab === "materi" ? "Materi Terbaru" : "Tugas Terdekat"}
             </h2>
             <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -188,16 +188,16 @@ export function SiswaAppMateriTugas({
                   <motion.button
                     key={item.id} type="button" whileTap={{ scale: 0.97 }}
                     onClick={() => openDetail(item, i)}
-                    className="w-44 shrink-0 rounded-3xl bg-white p-3 text-left shadow-[0_6px_20px_-6px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]"
+                    className="w-40 shrink-0 rounded-3xl bg-white p-3 text-left shadow-[0_6px_20px_-6px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]"
                   >
-                    <Tile i={i} icon={tab === "materi" ? BookOpen : ClipboardList} size="h-24 w-full" iconSize={34} rounded="rounded-2xl" />
-                    <p className="mt-3 line-clamp-2 min-h-10 text-sm font-bold leading-snug text-slate-900 dark:text-white">{item.judul}</p>
+                    <Tile i={i} icon={tab === "materi" ? BookOpen : ClipboardList} size="h-20 w-full" iconSize={28} rounded="rounded-2xl" />
+                    <p className="mt-2.5 line-clamp-2 min-h-9 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">{item.judul}</p>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                       <MetaIcon color={PURPLE}><FileText size={10} /></MetaIcon>
                       <span className="truncate">{item.mapel}</span>
                     </div>
-                    <p className="mt-2 flex items-center gap-1 text-sm font-extrabold" style={{ color: meta.done ? "#3E03B3" : "#F26A3D" }}>
-                      <meta.icon size={13} /> {meta.text}
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-extrabold" style={{ color: meta.done ? "#3E03B3" : "#F26A3D" }}>
+                      <meta.icon size={11} /> {meta.text}
                     </p>
                   </motion.button>
                 );
@@ -206,7 +206,7 @@ export function SiswaAppMateriTugas({
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">
+            <h2 className="mb-3 text-[15px] font-extrabold text-slate-900 dark:text-white">
               {tab === "materi" ? "Semua Materi" : "Semua Tugas"}
             </h2>
             <ul className="space-y-3">
@@ -217,17 +217,17 @@ export function SiswaAppMateriTugas({
                     <motion.button
                       type="button" whileTap={{ scale: 0.98 }}
                       onClick={() => openDetail(item, i)}
-                      className="flex w-full items-center gap-4 rounded-3xl bg-white p-3 text-left shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]"
+                      className="flex w-full items-center gap-3 rounded-3xl bg-white p-3 text-left shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)] dark:bg-[#1E293B]"
                     >
-                      <Tile i={i + 1} icon={tab === "materi" ? BookOpen : ClipboardList} size="h-16 w-16" iconSize={26} rounded="rounded-2xl" />
+                      <Tile i={i + 1} icon={tab === "materi" ? BookOpen : ClipboardList} size="h-14 w-14" iconSize={22} rounded="rounded-2xl" />
                       <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">{item.judul}</p>
+                        <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-900 dark:text-white">{item.judul}</p>
                         <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                           <span className="truncate">{item.mapel}</span>
                           <span>•</span>
                           <span className="shrink-0">{tab === "materi" ? formatTgl((item as MateriItem).createdAt) : formatTgl((item as TugasItem).deadline)}</span>
                         </div>
-                        <p className="mt-1 flex items-center gap-1 text-[13px] font-extrabold" style={{ color: meta.done ? "#3E03B3" : "#F26A3D" }}>
+                        <p className="mt-1 flex items-center gap-1 text-[11px] font-extrabold" style={{ color: meta.done ? "#3E03B3" : "#F26A3D" }}>
                           <meta.icon size={12} /> {meta.text}
                         </p>
                       </div>
@@ -304,15 +304,15 @@ function DetailScreen({ selected, onBack, onBuka, onKumpulkan, onLihatSubmisi }:
       </div>
 
       <div className="relative -mt-6 flex-1 rounded-t-[28px] bg-white px-5 pb-32 pt-6 dark:bg-[#0F172A]">
-        <h1 className="text-lg font-extrabold leading-tight text-slate-900 dark:text-white">{judul}</h1>
-        {infoLine && <p className="mt-2 text-lg font-extrabold" style={{ color: "#F26A3D" }}>{infoLine}</p>}
+        <h1 className="text-base font-extrabold leading-tight text-slate-900 dark:text-white">{judul}</h1>
+        {infoLine && <p className="mt-1.5 text-sm font-extrabold" style={{ color: "#F26A3D" }}>{infoLine}</p>}
 
-        <h2 className="mt-6 text-base font-extrabold text-slate-900 dark:text-white">Deskripsi</h2>
+        <h2 className="mt-5 text-[15px] font-extrabold text-slate-900 dark:text-white">Deskripsi</h2>
         <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           {deskripsi?.trim() || (isMateri ? "Belum ada deskripsi untuk materi ini." : "Belum ada deskripsi untuk tugas ini.")}
         </p>
 
-        <h2 className="mt-6 text-base font-extrabold" style={{ color: ACCENT }}>Detail</h2>
+        <h2 className="mt-5 text-[15px] font-extrabold" style={{ color: ACCENT }}>Detail</h2>
         <div className="mt-3 space-y-2.5">
           <Row icon={FileText} label="Mata Pelajaran" value={mapel} />
           {m && <Row icon={Clock} label="Diunggah" value={formatTgl(m.createdAt)} />}
@@ -333,7 +333,7 @@ function DetailScreen({ selected, onBack, onBuka, onKumpulkan, onLihatSubmisi }:
 
       <div className="fixed inset-x-0 bottom-0 z-10 bg-linear-to-t from-white via-white/95 to-transparent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-8 dark:from-[#0F172A] dark:via-[#0F172A]/95">
         <button type="button" onClick={cta.onClick} disabled={cta.disabled}
-          className="w-full rounded-xl py-4 text-base font-bold text-white shadow-[0_10px_24px_-8px_rgba(62,3,179,0.7)] transition active:scale-[0.98] disabled:opacity-50"
+          className="w-full rounded-xl py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(62,3,179,0.7)] transition active:scale-[0.98] disabled:opacity-50"
           style={{ background: ACCENT }}>
           {cta.label}
         </button>

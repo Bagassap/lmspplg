@@ -315,7 +315,7 @@ export function MateriListPage({
                 meta={(m) => ({ icon: Clock, text: formatDate(m.createdAt) })} onOpen={setDetailItem} />
               <section>
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Semua Materi</h2>
+                  <h2 className="text-[15px] font-extrabold text-slate-900 dark:text-white">Semua Materi</h2>
                   {canCreate && (
                     <button type="button" onClick={() => { setEditItem(null); setModalOpen(true); }}
                       className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white active:scale-95"
