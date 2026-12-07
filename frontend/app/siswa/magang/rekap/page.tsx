@@ -8,7 +8,7 @@ import { SiswaLaporDiriPanel } from "@/components/magang/SiswaLaporDiriPanel";
 import { SiswaLaporanPanel } from "@/components/magang/SiswaLaporanPanel";
 import { AppTabs } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
-import { KepalaHalamanPkl, SegmenPkl } from "@/components/magang/SeksiPkl";
+import { KategoriSampingPkl } from "@/components/magang/SeksiPkl";
 
 type Category = "lapor-diri" | "laporan";
 
@@ -20,13 +20,10 @@ export default function SiswaMagangRekapPage() {
   return (
     <div className="space-y-6">
 
-      <KepalaHalamanPkl judul="Rekap & Laporan">
-        <SegmenPkl className="w-[22rem]" layoutId="rekapSiswaDesktop" value={category} onChange={setCategory}
-          tabs={[{ key: "lapor-diri", label: "Lapor Diri", ikon: FileUp }, { key: "laporan", label: "Laporan Akhir", ikon: BarChart3 }]} />
-      </KepalaHalamanPkl>
-
-      <div className="space-y-4 sm:space-y-6">
-        <div className="lg:hidden">
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div>
+          <KategoriSampingPkl value={category} onChange={setCategory}
+            items={[{ key: "lapor-diri", label: "Lapor Diri", ikon: FileUp, warna: "#3E03B3" }, { key: "laporan", label: "Laporan Akhir", ikon: BarChart3, warna: "#7C3AED" }]} />
           {appMode ? (
             <div className="space-y-5 lg:hidden">
               <div>

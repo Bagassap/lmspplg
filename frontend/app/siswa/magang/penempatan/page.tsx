@@ -9,7 +9,7 @@ import { PendaftaranPklForm } from "@/components/magang/PendaftaranPklForm";
 import { StatusPenempatanSiswa } from "@/components/magang/StatusPenempatanSiswa";
 import { STATUS_PENDAFTARAN_CFG, STATUS_PENEMPATAN_CFG, type Instansi, type PendaftaranSaya, type PenempatanMagang } from "@/components/magang/types";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
-import { GRADIEN_PKL, KepalaHalamanPkl, KosongPkl, SegmenPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
+import { GRADIEN_PKL, KategoriSampingPkl, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
 
 type Kategori = "daftar" | "penempatan";
 
@@ -115,10 +115,10 @@ export default function SiswaMagangPenempatanPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <KepalaHalamanPkl judul="Penempatan PKL">
-        <SegmenPkl className="w-[22rem]" layoutId="penempatanSiswaDesktop" value={kategori} onChange={setKategori} tabs={KATEGORI} />
-      </KepalaHalamanPkl>
+    <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div>
+      <KategoriSampingPkl value={kategori} onChange={setKategori}
+        items={KATEGORI.map((k) => ({ ...k, warna: k.key === "daftar" ? "#3E03B3" : "#7C3AED" }))} />
 
       <div className="isolate flex gap-1.5 rounded-2xl bg-white p-1.5 shadow-sm dark:bg-slate-800 lg:hidden">
         {KATEGORI.map((k) => {
@@ -136,8 +136,9 @@ export default function SiswaMagangPenempatanPage() {
           );
         })}
       </div>
+      </div>
 
-    <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
       {kategori === "daftar" ? panelDaftar : panelPenempatan}
 
       <DaftarInstansiList list={instansi.list} loading={instansi.loading} judul="Daftar Instansi PKL" mode={kategori === "penempatan" ? "ditempati" : "daftar"}

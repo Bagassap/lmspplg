@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { FileText, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileText, LayoutGrid, type LucideIcon } from "lucide-react";
 
 export const GRADIEN_PKL = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 
@@ -94,6 +94,40 @@ export function KosongPkl({ ikon: Ikon, judul, children }: { ikon: LucideIcon; j
       <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Ikon size={28} /></span>
       <p className="text-lg font-extrabold text-slate-900 dark:text-white">{judul}</p>
       {children}
+    </div>
+  );
+}
+
+export function KategoriSampingPkl<T extends string>({ items, value, onChange }: {
+  items: { key: T; label: string; ikon: LucideIcon; warna?: string; badge?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:sticky lg:top-4 lg:block">
+      <div className="flex items-center gap-2 px-1 pb-3">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><LayoutGrid size={14} /></span>
+        <p className="text-sm font-bold text-slate-900 dark:text-white">Kategori</p>
+      </div>
+      <div className="space-y-2">
+        {items.map(({ key, label, ikon: Ikon, warna = "#3E03B3", badge = 0 }) => {
+          const aktif = value === key;
+          return (
+            <button key={key} type="button" onClick={() => onChange(key)}
+              className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-2.5 text-left transition-all ${aktif ? "shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-900/40"}`}
+              style={aktif ? { background: `${warna}14` } : undefined}>
+              {aktif && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ background: warna }} />}
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
+                style={aktif ? { background: warna, color: "#fff" } : { background: `${warna}1A`, color: warna }}>
+                <Ikon size={17} />
+              </span>
+              <span className={`min-w-0 flex-1 truncate text-sm ${aktif ? "font-extrabold text-slate-900 dark:text-white" : "font-semibold text-slate-600 dark:text-slate-300"}`}>{label}</span>
+              {badge > 0 && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: warna }}>{badge}</span>}
+              <ChevronRight size={15} className={`shrink-0 transition-transform ${aktif ? "translate-x-0" : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"}`} style={{ color: warna }} />
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
