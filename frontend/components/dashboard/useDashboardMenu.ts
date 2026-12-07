@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   LayoutDashboard, Megaphone, Users, Briefcase,
-  FileText, KeyRound,
+  FileText,
   Building2, ClipboardCheck, FileBarChart,
   CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList,
 } from "lucide-react";
 import type { UserPayload } from "@/lib/auth";
-import { SUPER_ADMIN_LOGIN_ID } from "@/lib/constants";
 
 export type SubItem = { href: string; label: string; icon: React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }> };
 export type MenuItem = {
@@ -27,7 +26,6 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "pengumuman",   href: "/admin/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/admin/materi",       label: "Materi",      icon: BookOpen },
     { key: "data-siswa",   href: "/admin/data-siswa",   label: "Data Siswa",  icon: Users },
-    { key: "manajemen-password", href: "/admin/manajemen-password", label: "Manajemen Password", icon: KeyRound },
     {
       key: "magang", label: "PKL", icon: Briefcase,
       submenu: [
@@ -149,7 +147,6 @@ export function useSiswaFitur(enabled = true) {
 }
 
 export function useDashboardMenu(user: UserPayload): { items: MenuItem[]; pendingResetCount: number } {
-  const isSuperAdmin = user.loginId === SUPER_ADMIN_LOGIN_ID;
   const isGuru = user.role === "GURU";
   const isSiswa = user.role === "SISWA";
 
@@ -181,7 +178,6 @@ export function useDashboardMenu(user: UserPayload): { items: MenuItem[]; pendin
 
   const items = (MENUS[user.role] ?? [])
     .filter((item) => {
-      if (item.key === "manajemen-password") return isSuperAdmin;
       if (item.key === "materi" && isGuru) return guruHasMapel !== false;
       return true;
     })

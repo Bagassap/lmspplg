@@ -130,7 +130,7 @@ export function AppMenuPage({ user }: { user: UserPayload }) {
         <Group title="Menu">
           {single.map((m) => (
             <Row key={m.key} href={m.href} icon={m.icon} label={m.label} tone={n++} locked={m.locked}
-              badge={m.key === "manajemen-password" ? pendingResetCount : undefined} />
+              badge={m.key === "data-siswa" ? pendingResetCount : undefined} />
           ))}
         </Group>
       )}

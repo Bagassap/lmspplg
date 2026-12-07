@@ -229,7 +229,7 @@ function MoreMenuItem({ item, pendingResetCount, onNavigate }: {
         <item.icon size={16} className="text-slate-500 dark:text-slate-300" />
       </span>
       <span className="flex-1">{item.label}</span>
-      {item.key === "manajemen-password" && pendingResetCount > 0 && (
+      {item.key === "data-siswa" && pendingResetCount > 0 && (
         <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-xl bg-[#3E03B3] px-1.5 text-[10px] font-bold text-white">
           {pendingResetCount > 99 ? "99+" : pendingResetCount}
         </span>

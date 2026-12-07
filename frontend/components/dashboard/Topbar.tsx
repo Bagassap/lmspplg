@@ -137,7 +137,6 @@ const PURPLE_MOBILE_HEADER_PATHS = new Set([
   "/data-siswa",
   "/catatan-siswa",
   "/pengaturan",
-  "/manajemen-password",
   "/magang/absensi",
   "/magang/penempatan",
   "/magang/pendaftaran",

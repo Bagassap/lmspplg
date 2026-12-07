@@ -46,7 +46,7 @@ function toTitleCase(str: string): string {
   return str.toLowerCase().split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-export default function ManajemenPasswordClient() {
+export default function ManajemenPasswordClient({ tertanam = false }: { tertanam?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [kelasList, setKelasList] = useState<KelasWithWali[]>([]);
@@ -134,7 +134,7 @@ export default function ManajemenPasswordClient() {
   return (
     <div>
 
-      <div className="app-hide relative -mx-4 -mt-4 lg:hidden" style={{ background: "#3E03B3" }}>
+      {!tertanam && <div className="app-hide relative -mx-4 -mt-4 lg:hidden" style={{ background: "#3E03B3" }}>
         <div className="app-header-row relative flex items-center px-4 pb-3 pt-4">
           <button type="button" onClick={() => router.push("/admin/dashboard")}
             className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25">
@@ -143,9 +143,9 @@ export default function ManajemenPasswordClient() {
           <h1 className="absolute inset-x-0 text-center text-base font-bold text-white">Manajemen Password</h1>
         </div>
         <div className="h-7 rounded-t-[28px] bg-surface dark:bg-[#0F172A]" />
-      </div>
+      </div>}
 
-      <div className="mt-0 grid grid-cols-1 items-start gap-4 lg:mt-5 lg:grid-cols-[13rem_minmax(0,1fr)_17rem] lg:gap-5 xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
+      <div className={`mt-0 grid grid-cols-1 items-start gap-4 ${tertanam ? "" : "lg:mt-5"} lg:grid-cols-[13rem_minmax(0,1fr)_17rem] lg:gap-5 xl:grid-cols-[15rem_minmax(0,1fr)_20rem]`}>
         <div className="hidden lg:block">
           <StatusFilterCard<StatusFilter>
             items={[

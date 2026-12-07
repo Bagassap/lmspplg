@@ -202,7 +202,7 @@ export function Sidebar({
                         ].join(" ")}
                       >
                         <item.icon size={16} style={{ color: active ? "#fff" : "#94a3b8" }} />
-                        {item.key === "manajemen-password" && pendingResetCount > 0 && (
+                        {item.key === "data-siswa" && pendingResetCount > 0 && (
                           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-xl bg-[#3E03B3] ring-2 ring-white dark:ring-[#1E293B]" />
                         )}
                       </span>
@@ -390,7 +390,7 @@ export function Sidebar({
                     {item.label}
                   </span>
 
-                  {item.key === "manajemen-password" && pendingResetCount > 0 && (
+                  {item.key === "data-siswa" && pendingResetCount > 0 && (
                     <span className="relative flex h-5 min-w-5 shrink-0 items-center justify-center rounded-xl bg-[#3E03B3] px-1.5 text-[10px] font-bold text-white">
                       {pendingResetCount > 99 ? "99+" : pendingResetCount}
                     </span>
