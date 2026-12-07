@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  AlertCircle, BarChart3, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Loader2,
+  AlertCircle, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Loader2,
   MessageCircle, Pencil, Pin, PinOff, Plus, Search, Trash2,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -14,7 +14,7 @@ import type { KomentarItem } from "./KomentarSection";
 import { KomentarSection } from "./KomentarSection";
 import { Avatar } from "@/components/shared/Avatar";
 import { AppMobileFrame } from "@/components/app/AppUI";
-import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
+import { KartuSamping, PanelDesktopShell, PilihanSelect } from "@/components/shared/PanelDesktop";
 import { PilMapel, GRADIEN_APP } from "@/components/materi/AppMateriTugasUI";
 import { namaOrang } from "@/lib/nama";
 import { inisial, warnaInisial } from "@/lib/inisial";
@@ -349,10 +349,8 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
 
   const tanggalAda = useMemo(() => new Set(list.map((p) => jakartaYMD(p.createdAt))), [list]);
   const hitung = (fn: (p: PengumumanItem) => boolean) => list.filter(fn).length;
-  const adaDiskusi = hitung((p) => p._count.komentar > 0);
   const mendesak = hitung((p) => p.prioritas === "MENDESAK");
   const disematkan = sorted.filter((p) => p.isPinned);
-  const totalKomentar = list.reduce((n, p) => n + p._count.komentar, 0);
 
   function bukaBaru() { setEditItem(null); setModalOpen(true); }
   function bukaDetail(p: PengumumanItem) { router.push(`${pathname.replace(/\/$/, "")}/${p.slug}`); }
@@ -419,18 +417,6 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
           )
         }
         samping={<>
-          <KartuSamping judul="Statistik Pengumuman" ikon={<BarChart3 size={18} />}>
-            <StatistikRingkas
-              persen={list.length ? Math.round((adaDiskusi / list.length) * 100) : 0}
-              labelPersen="pengumuman sudah ada diskusi"
-              status={{ teks: mendesak === 0 ? "Tidak ada yang mendesak" : `${mendesak} mendesak`, ok: mendesak === 0 }}
-              segmen={KATEGORI_PENGUMUMAN.map((k) => ({ label: k, nilai: hitung((p) => p.kategori === k), warna: gayaKategori(k).warna }))}
-              kaki={[
-                { label: "Total pengumuman", nilai: `${list.length}` },
-                { label: "Total komentar", nilai: `${totalKomentar}` },
-              ]}
-            />
-          </KartuSamping>
           <KalenderPengumuman tanggal={tanggalAda} />
         </>}
       />
