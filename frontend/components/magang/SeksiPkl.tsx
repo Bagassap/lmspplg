@@ -104,7 +104,7 @@ export function KategoriSampingPkl<T extends string>({ items, value, onChange }:
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:block lg:h-full">
+    <div className="hidden rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800 lg:sticky lg:top-4 lg:block">
       <div className="flex items-center gap-2 px-1 pb-3">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3E03B3]/10 text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><LayoutGrid size={14} /></span>
         <p className="text-sm font-bold text-slate-900 dark:text-white">Kategori</p>
