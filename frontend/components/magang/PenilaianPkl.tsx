@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, CalendarRange, ClipboardPen, Copy, Download, ExternalLink, Link2, Link2Off, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useIsAppMode } from "@/lib/pwaInstall";
+import { Building2, CalendarRange, ChevronLeft, ChevronRight, ClipboardPen, Copy, Download, ExternalLink, Link2, Link2Off, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
 import { GRADIEN_PKL, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
@@ -198,6 +200,8 @@ function LinkInstruktur({ detail, onUbah }: { detail: Detail; onUbah: (link: Det
 
 export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const toast = useToast();
+  const router = useRouter();
+  const appMode = useIsAppMode();
   const [aspek, setAspek] = useState<string[]>([]);
   const [daftar, setDaftar] = useState<Instansi[] | null>(null);
   const [cari, setCari] = useState("");
@@ -309,6 +313,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   async function pilih(id: string, paksa = false) {
     if (id === aktifId && !paksa) return;
     if (!paksa && (berubah || berubahUji) && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
+    if (typeof window !== "undefined" && window.innerWidth < 1024) window.scrollTo({ top: 0 });
     if (tabAktif !== "instansi") {
       setBerubahUji(false);
       setAktifId(id);
@@ -408,15 +413,50 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     ? <p className="rounded-3xl bg-white py-20 text-center text-xs font-semibold text-slate-500 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] dark:text-slate-400">Gagal memuat data penilaian</p>
     : <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>;
 
+  function kembaliMobile() {
+    if (!aktifId) {
+      router.push(`/${peran}/magang`);
+      return;
+    }
+    if (!bolehPindah()) return;
+    setBerubah(false);
+    setBerubahUji(false);
+    setAktifId(null);
+    setDetail(null);
+  }
+
+  const judulMobile = aktifId ? (instansiAktif?.namaTempat ?? detail?.instansi.namaTempat ?? "Penilaian PKL") : "Penilaian PKL";
+
   return (
     <div className="space-y-4 pb-24">
+      {appMode ? (
+        <div data-pkl-header className="flex items-center gap-2.5 lg:hidden">
+          <button type="button" onClick={kembaliMobile} aria-label="Kembali"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#3E03B3] shadow-[0_6px_16px_-10px_rgba(45,2,129,0.5)] dark:bg-[#1E293B] dark:text-[#C4B5FD]">
+            <ChevronLeft size={16} />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold text-slate-900 dark:text-white">{judulMobile}</h1>
+        </div>
+      ) : (
+        <div className="relative -mx-4 -mt-4 lg:hidden" style={{ background: "#3E03B3" }}>
+          <div data-pkl-header className="app-header-row relative flex items-center px-4 pb-3 pt-4">
+            <button type="button" onClick={kembaliMobile} aria-label="Kembali"
+              className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25">
+              <ChevronLeft size={18} />
+            </button>
+            <h1 className="absolute inset-x-14 truncate text-center text-base font-bold text-white">{judulMobile}</h1>
+          </div>
+          <div className="-mb-4 h-7 rounded-t-[28px] bg-surface dark:bg-[#0F172A]" />
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5 rounded-3xl bg-white p-2.5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {daftarTab.map((t) => {
             const on = t.key === tabAktif;
             return (
               <button key={t.key} type="button" data-keep-style onClick={() => gantiTab(t.key)}
-                className={`shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${on ? "shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)]" : "text-slate-500 hover:bg-slate-50 hover:text-[#6D28D9] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-[#C4B5FD]"}`}
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-[12px] font-bold transition-colors lg:px-4 lg:py-2.5 lg:text-[13px] ${on ? "shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)]" : "text-slate-500 hover:bg-slate-50 hover:text-[#6D28D9] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-[#C4B5FD]"}`}
                 style={on ? { background: GRADIEN_PKL, color: "#FFFFFF" } : undefined}>{t.label}</button>
             );
           })}
@@ -443,14 +483,14 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
-        <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4">
+        <div className={`rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4 lg:block ${aktifId ? "hidden" : ""}`}>
           {tombol}
           <div className="relative mb-3">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari instansi atau pembimbing..."
               className="w-full rounded-xl bg-slate-100 py-2.5 pl-9 pr-3 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200" />
           </div>
-          <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[calc(100vh-17rem)]">
+          <div className="space-y-1.5 pr-0.5 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto">
             {!daftar ? (
               <div className="flex justify-center py-10"><Loader2 className="animate-spin text-[#7C3AED]" /></div>
             ) : tampil.length === 0 ? (
@@ -470,13 +510,14 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
                     <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{i.pembimbing.length ? i.pembimbing.map(namaOrang).join(", ") : "Belum ada pembimbing"}</span>
                   </span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${selesai ? "bg-[#7C3AED] text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"}`}>{pr.isi}/{pr.n}</span>
+                  <ChevronRight size={14} className="shrink-0 text-slate-400 lg:hidden" />
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="min-w-0 space-y-4">
+        <div className={`min-w-0 space-y-4 lg:block ${aktifId ? "" : "hidden"}`}>
           {!aktifId ? (
             <KosongPkl ikon={ClipboardPen} judul="Pilih instansi PKL" />
           ) : tabAktif === "rekap" ? (
@@ -611,7 +652,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
       </div>
 
       {tabAktif === "instansi" && detail && berubah && (
-        <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-4">
           <div className="flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-4 pr-2.5 shadow-[0_18px_40px_-12px_rgba(45,2,129,0.55)] dark:bg-[#1E293B]">
             <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Ada perubahan yang belum disimpan</span>
             <button type="button" data-keep-style disabled={simpan} onClick={kirim}

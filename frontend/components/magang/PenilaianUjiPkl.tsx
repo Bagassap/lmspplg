@@ -37,12 +37,12 @@ export async function json<T>(r: Response): Promise<T> {
 
 export function HeroInstansi({ nama, pembimbing, jumlah }: { nama: string; pembimbing: string[]; jumlah: number }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl p-5 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)]" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+    <div className="relative overflow-hidden rounded-3xl p-4 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)] lg:p-5" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
       <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
       <div className="relative flex items-center gap-3.5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><Building2 size={22} /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl lg:h-12 lg:w-12" style={{ background: "rgba(255,255,255,0.16)" }}><Building2 size={18} /></span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>{nama}</p>
+          <p className="truncate text-[15px] font-extrabold leading-tight lg:text-lg" style={{ color: "#FFFFFF" }}>{nama}</p>
           <p className="mt-0.5 truncate text-xs font-medium" style={{ color: "rgba(255,255,255,0.8)" }}>
             Pembimbing: {pembimbing.length ? pembimbing.map(namaOrang).join(", ") : "belum ada"}
           </p>
@@ -240,7 +240,7 @@ export function UjiPkl({ data, tempatMagangId, namaInstansi, tp, onSimpan, onBer
       </SeksiPkl>
 
       {kotor.size > 0 && (
-        <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-4">
           <div className="flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-4 pr-2.5 shadow-[0_18px_40px_-12px_rgba(45,2,129,0.55)] dark:bg-[#1E293B]">
             <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Ada perubahan yang belum disimpan</span>
             <button type="button" data-keep-style disabled={simpan} onClick={kirim}
