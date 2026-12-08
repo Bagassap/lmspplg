@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Award, Check, Download, Eye, Hash, ImageIcon, Loader2, RotateCcw, Search, Sparkles, Upload, X } from "lucide-react";
+import { Award, Check, ChevronLeft, ChevronRight, Download, Eye, Hash, ImageIcon, Loader2, RotateCcw, Search, Sparkles, Upload, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { useIsAppMode } from "@/lib/pwaInstall";
-import { namaOrang } from "@/lib/nama";
+import { namaOrang, namaSiswa } from "@/lib/nama";
+import { Avatar } from "@/components/shared/Avatar";
+import { JudulKolom } from "@/components/shared/JudulKolom";
+import { PageSizeToggle, paginate } from "@/components/shared/PageSizeToggle";
 
 const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 const FORMAT_AWAL = "C.{no}/SMK.NU/XXIII.10/2026";
@@ -156,6 +159,8 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
   const [otomatis, setOtomatis] = useState(false);
   const [lihat, setLihat] = useState<BarisSertifikat | null>(null);
   const [unduh, setUnduh] = useState<string | null>(null);
+  const [hal, setHal] = useState(0);
+  const [ukuranHalaman, setUkuranHalaman] = useState<number>(25);
 
   const terapkan = useCallback((ok: boolean, d: unknown) => {
     if (!ok || !Array.isArray(d)) {
@@ -232,6 +237,9 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
     }
   }
 
+  const halAktif = Math.min(hal, Math.max(0, Math.ceil(tampil.length / (Number.isFinite(ukuranHalaman) ? ukuranHalaman : Math.max(1, tampil.length))) - 1));
+  const halaman = paginate(tampil, halAktif, ukuranHalaman);
+
   const urlPdf = (b: BarisSertifikat) => `/api/ujian-ukk/sertifikat/${encodeURIComponent(b.siswaId)}/pdf`;
 
   function bukaLihat(b: BarisSertifikat) {
@@ -301,7 +309,7 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
                 {FILTER.map((f) => {
                   const on = filter === f.key;
                   return (
-                    <button key={f.key} type="button" data-keep-style onClick={() => setFilter(f.key)}
+                    <button key={f.key} type="button" data-keep-style onClick={() => { setFilter(f.key); setHal(0); }}
                       className={`shrink-0 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition-colors ${on ? "" : "bg-slate-100 text-slate-600 hover:text-[#6D28D9] dark:bg-slate-800 dark:text-slate-300"}`}
                       style={on ? { background: GRADIEN, color: "#FFFFFF" } : undefined}>
                       {f.label} <span className="opacity-75">{f.jumlah}</span>
@@ -311,64 +319,114 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
               </div>
               <div className="relative sm:ml-auto sm:w-72">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama, NIS, kelas, nomor..."
+                <input value={cari} onChange={(e) => { setCari(e.target.value); setHal(0); }} placeholder="Cari nama, NIS, kelas, nomor..."
                   className="w-full rounded-xl bg-slate-100 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200" />
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-slate-50 p-1.5 dark:bg-slate-800/40">
-              {tampil.length === 0 ? (
-                <p className="py-14 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">Tidak ada siswa</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {tampil.map((b) => {
-                    const dinilai = b.rataRata !== null;
-                    const siap = dinilai && !!b.nomor;
-                    const berubah = (draf[b.siswaId] ?? "") !== (b.nomor ?? "");
-                    return (
-                      <li key={b.siswaId} className="grid grid-cols-1 items-center gap-2.5 rounded-xl bg-white p-3 shadow-[0_4px_14px_-10px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:grid-cols-[minmax(0,1.4fr)_5.5rem_minmax(0,1.6fr)_auto]">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[12px] font-extrabold" style={{ background: GRADIEN, color: "#FFFFFF" }}>{b.nama.charAt(0).toUpperCase()}</span>
-                          <div className="min-w-0">
-                            <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{namaOrang(b.nama)}</p>
-                            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{b.kelas} · {b.nis}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 lg:justify-center">
-                          {dinilai ? (
-                            <span className="rounded-lg bg-[#7C3AED]/10 px-2.5 py-1 text-xs font-extrabold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]" title={b.tahapan ?? undefined}>{fmtNilai(b.rataRata!)}</span>
-                          ) : (
-                            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Belum dinilai</span>
-                          )}
-                        </div>
-                        {bisaEdit ? (
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <input value={draf[b.siswaId] ?? ""} placeholder="Nomor sertifikat"
-                              onChange={(e) => setDraf((d) => ({ ...d, [b.siswaId]: e.target.value }))}
-                              onKeyDown={(e) => { if (e.key === "Enter") void simpanNomor(b); }}
-                              className="min-w-0 flex-1 rounded-lg bg-slate-100 px-3 py-2 font-mono text-[11.5px] text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100" />
-                            <button type="button" data-keep-style disabled={!berubah || simpan === b.siswaId} onClick={() => simpanNomor(b)} aria-label="Simpan nomor"
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-35" style={{ background: GRADIEN, color: "#FFFFFF" }}>
-                              {simpan === b.siswaId ? <Loader2 size={13} className="animate-spin" /> : <Check size={14} />}
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="truncate font-mono text-[11.5px] text-slate-600 dark:text-slate-300">{b.nomor ?? "Belum bernomor"}</p>
-                        )}
-                        <div className="flex items-center gap-1.5 lg:justify-end">
-                          <button type="button" disabled={!siap} onClick={() => bukaLihat(b)} title={siap ? "Lihat sertifikat" : dinilai ? "Isi nomor dulu" : "Belum ada nilai UKK eksternal"}
-                            className="flex items-center gap-1.5 rounded-lg bg-[#7C3AED]/10 px-3 py-2 text-[11px] font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/15 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-                            <Eye size={13} /> Lihat
-                          </button>
-                          <button type="button" data-keep-style disabled={!siap || unduh === b.siswaId} onClick={() => unduhSatu(b)}
-                            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold disabled:cursor-not-allowed disabled:opacity-35" style={{ background: GRADIEN, color: "#FFFFFF" }}>
-                            {unduh === b.siswaId ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} Unduh
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+              <div className="min-h-0 flex-1 overflow-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead className="sticky top-0 z-10">
+                    <tr style={{ backgroundColor: "#0F172A" }}>
+                      {[
+                        { l: "No", c: "w-12 text-center", t: true },
+                        { l: "Nama", c: "" },
+                        { l: "NIS", c: "w-28" },
+                        { l: "Kelas", c: "w-28" },
+                        { l: "Nilai", c: "w-24 text-center", t: true },
+                        { l: "Nomor Sertifikat", c: "w-[30%]" },
+                        { l: "Aksi", c: "w-48 text-right", k: true },
+                      ].map((h) => (
+                        <th key={h.l} className={`px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white ${h.c}`}>
+                          <JudulKolom tengah={h.t} kanan={h.k}>{h.l}</JudulKolom>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+                    {tampil.length === 0 ? (
+                      <tr><td colSpan={7} className="py-14 text-center text-sm font-medium text-slate-400 dark:text-slate-500">Tidak ada siswa</td></tr>
+                    ) : halaman.pageItems.map((b, idx) => {
+                      const dinilai = b.rataRata !== null;
+                      const siap = dinilai && !!b.nomor;
+                      const berubah = (draf[b.siswaId] ?? "") !== (b.nomor ?? "");
+                      return (
+                        <tr key={b.siswaId} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                          <td className="px-3 py-3 text-center text-[11px] font-bold text-slate-300 dark:text-slate-600">{halaman.start + idx}</td>
+                          <td className="px-3 py-3">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <Avatar nama={b.nama} sizePx={34} fallbackBg="#3E03B3" textClassName="text-[10px] font-extrabold" />
+                              <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{namaSiswa(b.nama)}</p>
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 text-xs font-medium tabular-nums text-slate-400 dark:text-slate-500">{b.nis}</td>
+                          <td className="px-3 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300">{b.kelas}</td>
+                          <td className="px-3 py-3 text-center">
+                            {dinilai ? (
+                              <span className="inline-block rounded-lg bg-[#7C3AED]/10 px-2.5 py-1 text-xs font-extrabold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]" title={b.tahapan ?? undefined}>{fmtNilai(b.rataRata!)}</span>
+                            ) : (
+                              <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">Belum dinilai</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3">
+                            {bisaEdit ? (
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <input value={draf[b.siswaId] ?? ""} placeholder="Nomor sertifikat"
+                                  onChange={(e) => setDraf((d) => ({ ...d, [b.siswaId]: e.target.value }))}
+                                  onKeyDown={(e) => { if (e.key === "Enter") void simpanNomor(b); }}
+                                  className="min-w-0 flex-1 rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-[11.5px] text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100" />
+                                <button type="button" data-keep-style disabled={!berubah || simpan === b.siswaId} onClick={() => simpanNomor(b)} aria-label="Simpan nomor" title="Simpan nomor"
+                                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg disabled:opacity-30" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
+                                  {simpan === b.siswaId ? <Loader2 size={12} className="animate-spin" /> : <Check size={13} />}
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="block truncate font-mono text-[11.5px] text-slate-600 dark:text-slate-300">{b.nomor ?? "—"}</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button type="button" disabled={!siap} onClick={() => bukaLihat(b)} title={siap ? "Lihat sertifikat" : dinilai ? "Isi nomor dulu" : "Belum ada nilai UKK eksternal"}
+                                className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition-all hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
+                                <Eye size={11} /> Lihat
+                              </button>
+                              <button type="button" data-keep-style disabled={!siap || unduh === b.siswaId} onClick={() => unduhSatu(b)}
+                                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-35" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
+                                {unduh === b.siswaId ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />} Unduh
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {tampil.length > 0 && (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-700/40">
+                  <span className="text-xs text-slate-400 dark:text-slate-500">{halaman.start}–{halaman.end} dari {tampil.length}</span>
+                  <div className="flex items-center gap-2.5">
+                    <PageSizeToggle value={ukuranHalaman} onChange={(v) => { setUkuranHalaman(v); setHal(0); }} />
+                    {halaman.pageCount > 1 && (
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => setHal((p) => Math.max(0, p - 1))} disabled={halAktif === 0} aria-label="Sebelumnya"
+                          className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-slate-700"><ChevronLeft size={14} /></button>
+                        {Array.from({ length: halaman.pageCount }, (_, i) => i)
+                          .filter((i) => i === 0 || i === halaman.pageCount - 1 || Math.abs(i - halAktif) <= 1)
+                          .map((i, k, arr) => (
+                            <span key={i} className="flex items-center">
+                              {k > 0 && arr[k - 1] !== i - 1 && <span className="px-1 text-xs font-semibold text-slate-300 dark:text-slate-600">…</span>}
+                              <button type="button" onClick={() => setHal(i)}
+                                className={`flex h-7 w-7 items-center justify-center rounded-xl text-xs font-bold transition-colors ${i === halAktif ? "bg-[#3E03B3] text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"}`}>{i + 1}</button>
+                            </span>
+                          ))}
+                        <button type="button" onClick={() => setHal((p) => Math.min(halaman.pageCount - 1, p + 1))} disabled={halAktif >= halaman.pageCount - 1} aria-label="Berikutnya"
+                          className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-slate-700"><ChevronRight size={14} /></button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </div>
