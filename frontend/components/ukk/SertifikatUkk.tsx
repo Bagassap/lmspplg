@@ -256,26 +256,13 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
   return (
     <div className="fixed inset-0 z-70 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl dark:bg-slate-900 sm:rounded-3xl">
-        <div className="relative shrink-0 overflow-hidden px-5 pb-5 pt-5 sm:px-7" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+        <div className="relative shrink-0 overflow-hidden px-5 py-4 sm:px-7" style={{ background: GRADIEN, color: "#FFFFFF" }}>
           <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
           <div className="relative flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><Award size={20} /></span>
             <p className="min-w-0 flex-1 truncate text-lg font-extrabold" style={{ color: "#FFFFFF" }}>Sertifikat UKK</p>
             <button type="button" data-keep-style onClick={onClose} aria-label="Tutup"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}><X size={16} /></button>
-          </div>
-          <div className="relative mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {[
-              { label: "Siswa XII", nilai: ringkas.total },
-              { label: "Siap diunduh", nilai: ringkas.siap },
-              { label: "Belum bernomor", nilai: ringkas.tanpaNomor },
-              { label: "Belum dinilai", nilai: ringkas.belum },
-            ].map((t) => (
-              <div key={t.label} className="rounded-2xl px-3.5 py-2.5" style={{ background: "rgba(255,255,255,0.12)" }}>
-                <p className="text-lg font-extrabold leading-none" style={{ color: "#FFFFFF" }}>{data ? t.nilai : "–"}</p>
-                <p className="mt-1 truncate text-[11px] font-semibold" style={{ color: "rgba(255,255,255,0.78)" }}>{t.label}</p>
-              </div>
-            ))}
           </div>
         </div>
 
