@@ -15,7 +15,7 @@ export class CreateUserDto {
 
   @ValidateIf((o) => o.role !== 'SISWA')
   @IsString()
-  @MinLength(8, { message: 'Password minimal 8 karakter' })
+  @MinLength(6, { message: 'Password minimal 6 karakter' })
   password?: string;
 
   @ValidateIf((o) => o.role === 'GURU')
