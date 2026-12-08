@@ -4,6 +4,7 @@ import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { UnduhSemuaTask } from "@/components/ukk/UnduhSemuaTask";
 import { NilaiSemuaModal } from "@/components/ukk/NilaiSemuaModal";
+import { SertifikatUkkModal } from "@/components/ukk/SertifikatUkk";
 import { RekapPengumpulan } from "@/components/ukk/RekapPengumpulan";
 import { isTaskAktif, formatRentang, daftarTanggal } from "@/lib/ukkWaktu";
 import { KategoriUkk, UkkSelInfo, UkkSelProgres, UkkThead } from "@/components/ukk/UkkTabel";
@@ -14,6 +15,7 @@ import dynamic from "next/dynamic";
 import {
   CalendarDays, FileText, BookOpen, Loader2, Trophy,
   ChevronLeft, ChevronRight, X, Search, MapPin, User,
+  Award,
 } from "lucide-react";
 import { todayJakarta } from "@/components/absensi-harian/shared";
 import { AppTabs, APP_ACCENT, APP_SOFT } from "@/components/app/AppUI";
@@ -61,6 +63,7 @@ export default function GuruJadwalSoalPage() {
   const [tab, setTab]                 = useState<"active"|"completed"|"all">("all");
   const [taskSearch, setTaskSearch]   = useState("");
   const [openNilai, setOpenNilai] = useState(false);
+  const [openSertifikat, setOpenSertifikat] = useState(false);
   const [submisiModalTahapan, setSubmisiModalTahapan] = useState<Tahapan | null>(null);
   const [openJadwalModal, setOpenJadwalModal] = useState(false);
   const [openSoalModal,   setOpenSoalModal]   = useState(false);
@@ -215,6 +218,7 @@ export default function GuruJadwalSoalPage() {
             <div>
             <KategoriUkk items={[
               { label: "Nilai Siswa", ikon: Trophy, warna: "#3E03B3", info: "Rekap nilai semua task", onClick: () => setOpenNilai(true) },
+              { label: "Sertifikat UKK", ikon: Award, warna: "#7C3AED", info: "Lihat dan unduh sertifikat", onClick: () => setOpenSertifikat(true) },
               { label: "Soal UKK", ikon: FileText, warna: "#F26A3D", info: "Berkas soal", onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
             ]} />
 
@@ -229,6 +233,7 @@ export default function GuruJadwalSoalPage() {
                     <div className="mt-4 grid grid-cols-2 gap-3">
                       {[
                         { label: "Nilai Siswa", sub: "Lihat nilai", icon: Trophy, tone: "sky" as const, onClick: () => setOpenNilai(true) },
+                        { label: "Sertifikat", sub: "Sertifikat UKK", icon: Award, tone: "violet" as const, onClick: () => setOpenSertifikat(true) },
                         { label: "Soal UKK", sub: `${totalSoal} soal`, icon: FileText, tone: "violet" as const, onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
                       ].map((b) => (
                         <button key={b.label} type="button" onClick={b.onClick}
@@ -453,6 +458,7 @@ export default function GuruJadwalSoalPage() {
           )})()}
 
       {openNilai && <NilaiSemuaModal onClose={() => setOpenNilai(false)} />}
+      {openSertifikat && <SertifikatUkkModal bisaEdit={false} onClose={() => setOpenSertifikat(false)} />}
 
       <AnimatePresence>
         {submisiModalTahapan && (() => {

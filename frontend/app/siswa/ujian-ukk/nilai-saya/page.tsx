@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Award, Download, Loader2, Lock, Send, Trophy } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { ASPEK_NILAI, type PenilaianUkk } from "@/lib/ukkAspek";
+import { KartuSertifikatSaya } from "@/components/ukk/SertifikatUkk";
 
 type Row = { id: string; tahapan?: { id: string; judul: string }; penilaian?: PenilaianUkk | null };
 
@@ -72,6 +73,7 @@ export default function SiswaUkkNilaiSayaPage() {
 
   return (
     <div className="space-y-4 pb-4">
+      <KartuSertifikatSaya />
       {rataSemua !== null && terlihat.length > 1 && (
         <div className="flex justify-end">
           <div className="flex items-center gap-2 rounded-2xl bg-[#EFE9FD] px-4 py-2 dark:bg-[#3E03B3]/30">

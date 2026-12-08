@@ -166,6 +166,7 @@ model Siswa {
   absensiHarian     AbsensiHarian[]
   catatanSiswa      CatatanSiswa[]
   tugasSubmisi      TugasSubmisi[]
+  sertifikatUkk     SertifikatUKK?
 
   @@map("siswa")
 }
@@ -868,6 +869,17 @@ model NilaiUKK {
 
   @@unique([jadwalId, siswaId])
   @@map("nilai_ukk")
+}
+
+model SertifikatUKK {
+  id        String   @id @default(cuid())
+  siswaId   String   @unique
+  siswa     Siswa    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  nomor     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sertifikat_ukk")
 }
 
 model PengaturanSistem {

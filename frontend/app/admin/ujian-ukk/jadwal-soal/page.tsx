@@ -5,6 +5,7 @@ import { KategoriUkk, UkkSelInfo, UkkSelProgres, UkkThead } from "@/components/u
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
 import { UnduhSemuaTask } from "@/components/ukk/UnduhSemuaTask";
 import { NilaiSemuaModal } from "@/components/ukk/NilaiSemuaModal";
+import { SertifikatUkkModal } from "@/components/ukk/SertifikatUkk";
 import { RekapPengumpulan } from "@/components/ukk/RekapPengumpulan";
 import { DateInputID } from "@/components/shared/DateInputID";
 import { isTaskAktif, formatRentang, daftarTanggal } from "@/lib/ukkWaktu";
@@ -17,6 +18,7 @@ import {
   MapPin, User, Send, CheckCircle,
   AlertCircle, X, Pencil, BookOpen, ChevronLeft,
   ChevronRight, CloudUpload, Download, Loader2, Search,
+  Award,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -490,6 +492,7 @@ export default function AdminJadwalSoalPage() {
   const [openTahapan, setOpenTahapan]               = useState(false);
   const [openSoal, setOpenSoal]                     = useState(false);
   const [openNilai, setOpenNilai] = useState(false);
+  const [openSertifikat, setOpenSertifikat] = useState(false);
   const [openJadwalModal, setOpenJadwalModal]       = useState(false);
   const [openSoalModal, setOpenSoalModal]           = useState(false);
   const [openTambahJadwal, setOpenTambahJadwal]     = useState(false);
@@ -749,6 +752,7 @@ export default function AdminJadwalSoalPage() {
             <div>
             <KategoriUkk items={[
               { label: "Nilai Siswa", ikon: Download, warna: "#3E03B3", info: "Rekap nilai semua task", onClick: () => setOpenNilai(true) },
+              { label: "Sertifikat UKK", ikon: Award, warna: "#7C3AED", info: "Lihat dan unduh sertifikat", onClick: () => setOpenSertifikat(true) },
               { label: "Soal UKK", ikon: FileText, warna: "#F26A3D", info: `${totalSoal} soal`, onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
             ]} />
 
@@ -763,6 +767,7 @@ export default function AdminJadwalSoalPage() {
                     <div className="mt-4 grid grid-cols-2 gap-3">
                       {[
                         { label: "Nilai Siswa", sub: "Lihat nilai", icon: Download, tone: "sky" as const, onClick: () => setOpenNilai(true) },
+                        { label: "Sertifikat", sub: "Sertifikat UKK", icon: Award, tone: "violet" as const, onClick: () => setOpenSertifikat(true) },
                         { label: "Soal UKK", sub: `${totalSoal} soal`, icon: FileText, tone: "violet" as const, onClick: () => { setSoalSoalIdx(0); setOpenSoalModal(true); } },
                       ].map((b) => (
                         <button key={b.label} type="button" onClick={b.onClick}
@@ -1050,6 +1055,7 @@ export default function AdminJadwalSoalPage() {
       </AnimatePresence>
 
       {openNilai && <NilaiSemuaModal onClose={() => setOpenNilai(false)} />}
+      {openSertifikat && <SertifikatUkkModal bisaEdit={true} onClose={() => setOpenSertifikat(false)} />}
 
       <TahapanModal open={openTahapan} onClose={() => { setOpenTahapan(false); setEditTarget(null); }} onSave={saveTahapan}
         initial={editTarget ? { hariKe: editTarget.hariKe, judul: editTarget.judul, tanggal: editTarget.tanggal.slice(0, 10), tanggalSelesai: editTarget.tanggalSelesai ? editTarget.tanggalSelesai.slice(0, 10) : "", jamMulai: editTarget.jamMulai, jamSelesai: editTarget.jamSelesai, lokasi: editTarget.lokasi, penguji: editTarget.penguji ?? "", keterangan: editTarget.keterangan ?? "", driveLink: editTarget.driveLink ?? "" } : undefined} />
