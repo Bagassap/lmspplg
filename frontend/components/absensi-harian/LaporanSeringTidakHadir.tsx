@@ -69,7 +69,7 @@ function StatPill({
   );
 }
 
-export function LaporanSeringTidakHadir({ kelasId, kelasNama, compact, cta, sumber = "harian" }: { kelasId: string; kelasNama?: string; compact?: boolean; cta?: boolean; sumber?: "harian" | "pkl" }) {
+export function LaporanSeringTidakHadir({ kelasId, kelasNama, compact, cta, ringkas, sumber = "harian" }: { kelasId: string; kelasNama?: string; compact?: boolean; cta?: boolean; ringkas?: boolean; sumber?: "harian" | "pkl" }) {
   const [periode, setPeriode] = useState<PeriodeLaporan>("mingguan");
   const [data, setData] = useState<LaporanData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,6 +110,44 @@ export function LaporanSeringTidakHadir({ kelasId, kelasNama, compact, cta, sumb
           </div>
           <ArrowRight size={16} className="shrink-0 text-slate-400" />
         </button>
+      ) : ringkas ? (
+      <div className="card-pisah flex flex-col rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#FFE9E2", color: "#E8562B" }}>
+              <TrendingDown size={18} />
+            </span>
+            <p className="truncate text-sm font-bold text-slate-800 dark:text-white">Siswa Bermasalah</p>
+          </div>
+          <div className="flex shrink-0 rounded-lg bg-slate-100 p-1 dark:bg-slate-700">
+            {([
+              { key: "mingguan", label: "7 Hari" },
+              { key: "bulanan", label: "30 Hari" },
+            ] as { key: PeriodeLaporan; label: string }[]).map((opt) => (
+              <button key={opt.key} type="button" onClick={() => setPeriode(opt.key)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${periode === opt.key ? "bg-[#3E03B3] text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`}>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mb-3 mt-4 grid grid-cols-3 gap-2">
+          {[
+            { v: loading ? "…" : String(totalBermasalah), l: "Siswa" },
+            { v: loading ? "…" : `${alpaTertinggi}x`, l: "Alpa terbanyak" },
+            { v: loading ? "…" : rows.length ? `${rataKehadiran}%` : "–", l: "Rata hadir" },
+          ].map((t) => (
+            <div key={t.l} className="rounded-2xl bg-slate-50 px-2 py-2.5 text-center dark:bg-slate-700/60">
+              <p className="text-base font-extrabold leading-none text-slate-900 dark:text-white">{t.v}</p>
+              <p className="mt-1 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{t.l}</p>
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={() => setShowModal(true)} disabled={loading || rows.length === 0}
+          className="mt-auto flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#3E03B3]/10 px-3 py-2.5 text-xs font-bold text-[#3E03B3] transition-colors hover:bg-[#3E03B3]/15 disabled:cursor-default disabled:opacity-60 dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">
+          {!loading && rows.length === 0 ? <><ShieldCheck size={13} /> Tidak ada siswa bermasalah</> : <>Lihat daftar siswa <ArrowRight size={12} /></>}
+        </button>
+      </div>
       ) : compact ? (
         <button type="button" onClick={() => setShowModal(true)}
           className="flex w-full items-center gap-3 rounded-2xl bg-[#F6FEE8] p-3 text-left dark:bg-slate-700">
