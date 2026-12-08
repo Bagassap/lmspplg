@@ -10,7 +10,6 @@ import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from
 import { useToast } from "@/components/shared/ToastSystem";
 
 import { KelolaTempatModal } from "@/components/magang/KelolaTempatModal";
-import { TetapkanGuruModal } from "@/components/magang/TetapkanGuruModal";
 import { PenempatanTempatModal } from "@/components/magang/PenempatanTempatModal";
 import { FormSiswaModal } from "@/components/magang/FormSiswaModal";
 import { PengajuanPklModal } from "@/components/magang/PengajuanPklModal";
@@ -48,7 +47,6 @@ export default function AdminMagangPenempatanPage() {
   const [guruList, setGuruList] = useState<GuruOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [showKelolaTempat, setShowKelolaTempat] = useState(false);
-  const [tetapkanRows, setTetapkanRows] = useState<PenempatanMagang[] | null>(null);
   const [pengajuanRows, setPengajuanRows] = useState<PenempatanMagang[] | null>(null);
   const [editTarget, setEditTarget] = useState<PenempatanMagang | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -535,7 +533,7 @@ export default function AdminMagangPenempatanPage() {
             menunggu={penempatanList.filter((p) => p.tempatMagang.id === grupBuka.id && p.status === "MENUNGGU")}
             guruList={guruList}
             onVerifikasiInstansi={(siap, guruId) => verifikasiInstansi(grupBuka.id, grupBuka.nama, siap, guruId)}
-            onPeriksa={(p) => setPengajuanRows([p])} onTetapkanGuru={setTetapkanRows}
+            onPeriksa={(p) => setPengajuanRows([p])} onGuruTersimpan={() => { loadPenempatan(); loadTempat(); }}
             onUbahStatus={ubahStatus} onBatalVerifikasi={batalVerifikasi} onEdit={setEditTarget} onHapus={hapus}
             onClose={() => setBukaTempat(null)} />
         )}
@@ -553,14 +551,6 @@ export default function AdminMagangPenempatanPage() {
             rows={pengajuanRows}
             onClose={() => setPengajuanRows(null)}
             onBatalVerifikasi={batalVerifikasi}
-            onSaved={() => { loadPenempatan(); loadTempat(); }}
-          />
-        )}
-        {tetapkanRows && (
-          <TetapkanGuruModal
-            rows={tetapkanRows}
-            guruList={guruList}
-            onClose={() => setTetapkanRows(null)}
             onSaved={() => { loadPenempatan(); loadTempat(); }}
           />
         )}
