@@ -8,7 +8,7 @@ import {
   Bell, AlertCircle, RefreshCw, ChevronRight, ArrowRight,
   TrendingUp, Megaphone, ClipboardCheck, BookOpen, Briefcase, FileText, PieChart,
 } from "lucide-react";
-import { HeroDashboard, KartuDashboard, LihatSemua, LegendaDashboard, AksiCepatDashboard, DaftarPengumumanDashboard, KosongDashboard, GRADIEN_DASHBOARD } from "@/components/dashboard/DesktopDashboard";
+import { HeroDashboard, KartuDashboard, LegendaDashboard, AksiCepatDashboard, KosongDashboard, StatistikKehadiran } from "@/components/dashboard/DesktopDashboard";
 import { KehadiranAreaChart } from "@/components/dashboard/KehadiranAreaChart";
 import { StatisticRainbow } from "@/components/dashboard/StatisticRainbow";
 import { timeAgo } from "@/components/dashboard/ActivityList";
@@ -117,7 +117,7 @@ export default function GuruDashboardPage() {
   return (
     <>
     <div className="hidden space-y-5 lg:block">
-      <HeroDashboard nama={user.nama} pengajar chip="Guru" tiles={[
+      <HeroDashboard nama={user.nama} tiles={[
         { label: "Siswa diampu", nilai: data.siswaAmpu, ikon: Users, href: "/guru/data-siswa" },
         { label: "Kelas wali", nilai: kelasWali.length, ikon: GraduationCap },
         { label: "Hadir hari ini", nilai: data.kehadiran.hadir, ikon: TrendingUp, href: "/guru/absensi-harian" },
@@ -141,28 +141,10 @@ export default function GuruDashboardPage() {
             : <KehadiranAreaChart data={data.weeklyAbsensi} />}
         </KartuDashboard>
         <KartuDashboard ikon={PieChart} judul="Statistik Kehadiran" delay={0.25}>
-          <StatisticRainbow hadir={hadirCount} sakit={sakit} izin={izin} alpha={alpha} total={data.kehadiran.total} />
+          <StatistikKehadiran hadir={hadirCount} sakit={sakit} izin={izin} alpa={alpha} total={data.kehadiran.total} />
         </KartuDashboard>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-stretch gap-5">
-        <KartuDashboard ikon={Megaphone} judul="Pengumuman Terbaru" delay={0.3} aksi={<LihatSemua href="/guru/pengumuman" />}>
-          <DaftarPengumumanDashboard items={data.pengumuman} onOpen={setSelectedSlug} />
-        </KartuDashboard>
-        <KartuDashboard ikon={GraduationCap} judul="Kelas Wali Saya" delay={0.35} aksi={<LihatSemua href="/guru/absensi-harian" teks="Absensi" />}>
-          {kelasWali.length === 0 ? <KosongDashboard ikon={GraduationCap} teks="Anda belum menjadi wali kelas" /> : (
-            <ul className="space-y-1.5">
-              {kelasWali.map((k) => (
-                <li key={k.id} className="flex items-center gap-3 rounded-2xl bg-slate-50 p-2.5 dark:bg-slate-800/50">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[12px] font-extrabold" style={{ background: GRADIEN_DASHBOARD, color: "#FFFFFF" }}>{k.nama.charAt(0)}</span>
-                  <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-white">{k.nama}</p>
-                  <span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[10px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">Wali</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </KartuDashboard>
-      </div>
     </div>
 
     {appMode ? (

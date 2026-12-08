@@ -7,9 +7,9 @@ import {
   CheckCircle2, XCircle, MinusCircle, TrendingUp,
   Bell, AlertCircle, RefreshCw, ChevronRight, ArrowRight,
   Thermometer, Megaphone, ClipboardCheck, GraduationCap,
-  BookOpen, NotebookPen, FileText, Briefcase, School, PieChart, type LucideIcon,
+  BookOpen, NotebookPen, FileText, Briefcase, PieChart,
 } from "lucide-react";
-import { HeroDashboard, KartuDashboard, LihatSemua, AksiCepatDashboard, DaftarPengumumanDashboard, GRADIEN_DASHBOARD } from "@/components/dashboard/DesktopDashboard";
+import { HeroDashboard, KartuDashboard, LihatSemua, AksiCepatDashboard, DaftarPengumumanDashboard, StatistikKehadiran } from "@/components/dashboard/DesktopDashboard";
 import { StatisticRainbow } from "@/components/dashboard/StatisticRainbow";
 import { useRouter } from "next/navigation";
 import { timeAgo } from "@/components/dashboard/ActivityList";
@@ -52,26 +52,6 @@ function ViewAll({ href }: { href: string }) {
       style={{ color: P }}>
       Lihat Semua <ChevronRight size={12} />
     </Link>
-  );
-}
-
-function InfoSiswa({ ikon: Ikon, label, nilai, ket, href, delay = 0 }: { ikon: LucideIcon; label: string; nilai: string; ket: string; href?: string; delay?: number }) {
-  const isi = (
-    <>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: GRADIEN_DASHBOARD, color: "#FFFFFF" }}><Ikon size={20} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-[16px] font-extrabold text-slate-900 dark:text-white">{nilai}</p>
-        <p className="mt-0.5 truncate text-[11.5px] text-slate-500 dark:text-slate-400">{ket}</p>
-      </div>
-      {href && <ChevronRight size={16} className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#7C3AED] dark:text-slate-600" />}
-    </>
-  );
-  const cls = "group flex h-full items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]";
-  return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay }}>
-      {href ? <Link href={href} className={`${cls} transition-shadow hover:shadow-[0_14px_30px_-16px_rgba(62,3,179,0.55)]`}>{isi}</Link> : <div className={cls}>{isi}</div>}
-    </motion.div>
   );
 }
 
@@ -126,8 +106,7 @@ export default function SiswaDashboardPage() {
 
   if (!data || !user) return null;
 
-  const { absensi, magang } = data;
-  const belumMagang = magang.status === "BELUM_MAGANG";
+  const { absensi } = data;
 
   return (
     <>
@@ -265,7 +244,7 @@ export default function SiswaDashboardPage() {
       )}
 
       <div className="hidden space-y-5 lg:block">
-        <HeroDashboard nama={user.nama} chip={data.kelas || "Siswa"} tiles={[
+        <HeroDashboard nama={user.nama} tiles={[
           { label: "Hadir", nilai: absensi.hadir, ikon: CheckCircle2, href: "/siswa/absensi-harian" },
           { label: "Sakit", nilai: absensi.sakit, ikon: Thermometer },
           { label: "Izin", nilai: absensi.izin, ikon: FileText },
@@ -283,19 +262,11 @@ export default function SiswaDashboardPage() {
         ]} />
 
         <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-stretch gap-5">
-          <div className="flex min-w-0 flex-col gap-5 [&>*:last-child]:flex-1">
-            <div className="grid grid-cols-2 gap-5">
-              <InfoSiswa ikon={School} label="Kelas saya" nilai={data.kelas || "-"} ket={`Wali kelas: ${data.waliKelas ? namaOrang(data.waliKelas) : "-"}`} delay={0.2} />
-              <InfoSiswa ikon={Briefcase} label="Status PKL" href={fitur.magangHref} delay={0.25}
-                nilai={magang.status === "AKTIF" ? "Sedang PKL" : magang.status === "SELESAI" ? "PKL selesai" : "Belum PKL"}
-                ket={belumMagang ? "Belum ada penempatan" : `${magang.tempat ?? "-"} · ${magang.hadir ?? 0}x hadir`} />
-            </div>
             <KartuDashboard ikon={Megaphone} judul="Pengumuman Terbaru" delay={0.3} aksi={<LihatSemua href="/siswa/pengumuman" />}>
               <DaftarPengumumanDashboard items={data.pengumuman} onOpen={setSelectedSlug} />
             </KartuDashboard>
-          </div>
           <KartuDashboard ikon={PieChart} judul="Statistik Absensi" delay={0.25}>
-            <StatisticRainbow hadir={absensi.hadir} sakit={absensi.sakit} izin={absensi.izin} alpha={absensi.alpa} total={absensi.total} />
+            <StatistikKehadiran hadir={absensi.hadir} sakit={absensi.sakit} izin={absensi.izin} alpa={absensi.alpa} total={absensi.total} />
           </KartuDashboard>
         </div>
       </div>

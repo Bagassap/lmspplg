@@ -7,13 +7,12 @@ import {
   Users, GraduationCap, School, Calendar,
   Bell, AlertCircle, RefreshCw, ChevronRight, ArrowRight,
   Megaphone, Activity, BookOpen,
-  Briefcase, FileText, ClipboardCheck, TrendingUp, PieChart, BarChart3,
+  Briefcase, FileText, ClipboardCheck, TrendingUp, PieChart,
 } from "lucide-react";
-import { HeroDashboard, KartuDashboard, LihatSemua, LegendaDashboard, AksiCepatDashboard, DaftarPengumumanDashboard, KosongDashboard, GRADIEN_DASHBOARD } from "@/components/dashboard/DesktopDashboard";
+import { HeroDashboard, KartuDashboard, LegendaDashboard, AksiCepatDashboard, KosongDashboard, StatistikKehadiran } from "@/components/dashboard/DesktopDashboard";
 import { timeAgo } from "@/components/dashboard/ActivityList";
 import { useRouter } from "next/navigation";
 import { KehadiranAreaChart } from "@/components/dashboard/KehadiranAreaChart";
-import { KehadiranBarChart } from "@/components/dashboard/KehadiranBarChart";
 import { StatisticRainbow } from "@/components/dashboard/StatisticRainbow";
 import { icon3dStyle, toneAt } from "@/components/shared/Icon3D";
 import { AdminAppHome } from "@/components/dashboard/AdminAppHome";
@@ -114,7 +113,6 @@ export default function AdminDashboardPage() {
   if (!data || !user) return null;
 
   const hadirCount = data.kehadiran.hadir;
-  const kelasData  = data.kehadiranPerKelas ?? [];
   const sakit      = data.kehadiran.sakit;
   const izin       = data.kehadiran.izin;
   const alpha      = data.kehadiran.alpa;
@@ -122,7 +120,7 @@ export default function AdminDashboardPage() {
   return (
     <>
     <div className="hidden space-y-5 lg:block">
-      <HeroDashboard nama={user.nama} pengajar chip="Admin" tiles={[
+      <HeroDashboard nama={user.nama} tiles={[
         { label: "Total Siswa", nilai: data.totalSiswa, ikon: Users, href: "/admin/data-siswa" },
         { label: "Total Guru", nilai: data.totalGuru, ikon: GraduationCap },
         { label: "Total Kelas", nilai: data.totalKelas, ikon: School },
@@ -147,48 +145,10 @@ export default function AdminDashboardPage() {
             : <KehadiranAreaChart data={data.weeklyAbsensi} />}
         </KartuDashboard>
         <KartuDashboard ikon={PieChart} judul="Statistik Kehadiran" delay={0.25}>
-          <StatisticRainbow hadir={hadirCount} sakit={sakit} izin={izin} alpha={alpha} total={data.kehadiran.total} />
+          <StatistikKehadiran hadir={hadirCount} sakit={sakit} izin={izin} alpa={alpha} total={data.kehadiran.total} />
         </KartuDashboard>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-stretch gap-5">
-        <KartuDashboard ikon={Megaphone} judul="Pengumuman Terbaru" delay={0.3} aksi={<LihatSemua href="/admin/pengumuman" />}>
-          <DaftarPengumumanDashboard items={data.pengumuman} onOpen={setSelectedSlug} />
-        </KartuDashboard>
-        <KartuDashboard ikon={School} judul="Detail Per Kelas" delay={0.35}
-          aksi={<span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{kelasData.length} kelas</span>}>
-          {kelasData.length === 0 ? <KosongDashboard ikon={School} teks="Belum ada data absensi" /> : (
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-[minmax(0,1fr)_4rem_8rem_4rem] items-center gap-3 px-2.5 pb-1 text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                <span>Kelas</span><span className="text-center">Hadir</span><span>Persentase</span><span className="text-center">Tidak</span>
-              </div>
-              {kelasData.map((row) => (
-                <div key={row.kelas} className="grid grid-cols-[minmax(0,1fr)_4rem_8rem_4rem] items-center gap-3 rounded-2xl bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800/50">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-extrabold" style={{ background: GRADIEN_DASHBOARD, color: "#FFFFFF" }}>{row.kelas.charAt(0)}</span>
-                    <span className="truncate text-[13px] font-bold text-slate-800 dark:text-white">{row.kelas}</span>
-                  </span>
-                  <span className="text-center text-[13px] font-semibold text-slate-600 dark:text-slate-300">{row.hadir}</span>
-                  <span className="flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#7C3AED]/15">
-                      <span className="block h-full rounded-full" style={{ width: `${Math.min(100, row.persentase)}%`, background: GRADIEN_DASHBOARD }} />
-                    </span>
-                    <span className="w-9 text-right text-[12px] font-extrabold text-[#6D28D9] dark:text-[#C4B5FD]">{row.persentase}%</span>
-                  </span>
-                  <span className="text-center text-[13px] font-semibold text-slate-500 dark:text-slate-400">{row.tidakHadir}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </KartuDashboard>
-      </div>
-
-      <KartuDashboard ikon={BarChart3} judul="Kehadiran Per Kelas" delay={0.4}
-        aksi={<LegendaDashboard items={[{ label: "Hadir", warna: "#3E03B3" }, { label: "Tidak hadir", warna: "#C4B5FD" }]} />}>
-        {kelasData.length === 0
-          ? <KosongDashboard ikon={BarChart3} teks="Belum ada data absensi" />
-          : <KehadiranBarChart data={kelasData.map((k) => ({ kelas: k.kelas, hadir: k.hadir, tidakHadir: k.tidakHadir }))} />}
-      </KartuDashboard>
     </div>
 
     {appMode ? (
