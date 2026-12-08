@@ -42,12 +42,13 @@ export function AppHomeHero({ nama, pengajar = false }: { nama: string; pengajar
     setSemangat(daftar[hari % daftar.length]);
   }, [pengajar]);
   return (
-    <div className="relative -mx-4 -mt-4 overflow-hidden px-6 pb-16 pt-5 text-center md:-mx-6 md:-mt-6" style={{ background: HERO_GRADIENT }}>
+    <div className="relative -mx-4 -mt-4 overflow-hidden px-6 pb-16 pt-6 text-center md:-mx-6 md:-mt-6" style={{ background: HERO_GRADIENT }}>
       <div className="pointer-events-none absolute -left-16 top-6 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
-      <p className="relative text-sm font-semibold" style={{ color: "rgba(255,255,255,0.8)" }}>{salam || " "}</p>
-      <p className="relative mt-1 truncate text-[26px] font-extrabold leading-tight text-white">{namaPanggilan(nama)} 👋</p>
-      <p className="relative mx-auto mt-2 max-w-xs text-xs font-medium leading-relaxed" style={{ color: "rgba(255,255,255,0.85)" }}>{semangat || " "}</p>
+      <p className="relative truncate text-[20px] font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>
+        <span className="font-semibold" style={{ color: "rgba(255,255,255,0.8)" }}>{salam ? `${salam}, ` : ""}</span>{namaPanggilan(nama)} 👋
+      </p>
+      <p className="relative mx-auto mt-1.5 max-w-xs truncate text-xs font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>{semangat || " "}</p>
     </div>
   );
 }
@@ -57,11 +58,11 @@ export function AppAksiCepat({ items }: { items: AksiHome[] }) {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
       className="relative z-10 -mt-12 grid grid-cols-4 gap-1 rounded-3xl bg-white p-3 shadow-[0_14px_30px_-12px_rgba(62,3,179,0.45)] dark:bg-[#1E293B]">
       {items.slice(0, 4).map((a) => (
-        <Link key={a.href} href={a.href} className="flex flex-col items-center gap-1.5 rounded-2xl py-1.5 active:bg-[#F1EDFA] dark:active:bg-slate-700">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: `${a.warna}1A`, color: a.warna }}>
-            <a.icon size={19} />
+        <Link key={a.href} href={a.href} className="flex flex-col items-center gap-1.5 rounded-2xl py-1.5 transition-colors active:bg-[#7C3AED]/10">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+            <a.icon size={18} />
           </span>
-          <span className="w-full truncate text-center text-[11px] font-semibold text-slate-700 dark:text-slate-200">{a.label}</span>
+          <span className="w-full truncate text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">{a.label}</span>
         </Link>
       ))}
     </motion.div>
@@ -87,7 +88,7 @@ export function AppGridMenu({ judul, items, lainnyaHref }: { judul: string; item
           <motion.div key={a.href + a.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.05 + i * 0.03 }}>
             <Link href={a.href} className="flex flex-col items-center gap-1.5 active:opacity-70">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white" style={{ background: a.warna }}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: APP_GRADIENT, color: "#FFFFFF" }}>
                   <a.icon size={16} />
                 </span>
               </span>
