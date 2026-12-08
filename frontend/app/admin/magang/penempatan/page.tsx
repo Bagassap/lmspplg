@@ -381,7 +381,7 @@ export default function AdminMagangPenempatanPage() {
         </button>
       </>}
       kolomFilter={4}
-      sampingIkutTinggi
+      sampingAlami
       judulData="Daftar Penempatan"
       jumlah={grup.length}
       cari={search}
@@ -389,7 +389,7 @@ export default function AdminMagangPenempatanPage() {
       placeholderCari="Cari tempat, siswa, NIS…"
       tabel={<>
         {tabelTempat}
-        {!loading && <TablePager pg={pg} className="px-5 py-3" />}
+        {!loading && <TablePager pg={pg} className="mt-auto px-5 py-3" />}
       </>}
       samping={<>
         <KartuSamping judul="Statistik Penempatan" ikon={<BarChart3 size={18} />}>
@@ -409,8 +409,8 @@ export default function AdminMagangPenempatanPage() {
             ]}
           />
         </KartuSamping>
-        <KartuSamping judul={`Perlu Diproses (${perluProses.length})`} ikon={<Clock size={18} />} warnaIkon="#FFE9E2" className="flex flex-col">
-          <div className="-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
+        <KartuSamping judul={`Perlu Diproses (${perluProses.length})`} ikon={<Clock size={18} />} warnaIkon="#FFE9E2">
+          <div className="mt-3 space-y-1">
             {perluProses.length === 0 ? (
               <p className="py-6 text-center text-xs font-semibold text-slate-400">Tidak ada instansi yang menunggu</p>
             ) : perluProses.map((g) => (

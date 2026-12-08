@@ -1,7 +1,7 @@
 "use client";
 
 import { JudulKolom } from "@/components/shared/JudulKolom";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileText, Pencil, Trash2, Users, Building2, UserCheck } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { avatarColorFor } from "@/components/data-siswa/shared";
@@ -14,9 +14,10 @@ import { namaSiswa, namaOrang } from "@/lib/nama";
 const PAGE_SIZE = 10;
 
 export function PenempatanTable({
-  loading, list, busyId, canManage = true, mobileNative = false, onUbahStatus, onEdit, onHapus, onTetapkanTempat, tanpaBingkai = false,
+  loading, list: listMasuk, busyId, canManage = true, mobileNative = false, onUbahStatus, onEdit, onHapus, onTetapkanTempat, tanpaBingkai = false, halamanInstansi = false,
 }: {
   tanpaBingkai?: boolean;
+  halamanInstansi?: boolean;
   loading: boolean;
   list: PenempatanMagang[];
   busyId?: string | null;
@@ -29,12 +30,27 @@ export function PenempatanTable({
 }) {
   const app = useIsAppMode();
   const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [list]);
+  const [instansiPerHal, setInstansiPerHal] = useState<1 | 2 | 0>(2);
+  useEffect(() => setPage(0), [listMasuk]);
 
-  const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-  const pageItems = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const start = list.length ? page * PAGE_SIZE + 1 : 0;
-  const end = Math.min((page + 1) * PAGE_SIZE, list.length);
+  const grupInstansi = useMemo(() => {
+    if (!halamanInstansi) return [];
+    const peta = new Map<string, PenempatanMagang[]>();
+    for (const p of listMasuk) {
+      const g = peta.get(p.tempatMagang.id);
+      if (g) g.push(p);
+      else peta.set(p.tempatMagang.id, [p]);
+    }
+    return [...peta.values()].sort((a, b) => a[0].tempatMagang.namaTempat.localeCompare(b[0].tempatMagang.namaTempat, "id", { sensitivity: "base" }));
+  }, [listMasuk, halamanInstansi]);
+  const list = halamanInstansi ? grupInstansi.flat() : listMasuk;
+
+  const ukuranGrup = instansiPerHal === 0 ? Math.max(1, grupInstansi.length) : instansiPerHal;
+  const pageCount = halamanInstansi ? Math.max(1, Math.ceil(grupInstansi.length / ukuranGrup)) : Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const sebelum = halamanInstansi ? grupInstansi.slice(0, page * ukuranGrup).reduce((a, g) => a + g.length, 0) : page * PAGE_SIZE;
+  const pageItems = halamanInstansi ? grupInstansi.slice(page * ukuranGrup, (page + 1) * ukuranGrup).flat() : list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const start = list.length ? sebelum + 1 : 0;
+  const end = sebelum + pageItems.length;
 
   const barisTempat = (p: PenempatanMagang) => list.filter((x) => x.tempatMagang.id === p.tempatMagang.id && (x.status === "MENUNGGU" || x.status === "AKTIF"));
   const judulTempat = (p: PenempatanMagang, i: number, colSpan?: number) => {
@@ -62,7 +78,7 @@ export function PenempatanTable({
   };
 
   return (
-    <div className={tanpaBingkai ? "" : app && mobileNative ? "lg:overflow-hidden lg:rounded-3xl lg:border lg:border-slate-100 lg:bg-white lg:shadow-sm dark:lg:border-slate-700 dark:lg:bg-slate-800" : "overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"}>
+    <div className={tanpaBingkai ? "flex flex-1 flex-col" : app && mobileNative ? "lg:overflow-hidden lg:rounded-3xl lg:border lg:border-slate-100 lg:bg-white lg:shadow-sm dark:lg:border-slate-700 dark:lg:bg-slate-800" : "overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"}>
       {loading ? (
         <div className="space-y-3 p-6">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -269,10 +285,21 @@ export function PenempatanTable({
             </div>
           )}
 
-          {pageCount > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 dark:border-slate-700/40">
+          {(pageCount > 1 || halamanInstansi) && (
+            <div className={`mt-auto flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 dark:border-slate-700/40 ${mobileNative ? "hidden lg:flex" : ""}`}>
               <span className="text-xs text-slate-400 dark:text-slate-500">{start}–{end} dari {list.length}</span>
-              <div className="flex items-center gap-1.5">
+              {halamanInstansi && grupInstansi.length > 1 && (
+                <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-700/60">
+                  <span className="px-1.5 text-[11px] font-semibold text-slate-400">Instansi</span>
+                  {([1, 2, 0] as const).map((n) => (
+                    <button key={n} type="button" onClick={() => { setInstansiPerHal(n); setPage(0); }}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${instansiPerHal === n ? "bg-[#3E03B3] text-white" : "text-slate-500 hover:text-[#3E03B3] dark:text-slate-300"}`}>
+                      {n === 0 ? "Semua" : n}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={`flex items-center gap-1.5 ${pageCount > 1 ? "" : "invisible"}`}>
                 <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                   className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">
                   <ChevronLeft size={14} />

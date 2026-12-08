@@ -66,7 +66,7 @@ export default function GuruMagangPenempatanPage() {
         <PilihanSelect label="Kelas" value={kelas} onChange={setKelas}
           options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
       </>}
-      sampingIkutTinggi
+      sampingAlami
       judulData="Daftar Siswa Bimbingan"
       jumlah={tersaring.length}
       cari={cari}
@@ -80,7 +80,7 @@ export default function GuruMagangPenempatanPage() {
           <p className="text-sm font-semibold text-slate-500 dark:text-slate-300">Belum ada siswa bimbingan PKL</p>
           <p className="max-w-sm text-xs text-slate-400">Admin akan menetapkan Anda sebagai pembimbing saat menempatkan siswa ke tempat magang.</p>
         </div>
-      ) : <PenempatanTable loading={loading} list={tersaring} canManage={false} tanpaBingkai />}
+      ) : <PenempatanTable loading={loading} list={tersaring} canManage={false} tanpaBingkai halamanInstansi />}
       samping={<>
         <KartuSamping judul="Statistik Bimbingan" ikon={<BarChart3 size={18} />}>
           <StatistikRingkas
@@ -99,8 +99,8 @@ export default function GuruMagangPenempatanPage() {
             ]}
           />
         </KartuSamping>
-        <KartuSamping judul={`Instansi Bimbingan (${daftarInstansi.length})`} ikon={<Building2 size={18} />} warnaIkon="#FFE9E2" className="flex flex-col">
-          <div className="-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
+        <KartuSamping judul={`Instansi Bimbingan (${daftarInstansi.length})`} ikon={<Building2 size={18} />} warnaIkon="#FFE9E2">
+          <div className="mt-3 space-y-1">
             {daftarInstansi.length === 0 ? (
               <p className="py-6 text-center text-xs font-semibold text-slate-400">Belum ada instansi</p>
             ) : daftarInstansi.map((i) => (
