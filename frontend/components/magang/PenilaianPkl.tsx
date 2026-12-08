@@ -1,0 +1,429 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Building2, ClipboardPen, Download, ListChecks, Loader2, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
+import { useToast } from "@/components/shared/ToastSystem";
+import { namaOrang, namaSiswa } from "@/lib/nama";
+import { GRADIEN_PKL, KepalaHalamanPkl, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
+
+const KUNCI = Array.from({ length: 10 }, (_, i) => `a${i + 1}`);
+
+type Instansi = { tempatMagangId: string; namaTempat: string; pembimbing: string[]; jumlahSiswa: number; lengkap: number };
+type SiswaNilai = {
+  penempatanId: string; status: string; nama: string; nis: string; kelas: string; pembimbing: string | null;
+  skor: Record<string, number>; catatan: string | null; total: number | null; rataRata: number | null;
+};
+type Detail = {
+  instansi: { id: string; namaTempat: string; namaPimpinan: string | null };
+  instruktur: { nama: string | null; ttl: string | null; alamat: string | null };
+  pembimbing: string[];
+  siswa: SiswaNilai[];
+};
+type Draf = Record<string, { skor: Record<string, string>; catatan: string }>;
+type DrafInstruktur = { nama: string; ttl: string; alamat: string };
+
+const kelasInput = "w-full rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900";
+
+function fmt(n: number | null) {
+  if (n === null) return "–";
+  return Number.isInteger(n) ? String(n) : n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+}
+
+function hitung(skor: Record<string, string>) {
+  const isi = KUNCI.map((k) => skor[k]).filter((v) => v !== undefined && v.trim() !== "").map(Number).filter((v) => Number.isFinite(v));
+  const total = isi.reduce((a, b) => a + b, 0);
+  return { total: isi.length ? total : null, rataRata: isi.length === KUNCI.length ? Math.round((total / KUNCI.length) * 100) / 100 : null };
+}
+
+function drafDari(d: Detail): Draf {
+  return Object.fromEntries(d.siswa.map((s) => [s.penempatanId, {
+    skor: Object.fromEntries(KUNCI.map((k) => [k, s.skor[k] === undefined || s.skor[k] === null ? "" : String(s.skor[k])])),
+    catatan: s.catatan ?? "",
+  }]));
+}
+
+async function json<T>(r: Response): Promise<T> {
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(typeof d?.message === "string" ? d.message : "Permintaan gagal");
+  return d as T;
+}
+
+function AturAspekModal({ aspek, onClose, onSimpan }: { aspek: string[]; onClose: () => void; onSimpan: (a: string[]) => void }) {
+  const toast = useToast();
+  const [isi, setIsi] = useState(aspek);
+  const [simpan, setSimpan] = useState(false);
+  async function kirim() {
+    setSimpan(true);
+    try {
+      const hasil = await json<string[]>(await fetch("/api/magang/penilaian/aspek", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aspek: isi }),
+      }));
+      onSimpan(hasil);
+      toast.success("Aspek penilaian disimpan");
+      onClose();
+    } catch (e) {
+      toast.error("Gagal menyimpan aspek", e instanceof Error ? e.message : "Coba lagi");
+    } finally {
+      setSimpan(false);
+    }
+  }
+  return (
+    <div className="fixed inset-0 z-70 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl dark:bg-slate-900 sm:rounded-3xl">
+        <div className="app-sheet-header flex shrink-0 items-center gap-3 px-5 py-4" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)" }}><ListChecks size={17} /></span>
+          <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold" style={{ color: "#FFFFFF" }}>Aspek Penilaian PKL</p>
+          <button type="button" data-keep-style onClick={onClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}><X size={16} /></button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-5">
+          {isi.map((a, i) => (
+            <label key={i} className="flex items-start gap-3">
+              <span className={`mt-1.5 flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-extrabold ${i >= 8 ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300" : "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"}`}>A{i + 1}</span>
+              <textarea rows={2} value={a} onChange={(e) => setIsi((l) => l.map((x, j) => (j === i ? e.target.value : x)))} className={`${kelasInput} resize-none`} />
+            </label>
+          ))}
+        </div>
+        <div className="flex shrink-0 justify-end gap-2 bg-slate-50 px-5 py-3.5 dark:bg-slate-800/60">
+          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Batal</button>
+          <button type="button" data-keep-style disabled={simpan || isi.some((x) => !x.trim())} onClick={kirim}
+            className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-50" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+            {simpan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
+  const toast = useToast();
+  const [aspek, setAspek] = useState<string[]>([]);
+  const [daftar, setDaftar] = useState<Instansi[] | null>(null);
+  const [cari, setCari] = useState("");
+  const [aktifId, setAktifId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [muatDetail, setMuatDetail] = useState(false);
+  const [draf, setDraf] = useState<Draf>({});
+  const [instruktur, setInstruktur] = useState<DrafInstruktur>({ nama: "", ttl: "", alamat: "" });
+  const [berubah, setBerubah] = useState(false);
+  const [simpan, setSimpan] = useState(false);
+  const [unduh, setUnduh] = useState(false);
+  const [aturAspek, setAturAspek] = useState(false);
+
+  const ambilDaftar = useCallback(() => fetch("/api/magang/penilaian/instansi", { cache: "no-store" }).then((r) => json<Instansi[]>(r)), []);
+
+  useEffect(() => {
+    let batal = false;
+    Promise.all([ambilDaftar(), fetch("/api/magang/penilaian/aspek", { cache: "no-store" }).then((r) => json<string[]>(r))])
+      .then(([d, a]) => { if (!batal) { setDaftar(d); setAspek(a); } })
+      .catch(() => { if (!batal) setDaftar([]); });
+    return () => { batal = true; };
+  }, [ambilDaftar]);
+
+  function terapkanDetail(d: Detail) {
+    setDetail(d);
+    setDraf(drafDari(d));
+    setInstruktur({ nama: d.instruktur.nama ?? "", ttl: d.instruktur.ttl ?? "", alamat: d.instruktur.alamat ?? "" });
+    setBerubah(false);
+  }
+
+  async function pilih(id: string) {
+    if (id === aktifId) return;
+    if (berubah && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
+    setAktifId(id);
+    setDetail(null);
+    setMuatDetail(true);
+    try {
+      terapkanDetail(await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(id)}`, { cache: "no-store" })));
+    } catch (e) {
+      toast.error("Gagal memuat instansi", e instanceof Error ? e.message : "Coba lagi");
+    } finally {
+      setMuatDetail(false);
+    }
+  }
+
+  function ubahSkor(pid: string, k: string, v: string) {
+    if (v !== "" && !/^\d{0,3}([.,]\d{0,2})?$/.test(v)) return;
+    const angka = Number(v.replace(",", "."));
+    if (v !== "" && angka > 100) return;
+    setDraf((d) => ({ ...d, [pid]: { ...d[pid], skor: { ...d[pid].skor, [k]: v } } }));
+    setBerubah(true);
+  }
+
+  function ubahCatatan(pid: string, v: string) {
+    setDraf((d) => ({ ...d, [pid]: { ...d[pid], catatan: v } }));
+    setBerubah(true);
+  }
+
+  async function kirim() {
+    if (!detail || !aktifId) return;
+    setSimpan(true);
+    try {
+      const nilai = detail.siswa.map((s) => ({
+        penempatanId: s.penempatanId,
+        skor: Object.fromEntries(KUNCI.map((k) => [k, (draf[s.penempatanId]?.skor[k] ?? "").replace(",", ".")]).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)])),
+        catatan: draf[s.penempatanId]?.catatan ?? "",
+      }));
+      const hasil = await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(aktifId)}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruktur, nilai }),
+      }));
+      terapkanDetail(hasil);
+      toast.success("Penilaian disimpan", hasil.instansi.namaTempat);
+      ambilDaftar().then(setDaftar).catch(() => {});
+    } catch (e) {
+      toast.error("Gagal menyimpan penilaian", e instanceof Error ? e.message : "Coba lagi");
+    } finally {
+      setSimpan(false);
+    }
+  }
+
+  async function unduhExcel() {
+    setUnduh(true);
+    try {
+      const r = await fetch("/api/magang/penilaian/export-excel", { cache: "no-store" });
+      if (!r.ok) { await json(r); return; }
+      const blob = await r.blob();
+      const nama = /filename="?([^";]+)"?/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "Penilaian_PKL.xlsx";
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = nama;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+    } catch (e) {
+      toast.error("Gagal mengunduh Excel", e instanceof Error ? e.message : "Coba lagi");
+    } finally {
+      setUnduh(false);
+    }
+  }
+
+  const tampil = useMemo(() => {
+    const q = cari.trim().toLowerCase();
+    return (daftar ?? []).filter((i) => !q || i.namaTempat.toLowerCase().includes(q) || i.pembimbing.some((p) => p.toLowerCase().includes(q)));
+  }, [daftar, cari]);
+
+  const ringkas = useMemo(() => ({
+    instansi: daftar?.length ?? 0,
+    siswa: (daftar ?? []).reduce((t, i) => t + i.jumlahSiswa, 0),
+    lengkap: (daftar ?? []).reduce((t, i) => t + i.lengkap, 0),
+  }), [daftar]);
+
+  const tombol = (
+    <div className="flex flex-wrap items-center gap-2">
+      {peran === "admin" && (
+        <button type="button" onClick={() => setAturAspek(true)} disabled={!aspek.length}
+          className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-bold text-[#6D28D9] shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] transition hover:bg-[#7C3AED]/5 disabled:opacity-50 dark:bg-[#1E293B] dark:text-[#C4B5FD]">
+          <Settings2 size={15} /> Atur Aspek
+        </button>
+      )}
+      <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
+        className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)] disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+        {unduh ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Unduh Excel
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4 pb-24">
+      <KepalaHalamanPkl judul="Penilaian PKL">{tombol}</KepalaHalamanPkl>
+      <div className="lg:hidden">{tombol}</div>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
+        <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4">
+          <div className="mb-3 grid grid-cols-3 gap-2">
+            {[
+              { l: "Instansi", n: ringkas.instansi },
+              { l: "Siswa", n: ringkas.siswa },
+              { l: "Dinilai", n: ringkas.lengkap },
+            ].map((t) => (
+              <div key={t.l} className="rounded-2xl bg-[#7C3AED]/6 px-2 py-2 text-center dark:bg-[#7C3AED]/15">
+                <p className="text-base font-extrabold leading-none text-[#2D0281] dark:text-[#DDD6FE]">{daftar ? t.n : "–"}</p>
+                <p className="mt-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">{t.l}</p>
+              </div>
+            ))}
+          </div>
+          <div className="relative mb-3">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari instansi atau pembimbing..."
+              className="w-full rounded-xl bg-slate-100 py-2.5 pl-9 pr-3 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200" />
+          </div>
+          <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[calc(100vh-17rem)]">
+            {!daftar ? (
+              <div className="flex justify-center py-10"><Loader2 className="animate-spin text-[#7C3AED]" /></div>
+            ) : tampil.length === 0 ? (
+              <p className="py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{daftar.length ? "Instansi tidak ditemukan" : "Belum ada siswa PKL aktif"}</p>
+            ) : tampil.map((i) => {
+              const on = i.tempatMagangId === aktifId;
+              const selesai = i.lengkap === i.jumlahSiswa;
+              return (
+                <button key={i.tempatMagangId} type="button" data-keep-style onClick={() => pilih(i.tempatMagangId)}
+                  className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-2.5 text-left transition-colors ${on ? "bg-[#7C3AED]/10 dark:bg-[#7C3AED]/25" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"}`}>
+                  {on && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#7C3AED]" />}
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    style={on ? { background: GRADIEN_PKL, color: "#FFFFFF" } : { background: "rgba(124,58,237,0.10)", color: "#6D28D9" }}><Building2 size={17} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-[13px] ${on ? "font-extrabold text-slate-900 dark:text-white" : "font-bold text-slate-700 dark:text-slate-200"}`}>{i.namaTempat}</span>
+                    <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{i.pembimbing.length ? i.pembimbing.map(namaOrang).join(", ") : "Belum ada pembimbing"}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${selesai ? "bg-[#7C3AED] text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"}`}>{i.lengkap}/{i.jumlahSiswa}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          {!aktifId ? (
+            <KosongPkl ikon={ClipboardPen} judul="Pilih instansi PKL" />
+          ) : muatDetail || !detail ? (
+            <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>
+          ) : (
+            <>
+              <div className="relative overflow-hidden rounded-3xl p-5 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)]" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+                <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
+                <div className="relative flex items-center gap-3.5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><Building2 size={22} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-lg font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>{detail.instansi.namaTempat}</p>
+                    <p className="mt-0.5 truncate text-xs font-medium" style={{ color: "rgba(255,255,255,0.8)" }}>
+                      Pembimbing: {detail.pembimbing.length ? detail.pembimbing.map(namaOrang).join(", ") : "belum ada"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>{detail.siswa.length} siswa</span>
+                </div>
+              </div>
+
+              <SeksiPkl ikon={UserCheck} judul="Instruktur Instansi">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1.5 block text-[11.5px] font-bold text-slate-500 dark:text-slate-400">Nama lengkap instruktur</span>
+                    <input value={instruktur.nama} onChange={(e) => { setInstruktur((x) => ({ ...x, nama: e.target.value })); setBerubah(true); }}
+                      placeholder={detail.instansi.namaPimpinan ?? "Nama instruktur"} className={kelasInput} />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[11.5px] font-bold text-slate-500 dark:text-slate-400">Tempat, tanggal lahir instruktur</span>
+                    <input value={instruktur.ttl} onChange={(e) => { setInstruktur((x) => ({ ...x, ttl: e.target.value })); setBerubah(true); }}
+                      placeholder="Batang, 1 Januari 1990" className={kelasInput} />
+                  </label>
+                  <label className="block md:col-span-2">
+                    <span className="mb-1.5 block text-[11.5px] font-bold text-slate-500 dark:text-slate-400">Alamat lengkap</span>
+                    <input value={instruktur.alamat} onChange={(e) => { setInstruktur((x) => ({ ...x, alamat: e.target.value })); setBerubah(true); }}
+                      placeholder="Alamat lengkap" className={kelasInput} />
+                  </label>
+                </div>
+              </SeksiPkl>
+
+              <SeksiPkl ikon={Users} judul="Nilai Siswa">
+                {detail.siswa.length === 0 ? (
+                  <p className="py-10 text-center text-xs font-semibold text-slate-500">Tidak ada siswa</p>
+                ) : (
+                  <>
+                    <div className="hidden overflow-x-auto rounded-2xl lg:block">
+                      <table className="w-full min-w-[1100px] border-collapse text-left">
+                        <thead>
+                          <tr style={{ backgroundColor: "#0F172A" }}>
+                            <th className="w-10 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">No</th>
+                            <th className="min-w-[200px] px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</th>
+                            {KUNCI.map((k, i) => (
+                              <th key={k} title={aspek[i]} className={`w-14 px-1 py-3 text-center text-[10px] font-extrabold text-white ${i >= 8 ? "bg-rose-600" : ""}`}>A{i + 1}</th>
+                            ))}
+                            <th className="w-16 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">Total</th>
+                            <th className="w-16 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">Rata</th>
+                            <th className="min-w-[220px] px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Catatan Instansi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-700/40">
+                          {detail.siswa.map((s, idx) => {
+                            const d = draf[s.penempatanId];
+                            const h = hitung(d?.skor ?? {});
+                            return (
+                              <tr key={s.penempatanId} className="align-top transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                <td className="px-2 py-3 text-center text-[11px] font-bold text-slate-400">{idx + 1}</td>
+                                <td className="px-3 py-3">
+                                  <p className="truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{namaSiswa(s.nama)}</p>
+                                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.nis}</p>
+                                </td>
+                                {KUNCI.map((k, i) => (
+                                  <td key={k} className="px-1 py-2.5">
+                                    <input inputMode="decimal" value={d?.skor[k] ?? ""} onChange={(e) => ubahSkor(s.penempatanId, k, e.target.value)} title={aspek[i]}
+                                      className="w-full rounded-lg bg-slate-100 px-1 py-2 text-center text-[13px] font-bold tabular-nums text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/50 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900" />
+                                  </td>
+                                ))}
+                                <td className="px-2 py-3 text-center text-[13px] font-extrabold tabular-nums text-slate-700 dark:text-slate-200">{fmt(h.total)}</td>
+                                <td className="px-2 py-3 text-center">
+                                  <span className={`inline-block min-w-11 rounded-lg px-2 py-1 text-[12px] font-extrabold tabular-nums ${h.rataRata !== null ? "bg-[#7C3AED] text-white" : "text-slate-400"}`}>{fmt(h.rataRata)}</span>
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <textarea rows={1} value={d?.catatan ?? ""} onChange={(e) => ubahCatatan(s.penempatanId, e.target.value)} placeholder="Catatan atau masukan"
+                                    className="w-full resize-y rounded-lg bg-slate-100 px-2.5 py-2 text-[12px] text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900" />
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="space-y-3 lg:hidden">
+                      {detail.siswa.map((s) => {
+                        const d = draf[s.penempatanId];
+                        const h = hitung(d?.skor ?? {});
+                        return (
+                          <div key={s.penempatanId} className="rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50">
+                            <div className="mb-3 flex items-center gap-3">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{namaSiswa(s.nama)}</p>
+                                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · Total {fmt(h.total)}</p>
+                              </div>
+                              <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${h.rataRata !== null ? "bg-[#7C3AED] text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{fmt(h.rataRata)}</span>
+                            </div>
+                            <div className="grid grid-cols-5 gap-1.5">
+                              {KUNCI.map((k, i) => (
+                                <label key={k} className="block">
+                                  <span className={`mb-0.5 block text-center text-[10px] font-extrabold ${i >= 8 ? "text-rose-500" : "text-[#6D28D9] dark:text-[#C4B5FD]"}`}>A{i + 1}</span>
+                                  <input inputMode="decimal" value={d?.skor[k] ?? ""} onChange={(e) => ubahSkor(s.penempatanId, k, e.target.value)}
+                                    className="w-full rounded-lg bg-white px-1 py-2 text-center text-[13px] font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/50 dark:bg-slate-900 dark:text-slate-100" />
+                                </label>
+                              ))}
+                            </div>
+                            <textarea rows={2} value={d?.catatan ?? ""} onChange={(e) => ubahCatatan(s.penempatanId, e.target.value)} placeholder="Catatan atau masukan dari instansi"
+                              className="mt-2.5 w-full resize-none rounded-lg bg-white px-3 py-2 text-[12px] text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900 dark:text-slate-100" />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </SeksiPkl>
+
+              <SeksiPkl ikon={ListChecks} judul="Aspek Penilaian">
+                <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                  {aspek.map((a, i) => (
+                    <li key={i} className="flex items-start gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+                      <span className={`flex h-6 w-8 shrink-0 items-center justify-center rounded-md text-[10.5px] font-extrabold ${i >= 8 ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300" : "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"}`}>A{i + 1}</span>
+                      <span className="text-[12px] leading-snug text-slate-700 dark:text-slate-200">{a}</span>
+                    </li>
+                  ))}
+                </ol>
+              </SeksiPkl>
+            </>
+          )}
+        </div>
+      </div>
+
+      {detail && berubah && (
+        <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+          <div className="flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-4 pr-2.5 shadow-[0_18px_40px_-12px_rgba(45,2,129,0.55)] dark:bg-[#1E293B]">
+            <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Ada perubahan yang belum disimpan</span>
+            <button type="button" data-keep-style disabled={simpan} onClick={kirim}
+              className="flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+              {simpan ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan
+            </button>
+          </div>
+        </div>
+      )}
+
+      {aturAspek && <AturAspekModal aspek={aspek} onClose={() => setAturAspek(false)} onSimpan={setAspek} />}
+    </div>
+  );
+}

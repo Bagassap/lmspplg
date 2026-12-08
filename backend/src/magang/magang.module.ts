@@ -18,6 +18,8 @@ import { DokumentasiMagangService } from './dokumentasi-magang.service';
 import { DokumentasiMagangExportService } from './dokumentasi-magang-export.service';
 import { RekapLaporanPklController } from './rekap-laporan-pkl.controller';
 import { RekapLaporanPklService } from './rekap-laporan-pkl.service';
+import { PenilaianPklController } from './penilaian-pkl.controller';
+import { PenilaianPklService } from './penilaian-pkl.service';
 import { NotificationModule } from '../notification/notification.module';
 import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
 
@@ -32,6 +34,7 @@ import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
     LaporanAkhirMagangController,
     DokumentasiMagangController,
     RekapLaporanPklController,
+    PenilaianPklController,
   ],
   providers: [
     TempatMagangService,
@@ -45,6 +48,7 @@ import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
     DokumentasiMagangService,
     DokumentasiMagangExportService,
     RekapLaporanPklService,
+    PenilaianPklService,
   ],
 })
 export class MagangModule {}

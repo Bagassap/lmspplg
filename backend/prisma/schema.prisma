@@ -489,6 +489,7 @@ model TempatMagang {
   dokumentasi  DokumentasiMagang[]
   laporDiri    LaporDiriMagang[]
   laporanAkhir LaporanAkhirMagang[]
+  instrukturPkl InstrukturPkl?
 
   @@map("tempat_magang")
 }
@@ -548,6 +549,7 @@ model PenempatanMagang {
   izin         IzinMagang[]
   laporDiri    LaporDiriMagang[]
   laporanAkhir LaporanAkhirMagang?
+  penilaianPkl PenilaianPkl?
 
   @@unique([siswaId, tempatMagangId])
   @@map("penempatan_magang")
@@ -882,11 +884,38 @@ model SertifikatUKK {
   @@map("sertifikat_ukk")
 }
 
+model PenilaianPkl {
+  id           String           @id @default(cuid())
+  penempatanId String           @unique
+  penempatan   PenempatanMagang @relation(fields: [penempatanId], references: [id], onDelete: Cascade)
+  skor         Json
+  catatan      String?
+  dinilaiOleh  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@map("penilaian_pkl")
+}
+
+model InstrukturPkl {
+  id             String       @id @default(cuid())
+  tempatMagangId String       @unique
+  tempatMagang   TempatMagang @relation(fields: [tempatMagangId], references: [id], onDelete: Cascade)
+  nama           String?
+  ttl            String?
+  alamat         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@map("instruktur_pkl")
+}
+
 model PengaturanSistem {
   id          String   @id
   magangAktif Boolean  @default(false)
   ukkAktif    Boolean  @default(false)
   ukkDriveLink String?
+  aspekPenilaianPkl Json?
   updatedAt   DateTime @updatedAt
 
   @@map("pengaturan_sistem")

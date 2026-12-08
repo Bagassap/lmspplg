@@ -49,6 +49,7 @@ function getPageInfo(pathname: string) {
   const last = segments[segments.length - 1] ?? "";
   if (segments[1] === "tugas" && segments.length > 2) return { title: "Submisi Tugas", subtitle: "" };
   if (segments[1] === "pengumuman" && segments.length > 2) return { title: "Pengumuman", subtitle: "" };
+  if (segments[1] === "magang" && last === "penilaian") return { title: "Penilaian PKL", subtitle: "" };
   const info = PAGE_TITLES[last];
   return info
     ? { title: info[0], subtitle: info[1] }
@@ -76,6 +77,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { href: "/admin/magang/absensi",       label: "Absensi PKL",        desc: "Data kehadiran PKL",            icon: CheckCircle2,    roles: ["ADMIN"] },
   { href: "/admin/magang/monitoring",    label: "Monitoring PKL",     desc: "Pantau perkembangan PKL",       icon: Briefcase,       roles: ["ADMIN"] },
   { href: "/admin/magang/rekap",         label: "Rekap & Laporan",    desc: "Rekapitulasi PKL",              icon: FileText,        roles: ["ADMIN"] },
+  { href: "/admin/magang/penilaian",     label: "Penilaian PKL",      desc: "Nilai PKL dari instansi",       icon: FileText,        roles: ["ADMIN"] },
   { href: "/admin/ujian-ukk/jadwal",     label: "Jadwal UKK",         desc: "Jadwal ujian kompetensi",       icon: Calendar,        roles: ["ADMIN"] },
   { href: "/admin/ujian-ukk/soal",       label: "Soal UKK",           desc: "Berkas soal ujian",             icon: FileText,        roles: ["ADMIN"] },
   { href: "/guru/dashboard",             label: "Dashboard",          desc: "Ringkasan aktivitas",           icon: LayoutDashboard, roles: ["GURU"] },
@@ -141,6 +143,7 @@ const PURPLE_MOBILE_HEADER_PATHS = new Set([
   "/magang/penempatan",
   "/magang/pendaftaran",
   "/magang/rekap",
+  "/magang/penilaian",
   "/ujian-ukk/jadwal-soal",
 ]);
 

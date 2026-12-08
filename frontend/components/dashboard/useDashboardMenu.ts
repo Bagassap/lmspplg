@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Megaphone, Users, Briefcase,
   FileText,
   Building2, ClipboardCheck, FileBarChart,
-  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList,
+  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList, ClipboardPen,
 } from "lucide-react";
 import type { UserPayload } from "@/lib/auth";
 
@@ -33,6 +33,7 @@ export const MENUS: Record<string, MenuItem[]> = {
         { href: "/admin/magang/penempatan", label: "Penempatan",    icon: Building2 },
         { href: "/admin/magang/absensi",    label: "Absensi",       icon: ClipboardCheck },
         { href: "/admin/magang/rekap",      label: "Rekap & Laporan", icon: FileBarChart },
+        { href: "/admin/magang/penilaian",  label: "Penilaian",     icon: ClipboardPen },
       ],
     },
     { key: "ujian-ukk", href: "/admin/ujian-ukk/jadwal-soal", label: "UKK", icon: FileText },
@@ -50,6 +51,7 @@ export const MENUS: Record<string, MenuItem[]> = {
         { href: "/guru/magang/penempatan", label: "Penempatan",     icon: Building2 },
         { href: "/guru/magang/absensi",    label: "Absensi",        icon: ClipboardCheck },
         { href: "/guru/magang/rekap",      label: "Rekap & Laporan",icon: FileBarChart },
+        { href: "/guru/magang/penilaian",  label: "Penilaian",      icon: ClipboardPen },
       ],
     },
     { key: "ujian-ukk", href: "/guru/ujian-ukk/jadwal-soal", label: "UKK", icon: FileText },
