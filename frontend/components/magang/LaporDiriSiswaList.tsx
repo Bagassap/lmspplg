@@ -8,11 +8,6 @@ import { icon3dStyle, TONE_ORDER } from "@/components/shared/Icon3D";
 import type { LaporDiriFile, LaporDiriStatusSaya } from "./lapor-diri-types";
 import { Portal } from "@/components/shared/Portal";
 
-function periodeLabel(periode: string): string {
-  const [y, m] = periode.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-}
-
 function fmtTgl(iso: string): string {
   return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
@@ -57,10 +52,7 @@ export function LaporDiriSiswaList() {
 
   if (!status || !status.hasPenempatan) return null;
 
-  const daftar: LaporDiriFile[] = [
-    ...(status.current ? [status.current] : []),
-    ...status.history.filter((h) => h.id !== status.current?.id),
-  ];
+  const daftar: LaporDiriFile[] = status.history;
 
   return (
     <section>
@@ -68,13 +60,13 @@ export function LaporDiriSiswaList() {
         <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Lapor Diri</h2>
         <button type="button" onClick={() => setForm(true)}
           className="flex h-9 items-center gap-1.5 rounded-xl bg-[#3E03B3] px-3.5 text-xs font-bold text-white">
-          <Upload size={14} /> {status.sudahLapor ? "Unggah ulang" : "Unggah"}
+          <Upload size={14} /> Unggah
         </button>
       </div>
 
       <div className={`mt-3 flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-bold ${status.sudahLapor ? "bg-[#E4F5EC] text-[#22A06B]" : "bg-[#F1EDFA] text-[#3E03B3]"}`}>
         {status.sudahLapor ? <CheckCircle2 size={14} /> : <Clock size={14} />}
-        {status.sudahLapor ? `Sudah lapor diri ${periodeLabel(status.periode)}` : `Belum lapor diri ${periodeLabel(status.periode)}`}
+        {status.sudahLapor && status.current ? `${daftar.length}x lapor diri · terakhir ${fmtTgl(status.current.createdAt)}` : "Belum ada lapor diri"}
       </div>
 
       {daftar.length === 0 ? (

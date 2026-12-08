@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
-import { todayJakarta } from '../common/utils/jakarta-date.util';
 
 const LABEL_LAPORAN: Record<string, string> = { TERKIRIM: 'Menunggu Review', DITERIMA: 'Diterima', REVISI: 'Perlu Revisi' };
 const WARNA: Record<string, string> = {
@@ -13,17 +12,12 @@ const WARNA: Record<string, string> = {
   'Belum Ada': 'FF94A3B8',
 };
 
-function namaBulan(periode: string) {
-  const [y, m] = periode.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
 
 @Injectable()
 export class RekapLaporanPklService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async excel(userId: string, role: string, periodeQ?: string) {
-    const periode = periodeQ && /^\d{4}-\d{2}$/.test(periodeQ) ? periodeQ : todayJakarta().slice(0, 7);
+  async excel(userId: string, role: string) {
     const daftar = await this.prisma.penempatanMagang.findMany({
       where: { status: { in: ['AKTIF', 'SELESAI'] }, ...(role === 'GURU' ? { guruPembimbing: { userId } } : {}) },
       include: {
@@ -38,7 +32,7 @@ export class RekapLaporanPklService {
       ? await Promise.all([
           this.prisma.absensiMagang.groupBy({ by: ['penempatanId', 'status'], where: { penempatanId: { in: ids } }, _count: { _all: true } }),
           this.prisma.dokumentasiMagang.groupBy({ by: ['penempatanId'], where: { penempatanId: { in: ids } }, _count: { _all: true } }),
-          this.prisma.laporDiriMagang.findMany({ where: { penempatanId: { in: ids }, periode }, select: { penempatanId: true } }),
+          this.prisma.laporDiriMagang.groupBy({ by: ['penempatanId'], where: { penempatanId: { in: ids } }, _count: { _all: true } }),
         ])
       : [[], [], []];
     const hitung = new Map<string, Record<string, number>>();
@@ -48,7 +42,7 @@ export class RekapLaporanPklService {
       hitung.set(a.penempatanId, m);
     });
     const jumlahDok = new Map(dok.map((d) => [d.penempatanId, d._count._all]));
-    const sudahLapor = new Set(lapor.map((l) => l.penempatanId));
+    const jumlahLapor = new Map(lapor.map((l) => [l.penempatanId, l._count._all]));
 
     const baris = daftar
       .map((p) => {
@@ -67,7 +61,7 @@ export class RekapLaporanPklService {
           sakit: h.SAKIT ?? 0,
           alpa: h.ALPA ?? 0,
           persen: total > 0 ? Math.round((hadir / total) * 100) : 0,
-          laporDiri: sudahLapor.has(p.id) ? 'Sudah' : 'Belum',
+          laporDiri: jumlahLapor.get(p.id) ?? 0,
           laporan: p.laporanAkhir ? LABEL_LAPORAN[p.laporanAkhir.status] ?? p.laporanAkhir.status : 'Belum Ada',
           dokumentasi: jumlahDok.get(p.id) ?? 0,
         };
@@ -91,7 +85,7 @@ export class RekapLaporanPklService {
       { header: 'Sakit', key: 'sakit', width: 7 },
       { header: 'Alpa', key: 'alpa', width: 7 },
       { header: '% Hadir', key: 'persen', width: 9 },
-      { header: `Lapor Diri ${namaBulan(periode)}`, key: 'laporDiri', width: 16 },
+      { header: 'Lapor Diri (kali)', key: 'laporDiri', width: 14 },
       { header: 'Laporan Akhir', key: 'laporan', width: 17 },
       { header: 'Dokumentasi (hari)', key: 'dokumentasi', width: 13 },
     ];
@@ -118,10 +112,9 @@ export class RekapLaporanPklService {
       });
       row.getCell('persen').value = `${b.persen}%`;
       if (i % 2 === 1) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1EDFA' } };
-      (['laporDiri', 'laporan'] as const).forEach((k) => {
-        const w = WARNA[b[k]];
-        if (w) row.getCell(k).font = { bold: true, color: { argb: w } };
-      });
+      const w = WARNA[b.laporan];
+      if (w) row.getCell('laporan').font = { bold: true, color: { argb: w } };
+      row.getCell('laporDiri').font = { bold: true, color: { argb: b.laporDiri > 0 ? 'FF3E03B3' : 'FF94A3B8' } };
     });
     if (baris.length > 0) ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: kolom.length } };
     const buf = await wb.xlsx.writeBuffer();

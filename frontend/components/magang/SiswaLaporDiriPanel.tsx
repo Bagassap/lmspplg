@@ -11,11 +11,6 @@ import { useIsAppMode } from "@/lib/pwaInstall";
 import type { LaporDiriStatusSaya } from "./lapor-diri-types";
 import { GRADIEN_PKL, HeroStatusPkl, KosongPkl, SeksiPkl, TautanBerkasHero } from "./SeksiPkl";
 
-function periodeLabel(periode: string): string {
-  const [y, m] = periode.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-}
-
 function fmtTgl(iso: string): string {
   return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
@@ -91,12 +86,12 @@ export function SiswaLaporDiriPanel() {
     return (
       <div className="grid h-full items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-5 [&>*:last-child]:flex-1">
-          <HeroStatusPkl ikon={status.sudahLapor ? CheckCircle2 : CalendarClock} kicker={`Lapor Diri · ${periodeLabel(status.periode)}`}
-            judul={status.sudahLapor ? "Sudah lapor diri bulan ini" : "Belum lapor diri bulan ini"} chip={status.sudahLapor ? "Terkirim" : "Belum"}>
+          <HeroStatusPkl ikon={status.sudahLapor ? CheckCircle2 : CalendarClock} kicker="Lapor Diri"
+            judul={status.sudahLapor ? `Sudah ${status.history.length}x lapor diri` : "Belum ada lapor diri"} chip={status.sudahLapor && status.current ? `Terakhir ${fmtTgl(status.current.createdAt)}` : "Belum"}>
             {status.sudahLapor && status.current && <TautanBerkasHero href={`/api/uploads${status.current.fileUrl}`} nama={status.current.fileName} />}
           </HeroStatusPkl>
 
-          <SeksiPkl ikon={Upload} judul={status.sudahLapor ? "Unggah Ulang Laporan" : "Unggah Laporan Bulan Ini"}>
+          <SeksiPkl ikon={Upload} judul="Unggah Lapor Diri">
             <div className="space-y-3">
               <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-4 py-4 transition-colors hover:bg-[#7C3AED]/[0.12] dark:bg-[#7C3AED]/15 dark:hover:bg-[#7C3AED]/25">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#6D28D9] shadow-sm dark:bg-slate-800 dark:text-[#C4B5FD]">
@@ -195,24 +190,23 @@ export function SiswaLaporDiriPanel() {
               className={`relative mx-auto flex h-16 w-16 items-center justify-center rounded-xl shadow-lg ${app ? "bg-white" : "bg-slate-200"}`}>
               <CheckCircle2 size={30} className={app ? "text-[#5D900F]" : "text-black"} />
             </motion.div>
-            <h2 className="mt-4 text-lg font-extrabold text-black">Sudah Lapor Diri Bulan Ini</h2>
-            <p className="mt-1 text-sm text-black/70">Periode {periodeLabel(status.periode)}</p>
+            <h2 className="mt-4 text-lg font-extrabold text-black">Sudah {status.history.length}x Lapor Diri</h2>
+            <p className="mt-1 text-sm text-black/70">Terakhir {fmtTgl(status.current.createdAt)}</p>
             <a href={`/api/uploads${status.current.fileUrl}`} target="_blank" rel="noopener noreferrer"
               className="mx-auto mt-5 flex w-fit items-center gap-2 rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-bold text-black backdrop-blur-sm hover:bg-slate-200">
               <FileIcon size={14} /> {status.current.fileName}
             </a>
-            <p className="mt-4 text-xs text-black/60">Ingin ganti file? Unggah ulang di bawah ini untuk menimpa laporan bulan ini.</p>
           </div>
         </motion.div>
       ) : (
         <div className={`px-4 py-3 text-sm font-semibold ${app ? "rounded-3xl text-[#3E03B3]" : "rounded-2xl bg-[#F26A3D]/10 text-[#C2410C] dark:bg-[#F26A3D]/20 dark:text-[#FDBA74]"}`} style={app ? { background: "#F1EDFA" } : undefined}>
-          Anda belum lapor diri untuk periode {status?.periode ? periodeLabel(status.periode) : "bulan ini"}.
+          Anda belum pernah lapor diri. Unggah kapan saja di bawah ini.
         </div>
       )}
 
       <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : " shadow-sm"}`}>
         <h2 className="text-sm font-bold text-slate-800 dark:text-white">
-          {status.sudahLapor ? "Unggah Ulang Laporan" : "Unggah Laporan Bulan Ini"}
+          Unggah Lapor Diri
         </h2>
 
         <div className="mt-4">

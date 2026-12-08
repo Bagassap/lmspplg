@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Request, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Request, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { RekapLaporanPklService } from './rekap-laporan-pkl.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -14,8 +14,8 @@ export class RekapLaporanPklController {
 
   @Roles(Role.ADMIN, Role.GURU)
   @Get('export-excel')
-  async exportExcel(@Query('periode') periode: string, @Request() req: any, @Res() res: Response) {
-    const buffer = await this.service.excel(req.user.id, req.user.role, periode);
+  async exportExcel(@Request() req: any, @Res() res: Response) {
+    const buffer = await this.service.excel(req.user.id, req.user.role);
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="RekapPKL_${todayJakarta()}.xlsx"`,

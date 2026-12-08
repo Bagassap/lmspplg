@@ -70,7 +70,7 @@ export function LaporDiriTable({ loading, rows, showPembimbing = false, mobileNa
                       <td className="whitespace-nowrap px-4 py-3">
                         {r.sudahLapor ? (
                           <span className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-[#22A06B]/12 text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]">
-                            <CheckCircle2 size={10} /> Sudah Lapor
+                            <CheckCircle2 size={10} /> {r.jumlah > 1 ? `${r.jumlah}x Lapor` : "Sudah Lapor"}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-lg bg-[#F26A3D]/12 px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] dark:bg-[#F26A3D]/20 dark:text-[#FDBA74]">
@@ -114,7 +114,7 @@ export function LaporDiriTable({ loading, rows, showPembimbing = false, mobileNa
                       </div>
                       {r.sudahLapor ? (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold bg-[#22A06B]/12 text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]">
-                          <CheckCircle2 size={10} /> Lapor
+                          <CheckCircle2 size={10} /> {r.jumlah > 1 ? `${r.jumlah}x` : "Lapor"}
                         </span>
                       ) : (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#F26A3D]/12 px-2 py-1 text-[10px] font-semibold text-[#C2410C] dark:bg-[#F26A3D]/20 dark:text-[#FDBA74]">

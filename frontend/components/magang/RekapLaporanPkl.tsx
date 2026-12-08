@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, Building2, CalendarDays, ChevronRight, Eye, FileSpreadsheet, Loader2, Search, Users } from "lucide-react";
+import { BarChart3, Building2, ChevronRight, Eye, FileSpreadsheet, Loader2, Search, Users } from "lucide-react";
 import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
 import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
 import { JudulKolom } from "@/components/shared/JudulKolom";
@@ -59,15 +59,6 @@ const STATUS_OPSI: Record<Kategori, { value: string; label: string }[]> = {
 };
 
 const GRADIEN = "linear-gradient(135deg, #2D0281 0%, #3E03B3 45%, #7C3AED 100%)";
-
-function daftarPeriode() {
-  const [y, m] = todayJakarta().split("-").map(Number);
-  return Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    const value = d.toISOString().slice(0, 7);
-    return { value, label: d.toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }) };
-  });
-}
 
 function senin(t: string) {
   const d = new Date(`${t}T00:00:00Z`);
@@ -190,13 +181,11 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
   const toast = useToast();
   const appMode = useIsAppMode();
   const hariIni = todayJakarta();
-  const periodeOpsi = useMemo(daftarPeriode, []);
 
   const [kategori, setKategori] = useState<Kategori>("lapor-diri");
   const [status, setStatus] = useState("");
   const [instansi, setInstansi] = useState("");
   const [cari, setCari] = useState("");
-  const [periode, setPeriode] = useState(periodeOpsi[0].value);
   const [acuan, setAcuan] = useState(hariIni);
 
   const [laporDiri, setLaporDiri] = useState<LaporDiriResponse | null>(null);
@@ -210,15 +199,15 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
   const muatLaporDiri = useCallback(async () => {
     setMemuat((m) => ({ ...m, ld: true }));
     try {
-      const res = await fetch(`/api/magang/lapor-diri?periode=${periode}`, { cache: "no-store" });
+      const res = await fetch("/api/magang/lapor-diri", { cache: "no-store" });
       const d = await res.json().catch(() => null);
-      setLaporDiri(d && Array.isArray(d.rows) ? d : { periode, summary: { total: 0, sudahLapor: 0, belumLapor: 0 }, rows: [] });
+      setLaporDiri(d && Array.isArray(d.rows) ? d : { summary: { total: 0, sudahLapor: 0, belumLapor: 0 }, rows: [] });
     } catch {
       toast.error("Gagal memuat data lapor diri PKL", "");
     } finally {
       setMemuat((m) => ({ ...m, ld: false }));
     }
-  }, [periode, toast]);
+  }, [toast]);
 
   const muatLaporan = useCallback(async () => {
     setMemuat((m) => ({ ...m, la: true }));
@@ -273,7 +262,7 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
   async function unduhRekap() {
     setUnduh(true);
     try {
-      const res = await fetch(`/api/magang/rekap-laporan/export-excel?periode=${periode}`, { cache: "no-store" });
+      const res = await fetch("/api/magang/rekap-laporan/export-excel", { cache: "no-store" });
       if (!res.ok) {
         const d = await res.json().catch(() => null);
         toast.error("Gagal mengunduh rekap", d?.message ?? "");
@@ -334,7 +323,7 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
         labelPersen: "siswa sudah lapor diri",
         status: { teks: belum === 0 ? "Semua sudah lapor" : `${belum} belum lapor`, ok: belum === 0 },
         segmen: [{ label: "Sudah lapor", nilai: sudah, warna: "#22A06B" }, { label: "Belum lapor", nilai: belum, warna: "#F26A3D" }],
-        kaki: [{ label: "Total siswa", nilai: `${rows.length}` }, { label: "Periode", nilai: periodeOpsi.find((p) => p.value === periode)?.label ?? periode }],
+        kaki: [{ label: "Total siswa", nilai: `${rows.length}` }, { label: "Total unggahan", nilai: `${rows.reduce((a, r) => a + (r.jumlah ?? 0), 0)}` }],
       };
     }
     if (kategori === "laporan") {
@@ -367,15 +356,12 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
       ],
       kaki: [{ label: "Total siswa", nilai: `${rows.length}` }, { label: "Rata-rata hari terisi", nilai: `${rata} / 7` }],
     };
-  }, [kategori, laporDiri, laporan, dok, hariIni, periode, periodeOpsi]);
+  }, [kategori, laporDiri, laporan, dok, hariIni]);
 
   const jumlah = kategori === "lapor-diri" ? ldRows.length : kategori === "laporan" ? laRows.length : dkRows.length;
   const tanggalList = dok?.tanggalList ?? [];
   const bolehMaju = senin(acuan) < senin(hariIni);
   const navMinggu = <NavMinggu list={tanggalList} onGeser={(a) => setAcuan(geserTanggal(acuan, a * 7))} bolehMaju={bolehMaju} />;
-  const pilihPeriode = (
-    <PilihanSelect label="Periode Lapor Diri" value={periode} onChange={setPeriode} options={periodeOpsi} />
-  );
 
   const tombolUnduh = (
     <button type="button" onClick={unduhRekap} disabled={unduh}
@@ -389,13 +375,12 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
       <PanelDesktopShell
         judul="Rekap & Laporan PKL"
         aksi={tombolUnduh}
-        kolomFilter={kategori === "laporan" ? 3 : 4}
+        kolomFilter={kategori === "dokumentasi" ? 4 : 3}
         filter={<>
           <PilihanSelect label="Kategori" value={kategori} onChange={gantiKategori} options={KATEGORI} />
           <PilihanSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPSI[kategori]} />
           <PilihanSelect label="Tempat PKL" value={instansi} onChange={setInstansi}
             options={[{ value: "", label: "Semua tempat" }, ...instansiList.map((i) => ({ value: i.id, label: i.nama }))]} />
-          {kategori === "lapor-diri" && pilihPeriode}
           {kategori === "dokumentasi" && <div className="self-center">{navMinggu}</div>}
         </>}
         sampingIkutTinggi
@@ -465,16 +450,6 @@ export function RekapLaporanPkl({ peran }: { peran: "admin" | "guru" }) {
             ))}
           </div>
 
-          {kategori === "lapor-diri" && (
-            <label className="relative flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:bg-[#1E293B]">
-              <CalendarDays size={15} className="shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />
-              <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{periodeOpsi.find((p) => p.value === periode)?.label}</span>
-              <ChevronRight size={14} className="rotate-90 text-slate-400" />
-              <select value={periode} onChange={(e) => setPeriode(e.target.value)} aria-label="Periode lapor diri" className="absolute inset-0 opacity-0">
-                {periodeOpsi.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-              </select>
-            </label>
-          )}
           {kategori === "dokumentasi" && navMinggu}
 
           {kategori === "lapor-diri" ? (

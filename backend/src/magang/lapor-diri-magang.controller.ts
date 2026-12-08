@@ -34,11 +34,10 @@ export class LaporDiriMagangController {
   @Roles(Role.ADMIN, Role.GURU)
   @Get()
   getForActor(
-    @Query('periode') periode: string,
     @Query('tempatMagangId') tempatMagangId: string,
     @Request() req: any,
   ) {
-    return this.service.getForActor(req.user.id, req.user.role, periode || undefined, tempatMagangId || undefined);
+    return this.service.getForActor(req.user.id, req.user.role, tempatMagangId || undefined);
   }
 
   @UseGuards(RolesGuard)
