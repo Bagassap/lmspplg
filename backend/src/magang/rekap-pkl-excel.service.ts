@@ -113,7 +113,7 @@ export class RekapPklExcelService {
             createdAt: true,
             tanggalMulai: true,
             tanggalSelesai: true,
-            tempatMagang: { select: { namaTempat: true, alamat: true, dukuh: true, rt: true, rw: true, desa: true, kecamatan: true, kabupaten: true } },
+            tempatMagang: { select: { namaTempat: true, alamat: true, dukuh: true, rt: true, rw: true, desa: true, kecamatan: true, kabupaten: true, namaPimpinan: true, noWaUsaha: true, kontak: true } },
             guruPembimbing: { select: { user: { select: { nama: true } } } },
           },
         },
@@ -210,6 +210,8 @@ export class RekapPklExcelService {
     const kolomPenempatan: Kolom[] = [
       ...kolomInstansi,
       { header: 'Alamat Instansi', key: 'alamat', width: 48 },
+      { header: 'Kepala Instansi', key: 'kepala', width: 28 },
+      { header: 'No. WA Instansi', key: 'waInstansi', width: 18 },
       { header: 'Guru Pembimbing', key: 'guru', width: 28 },
       { header: 'Tanggal Mulai', key: 'mulai', width: 14 },
       { header: 'Tanggal Selesai', key: 'akhir', width: 15 },
@@ -218,6 +220,8 @@ export class RekapPklExcelService {
     const isiPenempatan = (p: (typeof siswa)[number]['penempatan'][number]): Baris => ({
       instansi: p.tempatMagang.namaTempat,
       alamat: alamat(p.tempatMagang),
+      kepala: p.tempatMagang.namaPimpinan?.trim() || '-',
+      waInstansi: p.tempatMagang.noWaUsaha?.trim() || p.tempatMagang.kontak?.trim() || '-',
       guru: p.guruPembimbing?.user.nama ?? 'Belum ada pembimbing',
       mulai: tanggal(p.tanggalMulai, 'UTC'),
       akhir: tanggal(p.tanggalSelesai, 'UTC'),
