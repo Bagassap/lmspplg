@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import { join } from 'path';
+import { existsSync } from 'fs';
 import { ASPEK_NILAI } from './aspek-nilai';
 
 export type SertifikatPdfData = {
@@ -19,6 +20,15 @@ const ASET = join(process.cwd(), 'src', 'assets');
 const FONT = (f: string) => join(ASET, 'fonts', f);
 const GAMBAR = (f: string) => join(ASET, 'sertifikat', f);
 const TEKS = '#1F1F1F';
+
+export type JenisBackground = 'sertifikat' | 'nilai';
+export const FOLDER_BACKGROUND = join(process.cwd(), 'storage', 'sertifikat-ukk');
+export const pathBackground = (jenis: JenisBackground) => join(FOLDER_BACKGROUND, `background-${jenis}.jpg`);
+export const pathBackgroundBawaan = (jenis: JenisBackground) => (jenis === 'sertifikat' ? GAMBAR('background.jpg') : null);
+export function backgroundAktif(jenis: JenisBackground) {
+  const kustom = pathBackground(jenis);
+  return existsSync(kustom) ? kustom : pathBackgroundBawaan(jenis);
+}
 
 function formatNilai(n: number) {
   return Number.isInteger(n) ? String(n) : n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
@@ -50,7 +60,8 @@ export class SertifikatUkkPdfService {
     doc.addPage({ size: 'A4', margin: 0 });
     const W = doc.page.width;
     const H = doc.page.height;
-    doc.image(GAMBAR('background.jpg'), 0, 0, { width: W, height: H });
+    const bg = backgroundAktif('sertifikat');
+    if (bg) doc.image(bg, 0, 0, { width: W, height: H });
 
     const tinggiSmk = 36;
     const lebarSmk = (843 / 174) * tinggiSmk;
@@ -174,7 +185,9 @@ export class SertifikatUkkPdfService {
     doc.addPage({ size: 'A4', margin: 0 });
     const W = doc.page.width;
     const H = doc.page.height;
-    doc.rect(0, 0, W, H).fill('#F0EDE2');
+    const bg = backgroundAktif('nilai');
+    if (bg) doc.image(bg, 0, 0, { width: W, height: H });
+    else doc.rect(0, 0, W, H).fill('#F0EDE2');
 
     const xTabel = 94;
     const lebarTabel = W - xTabel * 2;

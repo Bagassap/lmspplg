@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Award, Check, Download, Eye, Hash, Loader2, Search, Sparkles, X } from "lucide-react";
+import { Award, Check, Download, Eye, Hash, ImageIcon, Loader2, RotateCcw, Search, Sparkles, Upload, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { namaOrang } from "@/lib/nama";
@@ -50,6 +50,93 @@ export function PratinjauSertifikat({ url, judul, onClose }: { url: string; judu
         </div>
         <iframe src={url} title={judul} className="min-h-0 flex-1 bg-slate-200 dark:bg-slate-800" />
       </div>
+    </div>
+  );
+}
+
+type InfoBackground = Record<"sertifikat" | "nilai", { kustom: boolean; ada: boolean }>;
+
+function PanelBackground() {
+  const toast = useToast();
+  const [info, setInfo] = useState<InfoBackground | null>(null);
+  const [versi, setVersi] = useState(() => Date.now());
+  const [proses, setProses] = useState<string | null>(null);
+
+  const ambilInfo = () => fetch("/api/ujian-ukk/sertifikat/background", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+
+  useEffect(() => {
+    let batal = false;
+    ambilInfo().then((d: InfoBackground | null) => { if (!batal && d) setInfo(d); }).catch(() => {});
+    return () => { batal = true; };
+  }, []);
+
+  async function segarkan() {
+    const d = await ambilInfo().catch(() => null);
+    if (d) setInfo(d);
+    setVersi(Date.now());
+  }
+
+  async function unggah(jenis: "sertifikat" | "nilai", file: File | undefined) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast.error("Format tidak didukung", "Gunakan JPG, PNG, atau WEBP"); return; }
+    if (file.size > 15 * 1024 * 1024) { toast.error("Gambar terlalu besar", "Maksimal 15 MB"); return; }
+    setProses(jenis);
+    try {
+      const fd = new FormData();
+      fd.append("gambar", file);
+      const r = await fetch(`/api/ujian-ukk/sertifikat/background/${jenis}`, { method: "POST", body: fd });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { toast.error("Gagal mengganti background", typeof d?.message === "string" ? d.message : "Coba lagi"); return; }
+      toast.success("Background diganti", jenis === "sertifikat" ? "Halaman sertifikat" : "Halaman nilai");
+      await segarkan();
+    } finally {
+      setProses(null);
+    }
+  }
+
+  async function reset(jenis: "sertifikat" | "nilai") {
+    setProses(jenis);
+    try {
+      const r = await fetch(`/api/ujian-ukk/sertifikat/background/${jenis}`, { method: "DELETE" });
+      if (!r.ok) { toast.error("Gagal mengembalikan background", "Coba lagi"); return; }
+      toast.success("Background dikembalikan ke bawaan");
+      await segarkan();
+    } finally {
+      setProses(null);
+    }
+  }
+
+  return (
+    <div className="grid shrink-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {(["sertifikat", "nilai"] as const).map((jenis) => {
+        const i = info?.[jenis];
+        return (
+          <div key={jenis} className="flex items-center gap-3 rounded-2xl bg-[#7C3AED]/6 p-2.5 dark:bg-[#7C3AED]/15">
+            <div className="flex h-[74px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F0EDE2] shadow-sm">
+              {i?.ada
+                ? <img src={`/api/ujian-ukk/sertifikat/background/${jenis}?v=${versi}`} alt="" className="h-full w-full object-cover" />
+                : <ImageIcon size={16} className="text-slate-400" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE]">Background {jenis === "sertifikat" ? "sertifikat" : "halaman nilai"}</p>
+              <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">{!info ? "Memuat..." : i?.kustom ? "Gambar unggahan admin" : i?.ada ? "Gambar bawaan" : "Polos"}</p>
+              <div className="mt-1.5 flex gap-1.5">
+                <label data-keep-style className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${proses === jenis ? "pointer-events-none opacity-60" : ""}`} style={{ background: GRADIEN, color: "#FFFFFF" }}>
+                  {proses === jenis ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />} Ganti
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void unggah(jenis, f); }} />
+                </label>
+                {i?.kustom && (
+                  <button type="button" disabled={proses === jenis} onClick={() => reset(jenis)}
+                    className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6D28D9] shadow-sm disabled:opacity-60 dark:bg-slate-800 dark:text-[#C4B5FD]">
+                    <RotateCcw size={12} /> Bawaan
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -198,6 +285,7 @@ export function SertifikatUkkModal({ bisaEdit, onClose }: { bisaEdit: boolean; o
           <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-[#3E03B3] dark:text-[#C4B5FD]" /></div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-5 pt-4 sm:px-7">
+            {bisaEdit && <PanelBackground />}
             {bisaEdit && (
               <div className="flex shrink-0 flex-col gap-2.5 rounded-2xl bg-[#7C3AED]/6 p-3 dark:bg-[#7C3AED]/15 lg:flex-row lg:items-center">
                 <span className="flex items-center gap-2 text-[13px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE]"><Sparkles size={15} /> Nomor otomatis</span>

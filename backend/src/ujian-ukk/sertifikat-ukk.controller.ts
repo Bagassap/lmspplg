@@ -1,11 +1,20 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Request, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Put, Query, Request, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { mkdirSync, existsSync, rmSync, createReadStream } from 'fs';
+import sharp from 'sharp';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../../generated/prisma/client';
 import { SertifikatUkkService } from './sertifikat-ukk.service';
-import { SertifikatUkkPdfService, type SertifikatPdfData } from './sertifikat-ukk-pdf.service';
+import { SertifikatUkkPdfService, type SertifikatPdfData, type JenisBackground, FOLDER_BACKGROUND, pathBackground, backgroundAktif } from './sertifikat-ukk-pdf.service';
+
+function cekJenis(jenis: string): JenisBackground {
+  if (jenis !== 'sertifikat' && jenis !== 'nilai') throw new BadRequestException('Jenis background tidak dikenal');
+  return jenis;
+}
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('ujian-ukk/sertifikat')
@@ -43,6 +52,49 @@ export class SertifikatUkkController {
   @Get('saya/pdf')
   async pdfSaya(@Request() req: any, @Query('unduh') unduh: string | undefined, @Res() res: Response) {
     await this.kirim(res, await this.service.dataPdfSaya(req.user.id), unduh);
+  }
+
+  @Roles(Role.ADMIN, Role.GURU)
+  @Get('background')
+  infoBackground() {
+    const info = (j: JenisBackground) => ({ kustom: existsSync(pathBackground(j)), ada: !!backgroundAktif(j) });
+    return { sertifikat: info('sertifikat'), nilai: info('nilai') };
+  }
+
+  @Roles(Role.ADMIN, Role.GURU)
+  @Get('background/:jenis')
+  gambarBackground(@Param('jenis') jenisMasuk: string, @Res() res: Response) {
+    const path = backgroundAktif(cekJenis(jenisMasuk));
+    if (!path) throw new NotFoundException('Belum ada background');
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    createReadStream(path).pipe(res);
+  }
+
+  @Roles(Role.ADMIN)
+  @Post('background/:jenis')
+  @UseInterceptors(FileInterceptor('gambar', {
+    storage: memoryStorage(),
+    limits: { fileSize: 15 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => cb(/^image\/(jpeg|png|webp)$/.test(file.mimetype) ? null : new BadRequestException('Gambar harus JPG, PNG, atau WEBP'), true),
+  }))
+  async unggahBackground(@Param('jenis') jenisMasuk: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    const jenis = cekJenis(jenisMasuk);
+    if (!file) throw new BadRequestException('Pilih gambar background');
+    mkdirSync(FOLDER_BACKGROUND, { recursive: true });
+    try {
+      await sharp(file.buffer).rotate().resize(1240, 1754, { fit: 'cover', position: 'centre' }).flatten({ background: '#FFFFFF' }).jpeg({ quality: 85 }).toFile(pathBackground(jenis));
+    } catch {
+      throw new BadRequestException('Gambar tidak dapat diproses');
+    }
+    return { jenis, kustom: true };
+  }
+
+  @Roles(Role.ADMIN)
+  @Delete('background/:jenis')
+  resetBackground(@Param('jenis') jenisMasuk: string) {
+    const jenis = cekJenis(jenisMasuk);
+    rmSync(pathBackground(jenis), { force: true });
+    return { jenis, kustom: false };
   }
 
   @Roles(Role.ADMIN)
