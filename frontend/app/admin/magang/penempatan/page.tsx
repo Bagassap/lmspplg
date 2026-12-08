@@ -273,6 +273,8 @@ export default function AdminMagangPenempatanPage() {
   const tempatPenuh = useMemo(() => new Set(tempatList.filter((t) => t.penuh).map((t) => t.id)), [tempatList]);
 
   const kelasOpsi = Array.from(new Set(penempatanList.map((p) => p.siswa.kelas.nama))).sort((a, b) => a.localeCompare(b, "id"));
+  const pembimbingOpsi = Array.from(new Map(penempatanList.filter((p) => p.guruPembimbing).map((p) => [p.guruPembimbing!.user.id, p.guruPembimbing!.user.nama])).entries())
+    .sort((a, b) => a[1].localeCompare(b[1], "id"));
   const jumlahStatus = (st: StatusPenempatan) => penempatanList.filter((p) => p.status === st).length;
   const sudahIsiForm = new Set(penempatanList.filter((p) => p.status === "MENUNGGU" || p.status === "AKTIF").map((p) => p.siswa.id));
   const daftarBelumIsi = terverifikasi.filter((d) => d.siswa && !sudahIsiForm.has(d.siswa.id));
@@ -368,7 +370,7 @@ export default function AdminMagangPenempatanPage() {
         <PilihanSelect label="Kelas" value={kelasFilter} onChange={setKelasFilter}
           options={[{ value: "", label: "Semua kelas" }, ...kelasOpsi.map((k) => ({ value: k, label: k }))]} />
         <PilihanSelect label="Guru Pembimbing" value={guruFilter} onChange={setGuruFilter}
-          options={[{ value: "", label: "Semua guru" }, { value: "-", label: "Belum ada pembimbing" }, ...guruList.map((g) => ({ value: g.user.id, label: g.user.nama }))]} />
+          options={[{ value: "", label: "Semua pembimbing" }, { value: "-", label: "Belum ada pembimbing" }, ...pembimbingOpsi.map(([id, nama]) => ({ value: id, label: nama }))]} />
         <button type="button" onClick={() => setBukaBelumIsi(true)}
           className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-left transition-colors hover:bg-slate-100 dark:bg-slate-900/60 dark:hover:bg-slate-900">
           <div className="min-w-0 flex-1">
