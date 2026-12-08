@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Building2, ClipboardPen, Download, ListChecks, Loader2, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
-import { GRADIEN_PKL, KepalaHalamanPkl, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
+import { GRADIEN_PKL, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
 
 const KUNCI = Array.from({ length: 10 }, (_, i) => `a${i + 1}`);
 
@@ -202,46 +202,27 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     return (daftar ?? []).filter((i) => !q || i.namaTempat.toLowerCase().includes(q) || i.pembimbing.some((p) => p.toLowerCase().includes(q)));
   }, [daftar, cari]);
 
-  const ringkas = useMemo(() => ({
-    instansi: daftar?.length ?? 0,
-    siswa: (daftar ?? []).reduce((t, i) => t + i.jumlahSiswa, 0),
-    lengkap: (daftar ?? []).reduce((t, i) => t + i.lengkap, 0),
-  }), [daftar]);
 
   const tombol = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={`mb-3 grid gap-2 ${peran === "admin" ? "grid-cols-2" : "grid-cols-1"}`}>
       {peran === "admin" && (
         <button type="button" onClick={() => setAturAspek(true)} disabled={!aspek.length}
-          className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-bold text-[#6D28D9] shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] transition hover:bg-[#7C3AED]/5 disabled:opacity-50 dark:bg-[#1E293B] dark:text-[#C4B5FD]">
-          <Settings2 size={15} /> Atur Aspek
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3 py-2.5 text-[12.5px] font-bold text-[#6D28D9] transition hover:bg-[#7C3AED]/15 disabled:opacity-50 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+          <Settings2 size={14} /> Atur Aspek
         </button>
       )}
       <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
-        className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)] disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
-        {unduh ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Unduh Excel
+        className="flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-bold shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)] disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+        {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
       </button>
     </div>
   );
 
   return (
     <div className="space-y-4 pb-24">
-      <KepalaHalamanPkl judul="Penilaian PKL">{tombol}</KepalaHalamanPkl>
-      <div className="lg:hidden">{tombol}</div>
-
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4">
-          <div className="mb-3 grid grid-cols-3 gap-2">
-            {[
-              { l: "Instansi", n: ringkas.instansi },
-              { l: "Siswa", n: ringkas.siswa },
-              { l: "Dinilai", n: ringkas.lengkap },
-            ].map((t) => (
-              <div key={t.l} className="rounded-2xl bg-[#7C3AED]/6 px-2 py-2 text-center dark:bg-[#7C3AED]/15">
-                <p className="text-base font-extrabold leading-none text-[#2D0281] dark:text-[#DDD6FE]">{daftar ? t.n : "–"}</p>
-                <p className="mt-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">{t.l}</p>
-              </div>
-            ))}
-          </div>
+          {tombol}
           <div className="relative mb-3">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari instansi atau pembimbing..."
