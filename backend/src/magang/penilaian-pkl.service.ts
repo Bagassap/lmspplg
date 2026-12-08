@@ -229,22 +229,19 @@ export class PenilaianPklService {
       { header: 'ALAMAT LENGKAP', key: 'alamat', width: 46 },
       { header: 'Catatan atau masukan dari Instansi selama Praktik Kerja Lapangan.', key: 'catatan', width: 70 },
     ];
-    const garis: Partial<ExcelJS.Borders> = {
-      top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' },
-    };
     const header = ws.getRow(1);
     header.height = 150;
     header.eachCell((cell, col) => {
       const aspekKe = col - 6;
-      const merah = aspekKe >= 8 && aspekKe <= 9;
-      cell.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: merah ? 'FFFF0000' : 'FFFFCCFF' } };
-      cell.border = { ...garis, top: { style: 'medium' }, bottom: { style: 'medium' } };
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF3E03B3' } };
       cell.alignment = aspekKe >= 0 && aspekKe < JUMLAH_ASPEK
         ? { textRotation: 90, vertical: 'middle', horizontal: 'center', wrapText: true }
         : { vertical: 'middle', horizontal: 'center', wrapText: true };
     });
 
+    let instansiAktif: string | null = null;
+    let selang = true;
     data.forEach((d, i) => {
       const h = hitung(d.skor);
       const row = ws.addRow({
@@ -261,11 +258,19 @@ export class PenilaianPklService {
         alamat: d.instruktur?.alamat ?? '',
         catatan: d.catatan,
       });
+      const kunci = d.instansi.trim().toLowerCase();
+      if (kunci !== instansiAktif) {
+        instansiAktif = kunci;
+        selang = !selang;
+      }
+      if (selang) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1EDFA' } };
       row.eachCell({ includeEmpty: true }, (cell, col) => {
-        cell.border = garis;
         cell.alignment = { vertical: 'middle', horizontal: col === 1 || (col >= 5 && col <= 7 + JUMLAH_ASPEK) ? 'center' : 'left', wrapText: true };
       });
+      row.getCell('instansi').font = { bold: true };
+      row.getCell('rata').font = { bold: true, color: { argb: 'FF3E03B3' } };
     });
+    if (data.length > 0) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
 
     const buf = await wb.xlsx.writeBuffer();
     return Buffer.from(buf);
