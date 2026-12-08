@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import ExcelJS from 'exceljs';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 
@@ -102,8 +103,8 @@ export class PenilaianPklService {
     const tempat = await this.prisma.tempatMagang.findUnique({
       where: { id: tempatMagangId },
       select: {
-        id: true, namaTempat: true, alamat: true, dukuh: true, rt: true, rw: true, desa: true, kecamatan: true, kabupaten: true, namaPimpinan: true,
-        instrukturPkl: { select: { nama: true, ttl: true, alamat: true } },
+        id: true, namaTempat: true, alamat: true, dukuh: true, rt: true, rw: true, desa: true, kecamatan: true, kabupaten: true, namaPimpinan: true, noWaUsaha: true, kontak: true,
+        instrukturPkl: { select: { nama: true, ttl: true, alamat: true, token: true, diisiAt: true } },
       },
     });
     if (!tempat) throw new NotFoundException('Instansi tidak ditemukan');
@@ -141,25 +142,25 @@ export class PenilaianPklService {
     return {
       instansi: info,
       instruktur: { nama: instrukturPkl?.nama ?? null, ttl: instrukturPkl?.ttl ?? null, alamat: instrukturPkl?.alamat ?? null },
+      link: { token: instrukturPkl?.token ?? null, diisiAt: instrukturPkl?.diisiAt ?? null },
       pembimbing: [...new Set(siswa.map((s) => s.pembimbing).filter((x): x is string => !!x))],
       siswa,
     };
   }
 
-  async simpan(u: Pengguna, tempatMagangId: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }) {
+  private async idBoleh(u: Pengguna, tempatMagangId: string) {
     const tempat = await this.prisma.tempatMagang.findUnique({ where: { id: tempatMagangId }, select: { id: true } });
     if (!tempat) throw new NotFoundException('Instansi tidak ditemukan');
-    const nilai = Array.isArray(body?.nilai) ? body.nilai : [];
-    const izin = await this.prisma.penempatanMagang.findMany({
-      where: { ...this.filterPeran(u), tempatMagangId },
-      select: { id: true },
-    });
+    const izin = await this.prisma.penempatanMagang.findMany({ where: { ...this.filterPeran(u), tempatMagangId }, select: { id: true } });
     if (izin.length === 0 && u.role === 'GURU') throw new ForbiddenException('Anda bukan pembimbing di instansi ini');
-    const boleh = new Set(izin.map((p) => p.id));
+    return new Set(izin.map((p) => p.id));
+  }
 
+  private async tulis(tempatMagangId: string, boleh: Set<string>, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }, oleh: string, dariInstruktur = false) {
+    const nilai = Array.isArray(body?.nilai) ? body.nilai : [];
     const operasi: Prisma.PrismaPromise<unknown>[] = [];
     for (const n of nilai) {
-      if (!n?.penempatanId || !boleh.has(n.penempatanId)) throw new ForbiddenException('Ada siswa yang tidak bisa Anda nilai');
+      if (!n?.penempatanId || !boleh.has(n.penempatanId)) throw new ForbiddenException('Ada siswa yang tidak bisa dinilai');
       const skor: Record<string, number> = {};
       for (const [k, v] of Object.entries(n.skor ?? {})) {
         if (!KUNCI_ASPEK.includes(k)) throw new BadRequestException(`Aspek "${k}" tidak dikenal`);
@@ -171,16 +172,71 @@ export class PenilaianPklService {
       const catatan = bersih(n.catatan, 2000);
       operasi.push(this.prisma.penilaianPkl.upsert({
         where: { penempatanId: n.penempatanId },
-        create: { penempatanId: n.penempatanId, skor, catatan, dinilaiOleh: u.id },
-        update: { skor, catatan, dinilaiOleh: u.id },
+        create: { penempatanId: n.penempatanId, skor, catatan, dinilaiOleh: oleh },
+        update: { skor, catatan, dinilaiOleh: oleh },
       }));
     }
-    if (body?.instruktur) {
-      const data = { nama: bersih(body.instruktur.nama, 150), ttl: bersih(body.instruktur.ttl, 150), alamat: bersih(body.instruktur.alamat, 500) };
+    if (body?.instruktur || dariInstruktur) {
+      const data = {
+        nama: bersih(body?.instruktur?.nama, 150), ttl: bersih(body?.instruktur?.ttl, 150), alamat: bersih(body?.instruktur?.alamat, 500),
+        ...(dariInstruktur ? { diisiAt: new Date() } : {}),
+      };
       operasi.push(this.prisma.instrukturPkl.upsert({ where: { tempatMagangId }, create: { tempatMagangId, ...data }, update: data }));
     }
     await this.prisma.$transaction(operasi);
+  }
+
+  async simpan(u: Pengguna, tempatMagangId: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }) {
+    const boleh = await this.idBoleh(u, tempatMagangId);
+    await this.tulis(tempatMagangId, boleh, body, u.id);
     return this.detailInstansi(u, tempatMagangId);
+  }
+
+  async buatLink(u: Pengguna, tempatMagangId: string, baru: boolean) {
+    await this.idBoleh(u, tempatMagangId);
+    const ada = await this.prisma.instrukturPkl.findUnique({ where: { tempatMagangId }, select: { token: true } });
+    if (ada?.token && !baru) return { token: ada.token };
+    const token = randomBytes(24).toString('base64url');
+    await this.prisma.instrukturPkl.upsert({
+      where: { tempatMagangId },
+      create: { tempatMagangId, token, tokenDibuat: new Date() },
+      update: { token, tokenDibuat: new Date() },
+    });
+    return { token };
+  }
+
+  async hapusLink(u: Pengguna, tempatMagangId: string) {
+    await this.idBoleh(u, tempatMagangId);
+    await this.prisma.instrukturPkl.updateMany({ where: { tempatMagangId }, data: { token: null, tokenDibuat: null } });
+    return { token: null };
+  }
+
+  private async dariToken(token: string) {
+    if (!token || token.length < 20 || token.length > 64) throw new NotFoundException('Link penilaian tidak valid');
+    const ins = await this.prisma.instrukturPkl.findUnique({ where: { token }, select: { tempatMagangId: true } });
+    if (!ins) throw new NotFoundException('Link penilaian tidak valid atau sudah dinonaktifkan');
+    return ins.tempatMagangId;
+  }
+
+  async publik(token: string) {
+    const tempatMagangId = await this.dariToken(token);
+    const [aspek, d] = await Promise.all([this.aspek(), this.detailInstansi({ id: 'publik', role: 'ADMIN' }, tempatMagangId)]);
+    return {
+      aspek,
+      instansi: { namaTempat: d.instansi.namaTempat },
+      instruktur: d.instruktur,
+      diisiAt: d.link.diisiAt,
+      pembimbing: d.pembimbing,
+      siswa: d.siswa.map((s) => ({ penempatanId: s.penempatanId, nama: s.nama, kelas: s.kelas, skor: s.skor, catatan: s.catatan })),
+    };
+  }
+
+  async simpanPublik(token: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }) {
+    const tempatMagangId = await this.dariToken(token);
+    if (!bersih(body?.instruktur?.nama, 150)) throw new BadRequestException('Nama instruktur wajib diisi');
+    const boleh = await this.idBoleh({ id: 'publik', role: 'ADMIN' }, tempatMagangId);
+    await this.tulis(tempatMagangId, boleh, body, 'INSTRUKTUR', true);
+    return this.publik(token);
   }
 
   async excel(u: Pengguna) {

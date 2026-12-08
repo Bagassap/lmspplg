@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, ClipboardPen, Download, ListChecks, Loader2, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
+import { Building2, ClipboardPen, Copy, Download, ExternalLink, Link2, Link2Off, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
 import { GRADIEN_PKL, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
@@ -14,8 +14,9 @@ type SiswaNilai = {
   skor: Record<string, number>; catatan: string | null; total: number | null; rataRata: number | null;
 };
 type Detail = {
-  instansi: { id: string; namaTempat: string; namaPimpinan: string | null };
+  instansi: { id: string; namaTempat: string; namaPimpinan: string | null; noWaUsaha: string | null; kontak: string | null };
   instruktur: { nama: string | null; ttl: string | null; alamat: string | null };
+  link: { token: string | null; diisiAt: string | null };
   pembimbing: string[];
   siswa: SiswaNilai[];
 };
@@ -92,6 +93,105 @@ function AturAspekModal({ aspek, onClose, onSimpan }: { aspek: string[]; onClose
         </div>
       </div>
     </div>
+  );
+}
+
+function nomorWa(no: string | null | undefined) {
+  const d = (no ?? "").replace(/\D/g, "");
+  if (!d) return null;
+  if (d.startsWith("62")) return d;
+  if (d.startsWith("0")) return `62${d.slice(1)}`;
+  if (d.startsWith("8")) return `62${d}`;
+  return d;
+}
+
+function LinkInstruktur({ detail, onUbah }: { detail: Detail; onUbah: (link: Detail["link"]) => void }) {
+  const toast = useToast();
+  const [proses, setProses] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setOrigin(window.location.origin), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const token = detail.link.token;
+  const url = token ? `${origin}/penilaian-pkl/${token}` : "";
+  const wa = nomorWa(detail.instansi.noWaUsaha || detail.instansi.kontak);
+  const pesanWa = `Yth. Bapak/Ibu Instruktur ${detail.instansi.namaTempat},\n\nMohon kesediaannya mengisi penilaian Praktik Kerja Lapangan (PKL) siswa SMK Ma'arif NU 01 Limpung melalui link berikut:\n${url}\n\nTerima kasih.`;
+
+  async function aksi(jenis: "buat" | "ulang" | "hapus") {
+    if (jenis === "ulang" && !window.confirm("Buat link baru? Link lama tidak bisa dipakai lagi.")) return;
+    if (jenis === "hapus" && !window.confirm("Nonaktifkan link? Instruktur tidak bisa membuka link ini lagi.")) return;
+    setProses(jenis);
+    try {
+      const r = await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(detail.instansi.id)}/link`, {
+        method: jenis === "hapus" ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: jenis === "hapus" ? undefined : JSON.stringify({ baru: jenis === "ulang" }),
+      });
+      const d = await json<{ token: string | null }>(r);
+      onUbah({ ...detail.link, token: d.token });
+      toast.success(jenis === "hapus" ? "Link dinonaktifkan" : jenis === "ulang" ? "Link baru dibuat" : "Link penilaian dibuat");
+    } catch (e) {
+      toast.error("Gagal memproses link", e instanceof Error ? e.message : "Coba lagi");
+    } finally {
+      setProses(null);
+    }
+  }
+
+  async function salin() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link disalin", "Kirimkan ke instruktur instansi");
+    } catch {
+      window.prompt("Salin link ini:", url);
+    }
+  }
+
+  return (
+    <SeksiPkl ikon={Link2} judul="Link Penilaian Instruktur"
+      aksi={detail.link.diisiAt ? (
+        <span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+          Diisi {new Date(detail.link.diisiAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" })}
+        </span>
+      ) : undefined}>
+      {!token ? (
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <p className="flex-1 text-[13px] text-slate-600 dark:text-slate-300">Buat link agar instruktur di instansi bisa mengisi nilai langsung tanpa login.</p>
+          <button type="button" data-keep-style disabled={!!proses} onClick={() => aksi("buat")}
+            className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+            {proses === "buat" ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} Buat Link
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-100 py-1.5 pl-3.5 pr-1.5 dark:bg-slate-800">
+            <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-700 dark:text-slate-200">{url}</span>
+            <button type="button" data-keep-style onClick={salin}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-bold" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+              <Copy size={13} /> Salin
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={wa ? `https://wa.me/${wa}?text=${encodeURIComponent(pesanWa)}` : `https://wa.me/?text=${encodeURIComponent(pesanWa)}`} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3.5 py-2 text-[12px] font-bold text-[#6D28D9] hover:bg-[#7C3AED]/15 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+              <MessageCircle size={14} /> {wa ? "Kirim WA ke instansi" : "Bagikan via WA"}
+            </a>
+            <a href={url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">
+              <ExternalLink size={14} /> Buka
+            </a>
+            <button type="button" disabled={!!proses} onClick={() => aksi("ulang")}
+              className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300">
+              {proses === "ulang" ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Buat ulang
+            </button>
+            <button type="button" disabled={!!proses} onClick={() => aksi("hapus")}
+              className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3.5 py-2 text-[12px] font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-60 dark:bg-rose-500/15 dark:text-rose-300">
+              {proses === "hapus" ? <Loader2 size={14} className="animate-spin" /> : <Link2Off size={14} />} Nonaktifkan
+            </button>
+          </div>
+        </div>
+      )}
+    </SeksiPkl>
   );
 }
 
@@ -273,6 +373,8 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
                   <span className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>{detail.siswa.length} siswa</span>
                 </div>
               </div>
+
+              <LinkInstruktur detail={detail} onUbah={(link) => setDetail((d) => (d ? { ...d, link } : d))} />
 
               <SeksiPkl ikon={UserCheck} judul="Instruktur Instansi">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

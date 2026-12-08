@@ -1,4 +1,4 @@
-const HALAMAN_TERANG = ["/login", "/lupa-password", "/change-password", "/lengkapi-profil", "/lengkapi-foto-profil"];
+const HALAMAN_TERANG = ["/login", "/lupa-password", "/change-password", "/lengkapi-profil", "/lengkapi-foto-profil", "/penilaian-pkl"];
 
 export function halamanSelaluTerang(path: string | null | undefined): boolean {
   if (!path) return false;

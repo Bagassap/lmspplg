@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Put, Request, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Request, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -52,5 +52,32 @@ export class PenilaianPklController {
   @Put('instansi/:id')
   simpan(@Request() req: any, @Param('id') id: string, @Body() body: any) {
     return this.service.simpan({ id: req.user.id, role: req.user.role }, id, body);
+  }
+
+  @Roles(Role.ADMIN, Role.GURU)
+  @Post('instansi/:id/link')
+  buatLink(@Request() req: any, @Param('id') id: string, @Body('baru') baru: boolean) {
+    return this.service.buatLink({ id: req.user.id, role: req.user.role }, id, !!baru);
+  }
+
+  @Roles(Role.ADMIN, Role.GURU)
+  @Delete('instansi/:id/link')
+  hapusLink(@Request() req: any, @Param('id') id: string) {
+    return this.service.hapusLink({ id: req.user.id, role: req.user.role }, id);
+  }
+}
+
+@Controller('publik/penilaian-pkl')
+export class PenilaianPklPublikController {
+  constructor(private readonly service: PenilaianPklService) {}
+
+  @Get(':token')
+  lihat(@Param('token') token: string) {
+    return this.service.publik(token);
+  }
+
+  @Put(':token')
+  simpan(@Param('token') token: string, @Body() body: any) {
+    return this.service.simpanPublik(token, body);
   }
 }
