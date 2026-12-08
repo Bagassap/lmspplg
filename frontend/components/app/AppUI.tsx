@@ -154,7 +154,7 @@ export function AppEmpty({ icon: Icon, title, desc }: { icon: React.ElementType;
 export function useSheetHeader(defaultBg: string) {
   const app = useIsAppMode();
   return app
-    ? { app, bg: APP_SOFT, title: "text-slate-900", sub: "text-slate-500", iconBox: "bg-white text-[#3E03B3]", close: "bg-white text-slate-600", chip: "bg-white text-slate-600" }
+    ? { app, bg: "linear-gradient(140deg, #2D0281 0%, #3E03B3 55%, #7C3AED 100%)", title: "text-[#FFFFFF]", sub: "text-[rgba(255,255,255,0.75)]", iconBox: "bg-[rgba(255,255,255,0.16)] text-[#FFFFFF]", close: "bg-[rgba(255,255,255,0.16)] text-[#FFFFFF]", chip: "bg-[rgba(255,255,255,0.18)] text-[#FFFFFF]" }
     : { app, bg: defaultBg, title: "text-white", sub: "text-white/60", iconBox: "bg-white/15 text-white", close: "bg-white/15 text-white hover:bg-white/25", chip: "bg-white/20 text-white" };
 }
 

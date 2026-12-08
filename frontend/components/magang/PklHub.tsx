@@ -221,15 +221,15 @@ export function PklHub({ role }: { role: Role }) {
             <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
               className="pkl-embed relative z-10 flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-[0_-12px_40px_-12px_rgba(15,23,42,0.35)] dark:bg-[#0F172A]">
-              <div className="flex shrink-0 justify-center pt-2" style={{ background: "#2D0281" }}>
-                <span className="h-1.5 w-10 rounded-full bg-white/40" />
-              </div>
-              <div className="flex shrink-0 items-center gap-3 rounded-b-[24px] px-4 pb-4 pt-2" style={{ background: "linear-gradient(180deg, #2D0281 0%, #3E03B3 100%)" }}>
-                <button type="button" onClick={() => setBuka(null)} aria-label="Tutup"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25">
-                  <ChevronLeft size={18} />
-                </button>
-                <h2 className="min-w-0 flex-1 truncate text-base font-bold text-white">{buka.label}</h2>
+              <div className="shrink-0 px-4 pb-4 pt-2" style={{ background: "linear-gradient(140deg, #2D0281 0%, #3E03B3 55%, #7C3AED 100%)" }}>
+                <span className="mx-auto mb-2 block h-1.5 w-10 rounded-full" style={{ background: "rgba(255,255,255,0.4)" }} />
+                <div className="flex items-center gap-3">
+                  <button type="button" data-keep-style onClick={() => setBuka(null)} aria-label="Tutup"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
+                    <ChevronLeft size={18} />
+                  </button>
+                  <h2 className="min-w-0 flex-1 truncate text-base font-bold" style={{ color: "#FFFFFF" }}>{buka.label}</h2>
+                </div>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 pb-10">
                 <buka.Comp />

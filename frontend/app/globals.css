@@ -94,15 +94,15 @@ html.dark .text-\[\#3E03B3\]:not(.bg-white):not([class*="dark:text-"]) {
   color: #c4b5fd !important;
 }
 
-html[data-app-mode] .app-sheet-header { background: #f1edfa !important; }
-html[data-app-mode] .app-sheet-header [class*="text-white"] { color: #0f172a !important; }
+html[data-app-mode] .app-sheet-header { background: linear-gradient(140deg, #2D0281 0%, #3E03B3 55%, #7C3AED 100%) !important; }
+html[data-app-mode] .app-sheet-header [class*="text-white"] { color: #ffffff !important; }
 html[data-app-mode] .app-sheet-header [class*="text-white/5"],
 html[data-app-mode] .app-sheet-header [class*="text-white/6"],
 html[data-app-mode] .app-sheet-header [class*="text-white/7"],
-html[data-app-mode] .app-sheet-header [class*="text-white/8"] { color: #64748b !important; }
-html[data-app-mode] .app-sheet-header [class*="bg-white/"] { background: #ffffff !important; }
+html[data-app-mode] .app-sheet-header [class*="text-white/8"] { color: rgba(255,255,255,0.75) !important; }
+html[data-app-mode] .app-sheet-header [class*="bg-white/"] { background: rgba(255,255,255,0.16) !important; }
 html[data-app-mode] .app-sheet-header button[class*="bg-white/"],
-html[data-app-mode] .app-sheet-header button[class*="bg-white/"] svg { color: #475569 !important; }
+html[data-app-mode] .app-sheet-header button[class*="bg-white/"] svg { color: #ffffff !important; }
 
 html[data-app-mode] [style*="background: rgb(62, 3, 179)"]:has(> .app-header-row) { background: transparent !important; }
 html[data-app-mode] .app-header-row { padding-bottom: 0.25rem !important; }
@@ -284,8 +284,8 @@ html[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) 
 html[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="text-white/"]:not(.app-sheet-header *) { color: #475569 !important; }
 html[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="text-black/"], html[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="text-[#000000]/"] { color: #334155 !important; }
 html[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="border-"][class*="/"] { border-color: #e4dbf7 !important; }
-html[data-app-mode] .app-sheet-header [class*="bg-white/"], html[data-app-mode] .app-sheet-header [class*="bg-black/"] { background-color: #ffffff !important; }
-html[data-app-mode] .app-sheet-header [class*="bg-[#A1F919]"] { background-color: #ffe9e2 !important; color: #f26a3d !important; }
+html[data-app-mode] .app-sheet-header [class*="bg-white/"], html[data-app-mode] .app-sheet-header [class*="bg-black/"] { background-color: rgba(255,255,255,0.16) !important; }
+html[data-app-mode] .app-sheet-header [class*="bg-[#A1F919]"] { background-color: rgba(255,255,255,0.2) !important; color: #ffffff !important; }
 
 html[data-app-mode] .app-sheet-header > .w-12.h-12 { display: none !important; }
 html[data-app-mode] .app-sheet-header > .flex-1 span.rounded-lg { display: none !important; }
@@ -434,8 +434,8 @@ html.dark .app-info-icon, html.dark[data-app-mode] .app-info-row .app-info-icon 
 :is([style*="background:#F26A3D" i], [style*="background: #F26A3D" i], [style*="background-color:#F26A3D" i], [style*="background-color: #F26A3D" i], [style*="background:#E8562B" i], [style*="background: #E8562B" i], [style*="background-color:#E8562B" i], [style*="background-color: #E8562B" i]) { color: #ffffff !important; }
 :is([style*="background:#F26A3D" i], [style*="background: #F26A3D" i], [style*="background-color:#F26A3D" i], [style*="background-color: #F26A3D" i], [style*="background:#E8562B" i], [style*="background: #E8562B" i], [style*="background-color:#E8562B" i], [style*="background-color: #E8562B" i]) :not([class*="bg-white"]):not([class*="bg-white"] *):not([style*="background: rgb(255, 255, 255)"]):not([style*="background:#FFFFFF" i]):not([style*="background: #FFFFFF" i]):not([style*="background:#FFFFFF" i] *):not([style*="background: #FFFFFF" i] *) { color: #ffffff !important; }
 
-html.dark[data-app-mode] .app-sheet-header { background-color: #273449 !important; }
-html.dark[data-app-mode] .app-sheet-header [class*="bg-white/"] { background-color: #273449 !important; }
+html.dark[data-app-mode] .app-sheet-header { background: linear-gradient(140deg, #2D0281 0%, #3E03B3 55%, #7C3AED 100%) !important; }
+html.dark[data-app-mode] .app-sheet-header [class*="bg-white/"] { background-color: rgba(255,255,255,0.16) !important; }
 html.dark[data-app-mode] .app-info-row:nth-of-type(4n+2) .app-info-icon { background-color: #273449 !important; }
 html.dark[data-app-mode] .app-info-row:nth-of-type(4n+3) .app-info-icon { background-color: #273449 !important; }
 html.dark[data-app-mode] .app-info-row:nth-of-type(4n+4) .app-info-icon { background-color: #273449 !important; }
@@ -445,12 +445,12 @@ html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-pla
 html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="bg-slate-"][class*="/"]:not(input):not(select):not(textarea) { background-color: #273449 !important; }
 html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="bg-[#F26A3D]/"], html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="bg-[#FFE9E2]/"] { background-color: #273449 !important; }
 html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="bg-[#3E03B3]/"], html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) > :not(.absolute) [class*="bg-[#F1EDFA]/"] { background-color: #273449 !important; }
-html.dark[data-app-mode] .app-sheet-header [class*="bg-white/"], html.dark[data-app-mode] .app-sheet-header [class*="bg-black/"] { background-color: #273449 !important; }
-html.dark[data-app-mode] .app-sheet-header [class*="bg-[#A1F919]"] { background-color: #273449 !important; }
+html.dark[data-app-mode] .app-sheet-header [class*="bg-white/"], html.dark[data-app-mode] .app-sheet-header [class*="bg-black/"] { background-color: rgba(255,255,255,0.16) !important; }
+html.dark[data-app-mode] .app-sheet-header [class*="bg-[#A1F919]"] { background-color: rgba(255,255,255,0.2) !important; }
 html.dark[data-app-mode] .fixed.inset-0:not([class*="bg-black/9"]):not([data-plain]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { background-color: #334155 !important; color: #f1f5f9 !important; box-shadow: inset 0 0 0 1px #475569; }
 html.dark[data-app-mode] .app-plain-header > button:last-child, html.dark[data-app-mode] .app-plain-header > div:last-child > button:last-child { background-color: #334155 !important; color: #f1f5f9 !important; box-shadow: inset 0 0 0 1px #475569; }
 
-html.dark .app-sheet-header :is(h1, h2, h3, p, span, label), html.dark[data-app-mode] .app-sheet-header :is(h1, h2, h3, p, span, label) { color: #e2e8f0 !important; }
+html.dark .app-sheet-header :is(h1, h2, h3, p, span, label), html.dark[data-app-mode] .app-sheet-header :is(h1, h2, h3, p, span, label) { color: #ffffff !important; }
 html.dark[data-app-mode] .app-plain-header > button:last-child, html.dark[data-app-mode] .app-plain-header > div:last-child > button:last-child { background: #334155 !important; color: #c4b5fd !important; }
 html.dark[data-app-mode] .app-plain-header :is(h1, h2, h3) { color: #f1f5f9 !important; }
 html.dark .fixed.inset-0:not([data-plain]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { background-color: #334155 !important; color: #f1f5f9 !important; box-shadow: inset 0 0 0 1px #475569; }
