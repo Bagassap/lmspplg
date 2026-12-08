@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Building2, CalendarDays, Clock, FileText, Loader2, MapPin, Phone, Upload, User, UserCheck } from "lucide-react";
+import Link from "next/link";
+import {
+  Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Clock, Eye, FileBarChart, FileText, Loader2, MapPin,
+  MessageCircle, Navigation, Phone, Timer, Upload, User, UserCheck,
+} from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 
 import { pesanError } from "./pkl-form-ui";
@@ -14,23 +18,40 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
-const WARNA = {
-  ungu: ["#F1EDFA", "#3E03B3"],
-  oranye: ["#F1EDFA", "#6D28D9"],
-  hijau: ["#F1EDFA", "#6D28D9"],
-  biru: ["#F1EDFA", "#6D28D9"],
-  amber: ["#F1EDFA", "#6D28D9"],
-} as const;
+const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 
-function Baris({ icon: Icon, label, value, warna = "ungu" }: { icon: typeof MapPin; label: string; value: React.ReactNode; warna?: keyof typeof WARNA }) {
-  const [bg, fg] = WARNA[warna];
+function hariKe(iso: string) {
+  const hari = (d: Date) => {
+    const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    const [y, m, dd] = p.split("-").map(Number);
+    return Date.UTC(y, m - 1, dd) / 86400000;
+  };
+  return Math.floor(hari(new Date()) - hari(new Date(iso))) + 1;
+}
+
+function nomorWa(v?: string | null) {
+  const d = (v ?? "").replace(/\D/g, "");
+  if (!d) return null;
+  return d.startsWith("0") ? `62${d.slice(1)}` : d.startsWith("62") ? d : `62${d}`;
+}
+
+function InfoPkl({ icon: Icon, label, value, lebar = false }: { icon: typeof MapPin; label: string; value: React.ReactNode; lebar?: boolean }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: bg, color: fg }}><Icon size={15} /></span>
+    <div className={`flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/70 ${lebar ? "sm:col-span-2" : ""}`}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Icon size={16} /></span>
       <div className="min-w-0">
-        <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</p>
+        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="mt-0.5 break-words text-sm font-bold text-slate-800 dark:text-slate-100">{value}</p>
       </div>
+    </div>
+  );
+}
+
+function TileHero({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-2xl px-3.5 py-3" style={{ background: "rgba(255,255,255,0.12)" }}>
+      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}><Icon size={12} />{label}</p>
+      <p className="mt-1 truncate text-sm font-extrabold" style={{ color: "#FFFFFF" }} title={value}>{value}</p>
     </div>
   );
 }
@@ -73,41 +94,108 @@ export function StatusPenempatanSiswa({ p, onChanged }: { p: PenempatanMagang; o
     }
   }
 
+  const alamat = formatAlamat(t);
+  const wa = nomorWa(t.noWaUsaha ?? t.kontak);
+  const guru = p.guruPembimbing ? namaOrang(p.guruPembimbing.user.nama) : null;
+  const hari = aktif ? hariKe(p.tanggalMulai) : 0;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${t.namaTempat} ${alamat}`)}`;
+  const suratAda = !!p.suratKeteranganUrl && !suratHilang;
+
   return (
-    <div className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
-      <div className={`flex items-center gap-3 p-5 ${aktif ? "mb-4" : ""}`} style={{ background: aktif ? "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)" : undefined }}>
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${aktif ? "bg-white/20 text-white" : "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"}`}>
-          {aktif ? <Building2 size={22} /> : <Clock size={22} />}
-        </span>
-        <p className={`min-w-0 flex-1 text-base font-extrabold ${aktif ? "text-white" : "text-slate-900 dark:text-white"}`}>{aktif ? t.namaTempat : "Penempatan terkirim"}</p>
-        <span className={`shrink-0 rounded-xl px-3 py-1 text-[11px] font-bold ${aktif ? "bg-white/20 text-white" : ""}`}
-          style={aktif ? undefined : { background: cfg.bg, color: cfg.clr }}>{cfg.label}</span>
+    <div className="flex flex-col gap-4">
+      <div className="relative overflow-hidden rounded-3xl p-5 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)] sm:p-6" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+        <span className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
+        <span className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.05)" }} />
+        <div className="relative flex items-start gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}>
+            {aktif ? <Building2 size={26} /> : <Clock size={26} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xl font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>{t.namaTempat}</p>
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed" style={{ color: "rgba(255,255,255,0.82)" }}>
+              <MapPin size={13} className="mt-0.5 shrink-0" />{alamat}
+            </p>
+          </div>
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: aktif ? "#16A34A" : "#F59E0B" }} />{cfg.label}
+          </span>
+        </div>
+
+        <div className="relative mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <TileHero icon={CalendarDays} label={aktif ? "Mulai PKL" : "Diajukan"} value={fmt(aktif ? p.tanggalMulai : p.createdAt)} />
+          <TileHero icon={Timer} label="Berjalan" value={aktif ? (hari > 0 ? `Hari ke-${hari}` : `Mulai ${hari === 0 ? "besok" : `${1 - hari} hari lagi`}`) : "Menunggu verifikasi"} />
+          <TileHero icon={UserCheck} label="Guru pembimbing" value={guru ?? "Belum ditetapkan"} />
+        </div>
+
+        <div className="relative mt-4 flex flex-wrap gap-2">
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" data-keep-style
+            className="flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-opacity hover:opacity-90" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
+            <Navigation size={14} /> Buka di Maps
+          </a>
+          {wa && (
+            <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" data-keep-style
+              className="flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-opacity hover:opacity-90" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
+              <MessageCircle size={14} /> Hubungi Instansi
+            </a>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-2 p-5 pt-0">
-        {!aktif && <Baris warna="oranye" icon={Building2} label="Instansi" value={t.namaTempat} />}
-        {t.namaPimpinan && <Baris warna="biru" icon={User} label="Kepala instansi" value={t.namaPimpinan} />}
-        <Baris warna="oranye" icon={MapPin} label="Alamat" value={formatAlamat(t)} />
-        {(t.noWaUsaha ?? t.kontak) && <Baris warna="hijau" icon={Phone} label="WA instansi" value={t.noWaUsaha ?? t.kontak} />}
-        {aktif && <Baris icon={UserCheck} label="Guru pembimbing" value={namaOrang(p.guruPembimbing?.user.nama ?? "-")} />}
-        <Baris warna="amber" icon={CalendarDays} label={aktif ? "Mulai PKL" : "Diajukan"} value={fmt(aktif ? p.tanggalMulai : p.createdAt)} />
-        {p.suratKeteranganUrl && !suratHilang && (
-          <a href={`/api/uploads${p.suratKeteranganUrl}`} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-2xl bg-[#E0F2FE] p-3 text-xs font-bold text-[#0369A1] dark:bg-slate-700 dark:text-[#7DD3FC]">
-            <FileText size={14} className="shrink-0" /> <span className="truncate underline">Surat instansi: {p.suratKeteranganNama ?? "Lihat berkas"}</span>
-          </a>
-        )}
-        {bisaUnggah && (!p.suratKeteranganUrl || suratHilang) && (
-          <div className="rounded-2xl bg-[#FFE9E2] p-3.5">
-            <p className="text-xs font-bold text-[#E8562B]">{suratHilang ? "Berkas surat kamu tidak ditemukan di server. Mohon unggah ulang foto surat instansi." : "Bukti surat instansi belum diunggah. Admin baru bisa memverifikasi setelah surat terkirim."}</p>
-            <input ref={ref} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => unggah(e.target.files?.[0])} />
-            <button type="button" onClick={() => ref.current?.click()} disabled={saving}
-              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#3E03B3] text-xs font-bold text-white disabled:opacity-50">
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {suratHilang ? "Unggah ulang surat" : "Unggah surat instansi"}
-            </button>
-          </div>
-        )}
-      </div>
+      {aktif && (
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { href: "/siswa/magang/absensi", icon: ClipboardCheck, label: "Absensi PKL" },
+            { href: "/siswa/magang/rekap", icon: FileBarChart, label: "Rekap & Laporan" },
+          ].map((x) => (
+            <Link key={x.href} href={x.href}
+              className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] transition-transform hover:-translate-y-0.5 dark:bg-[#1E293B]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><x.icon size={18} /></span>
+              <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">{x.label}</span>
+              <ChevronRight size={16} className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#7C3AED]" />
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <section className="flex-1 rounded-3xl bg-white p-5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]">
+        <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-700/60">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Building2 size={16} /></span>
+          <h2 className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">Detail Instansi</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <InfoPkl icon={User} label="Kepala instansi" value={t.namaPimpinan || "-"} />
+          <InfoPkl icon={Phone} label="WA instansi" value={t.noWaUsaha ?? t.kontak ?? "-"} />
+          <InfoPkl icon={MapPin} label="Alamat" value={alamat} lebar />
+        </div>
+
+        <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-700/60">
+          <p className="mb-2.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Surat instansi</p>
+          {suratAda ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] p-3 dark:bg-[#7C3AED]/15">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#6D28D9] shadow-sm dark:bg-slate-800 dark:text-[#C4B5FD]"><FileText size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{p.suratKeteranganNama ?? "Surat instansi"}</p>
+                <p className="flex items-center gap-1 text-[11px] font-semibold text-[#16A34A] dark:text-[#86EFAC]"><CheckCircle2 size={11} /> Terkirim</p>
+              </div>
+              <a href={`/api/uploads${p.suratKeteranganUrl}`} target="_blank" rel="noopener noreferrer"
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#6D28D9] shadow-sm hover:bg-slate-50 dark:bg-slate-800 dark:text-[#C4B5FD]">
+                <Eye size={14} /> Lihat
+              </a>
+            </div>
+          ) : bisaUnggah ? (
+            <div className="rounded-2xl bg-[#7C3AED]/[0.07] p-4 dark:bg-[#7C3AED]/15">
+              <p className="text-xs font-semibold leading-relaxed text-slate-700 dark:text-slate-200">{suratHilang ? "Berkas surat kamu tidak ditemukan di server. Mohon unggah ulang foto surat instansi." : "Bukti surat instansi belum diunggah. Admin baru bisa memverifikasi setelah surat terkirim."}</p>
+              <input ref={ref} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => unggah(e.target.files?.[0])} />
+              <button type="button" data-keep-style onClick={() => ref.current?.click()} disabled={saving}
+                className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold disabled:opacity-50" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {suratHilang ? "Unggah ulang surat" : "Unggah surat instansi"}
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs font-semibold text-slate-400">Tidak ada surat</p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
