@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ClipboardList, ListChecks, Loader2, Plus, Save, Search, Trash2, Trophy, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Building2, ClipboardList, ListChecks, Loader2, Plus, Save, Trash2, Trophy, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
 import { GRADIEN_PKL, SeksiPkl } from "@/components/magang/SeksiPkl";
@@ -9,21 +9,20 @@ import { GRADIEN_PKL, SeksiPkl } from "@/components/magang/SeksiPkl";
 export type AspekUji = { id: string; label: string; maks: number };
 export type KomponenUji = { id: string; nama: string; judul: string; aspek: AspekUji[] };
 
-type SiswaUji = {
-  penempatanId: string; nama: string; nis: string; kelas: string; pembimbing: string | null; instansi: string;
+export type SiswaUji = {
+  penempatanId: string; nama: string; nis: string; kelas: string; pembimbing: string | null; instansi: string; tempatMagangId: string;
   skor: Record<string, number>; tanggalUji: string | null; catatan: string | null; total: number | null; nilai: number | null;
 };
-type DataUji = { tp: string; komponen: KomponenUji; siswa: SiswaUji[] };
+export type DataUji = { tp: string; komponen: KomponenUji; siswa: SiswaUji[] };
 type Draf = Record<string, { skor: Record<string, string>; tanggalUji: string; catatan: string }>;
 
-type SiswaRekap = {
-  penempatanId: string; nama: string; nis: string; kelas: string; pembimbing: string | null; instansi: string;
+export type SiswaRekap = {
+  penempatanId: string; nama: string; nis: string; kelas: string; pembimbing: string | null; instansi: string; tempatMagangId: string;
   nilai: Record<string, number | null>; nilaiInstansi: number | null; rataRata: number | null; terisi: number; jumlah: number;
 };
-type DataRekap = { tp: string; komponen: { id: string; nama: string }[]; siswa: SiswaRekap[] };
+export type DataRekap = { tp: string; komponen: { id: string; nama: string }[]; siswa: SiswaRekap[] };
 
 const kelasInput = "w-full rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900";
-const kelasFilter = "rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200";
 
 export function fmt(n: number | null | undefined) {
   if (n === null || n === undefined) return "–";
@@ -34,6 +33,28 @@ export async function json<T>(r: Response): Promise<T> {
   const d = await r.json().catch(() => null);
   if (!r.ok) throw new Error(typeof d?.message === "string" ? d.message : "Permintaan gagal");
   return d as T;
+}
+
+export function HeroInstansi({ nama, pembimbing, jumlah }: { nama: string; pembimbing: string[]; jumlah: number }) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl p-5 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)]" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+      <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
+      <div className="relative flex items-center gap-3.5">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><Building2 size={22} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>{nama}</p>
+          <p className="mt-0.5 truncate text-xs font-medium" style={{ color: "rgba(255,255,255,0.8)" }}>
+            Pembimbing: {pembimbing.length ? pembimbing.map(namaOrang).join(", ") : "belum ada"}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>{jumlah} siswa</span>
+      </div>
+    </div>
+  );
+}
+
+function pembimbingDari(rows: { pembimbing: string | null }[]) {
+  return [...new Set(rows.map((r) => r.pembimbing).filter((x): x is string => !!x))];
 }
 
 function hariIni() {
@@ -47,77 +68,31 @@ function hitung(k: KomponenUji, skor: Record<string, string>) {
   return {
     total: isi.length ? Math.round(total * 100) / 100 : null,
     nilai: isi.length === k.aspek.length && maks > 0 ? Math.round((total / maks) * 10000) / 100 : null,
-    maks,
   };
 }
 
-function drafDari(d: DataUji): Draf {
-  return Object.fromEntries(d.siswa.map((s) => [s.penempatanId, {
-    skor: Object.fromEntries(d.komponen.aspek.map((a) => [a.id, s.skor[a.id] === undefined || s.skor[a.id] === null ? "" : String(s.skor[a.id])])),
+function drafDari(k: KomponenUji, siswa: SiswaUji[]): Draf {
+  return Object.fromEntries(siswa.map((s) => [s.penempatanId, {
+    skor: Object.fromEntries(k.aspek.map((a) => [a.id, s.skor[a.id] === undefined || s.skor[a.id] === null ? "" : String(s.skor[a.id])])),
     tanggalUji: s.tanggalUji ?? "",
     catatan: s.catatan ?? "",
   }]));
 }
 
-function useFilter<T extends { nama: string; kelas: string; instansi: string; pembimbing: string | null }>(data: T[]) {
-  const [cari, setCari] = useState("");
-  const [instansi, setInstansi] = useState("");
-  const [kelas, setKelas] = useState("");
-  const opsiInstansi = useMemo(() => [...new Set(data.map((s) => s.instansi))].sort((a, b) => a.localeCompare(b, "id")), [data]);
-  const opsiKelas = useMemo(() => [...new Set(data.map((s) => s.kelas))].sort((a, b) => a.localeCompare(b, "id", { numeric: true })), [data]);
-  const tampil = useMemo(() => {
-    const q = cari.trim().toLowerCase();
-    return data.filter((s) =>
-      (!instansi || s.instansi === instansi) &&
-      (!kelas || s.kelas === kelas) &&
-      (!q || s.nama.toLowerCase().includes(q) || s.instansi.toLowerCase().includes(q) || (s.pembimbing ?? "").toLowerCase().includes(q)));
-  }, [data, cari, instansi, kelas]);
-  const bar = (
-    <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_200px_140px]">
-      <div className="relative">
-        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari siswa, instansi, pembimbing..."
-          className="w-full rounded-xl bg-slate-100 py-2.5 pl-9 pr-3 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200" />
-      </div>
-      <select value={instansi} onChange={(e) => setInstansi(e.target.value)} className={kelasFilter}>
-        <option value="">Semua instansi</option>
-        {opsiInstansi.map((i) => <option key={i} value={i}>{i}</option>)}
-      </select>
-      <select value={kelas} onChange={(e) => setKelas(e.target.value)} className={kelasFilter}>
-        <option value="">Semua kelas</option>
-        {opsiKelas.map((k) => <option key={k} value={k}>{k}</option>)}
-      </select>
-    </div>
-  );
-  return { tampil, bar };
+function TabelKosong({ teks }: { teks: string }) {
+  return <p className="py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{teks}</p>;
 }
 
-export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: string; onBerubah: (b: boolean) => void }) {
+export function UjiPkl({ data, tempatMagangId, namaInstansi, tp, onSimpan, onBerubah }: {
+  data: DataUji; tempatMagangId: string; namaInstansi: string; tp: string;
+  onSimpan: (d: DataUji) => void; onBerubah: (b: boolean) => void;
+}) {
   const toast = useToast();
-  const [data, setData] = useState<DataUji | null>(null);
-  const [gagal, setGagal] = useState(false);
-  const [draf, setDraf] = useState<Draf>({});
+  const k = data.komponen;
+  const siswa = data.siswa.filter((s) => s.tempatMagangId === tempatMagangId);
+  const [draf, setDraf] = useState<Draf>(() => drafDari(k, siswa));
   const [kotor, setKotor] = useState<Set<string>>(new Set());
   const [simpan, setSimpan] = useState(false);
-
-  function terapkan(d: DataUji) {
-    setData(d);
-    setDraf(drafDari(d));
-    setKotor(new Set());
-    onBerubah(false);
-  }
-
-  useEffect(() => {
-    let batal = false;
-    fetch(`/api/magang/penilaian/uji/${encodeURIComponent(komponenId)}?tp=${encodeURIComponent(tp)}`, { cache: "no-store" })
-      .then((r) => json<DataUji>(r))
-      .then((d) => { if (!batal) { setData(d); setDraf(drafDari(d)); setKotor(new Set()); } })
-      .catch(() => { if (!batal) setGagal(true); });
-    return () => { batal = true; };
-  }, [komponenId, tp]);
-
-  const siswa = useMemo(() => data?.siswa ?? [], [data]);
-  const { tampil, bar } = useFilter(siswa);
 
   function tandai(pid: string) {
     setKotor((s) => new Set(s).add(pid));
@@ -137,20 +112,21 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
   }
 
   async function kirim() {
-    if (!data) return;
     setSimpan(true);
     try {
       const nilai = [...kotor].map((pid) => ({
         penempatanId: pid,
-        skor: Object.fromEntries(Object.entries(draf[pid]?.skor ?? {}).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v.replace(",", "."))])),
+        skor: Object.fromEntries(Object.entries(draf[pid]?.skor ?? {}).filter(([, v]) => v !== "").map(([key, v]) => [key, Number(v.replace(",", "."))])),
         tanggalUji: draf[pid]?.tanggalUji || null,
         catatan: draf[pid]?.catatan ?? "",
       }));
-      const hasil = await json<DataUji>(await fetch(`/api/magang/penilaian/uji/${encodeURIComponent(data.komponen.id)}?tp=${encodeURIComponent(tp)}`, {
+      const hasil = await json<DataUji>(await fetch(`/api/magang/penilaian/uji/${encodeURIComponent(k.id)}?tp=${encodeURIComponent(tp)}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nilai }),
       }));
-      terapkan(hasil);
-      toast.success("Nilai disimpan", data.komponen.nama);
+      setKotor(new Set());
+      onBerubah(false);
+      onSimpan(hasil);
+      toast.success("Nilai disimpan", `${k.nama} · ${namaInstansi}`);
     } catch (e) {
       toast.error("Gagal menyimpan nilai", e instanceof Error ? e.message : "Coba lagi");
     } finally {
@@ -158,28 +134,22 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
     }
   }
 
-  if (gagal) return <p className="rounded-3xl bg-white py-16 text-center text-xs font-semibold text-slate-500 dark:bg-[#1E293B]">Gagal memuat data penilaian</p>;
-  if (!data) return <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>;
-
-  const k = data.komponen;
   const totalMaks = k.aspek.reduce((a, b) => a + b.maks, 0);
-  const sudah = siswa.filter((s) => s.nilai !== null).length;
+  const tampilNilai = (h: ReturnType<typeof hitung>) => (totalMaks === 100 || h.nilai === null ? fmt(h.total) : fmt(h.nilai));
 
   return (
-    <div className="space-y-4">
-      <SeksiPkl ikon={ClipboardList} judul={k.nama}
-        aksi={<span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{sudah}/{siswa.length} dinilai</span>}>
-        {bar}
-        {tampil.length === 0 ? (
-          <p className="py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{siswa.length ? "Siswa tidak ditemukan" : "Belum ada siswa PKL pada tahun pelajaran ini"}</p>
-        ) : (
+    <>
+      <HeroInstansi nama={namaInstansi} pembimbing={pembimbingDari(siswa)} jumlah={siswa.length} />
+
+      <SeksiPkl ikon={ClipboardList} judul={`Nilai ${k.nama}`}>
+        {siswa.length === 0 ? <TabelKosong teks="Tidak ada siswa" /> : (
           <>
             <div className="hidden overflow-x-auto rounded-2xl lg:block">
-              <table className="w-full border-collapse text-left" style={{ minWidth: 520 + k.aspek.length * 58 }}>
+              <table className="w-full border-collapse text-left" style={{ minWidth: 460 + k.aspek.length * 58 }}>
                 <thead>
                   <tr style={{ backgroundColor: "#0F172A" }}>
                     <th className="w-10 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">No</th>
-                    <th className="min-w-[210px] px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Siswa</th>
+                    <th className="min-w-[200px] px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</th>
                     {k.aspek.map((a, i) => (
                       <th key={a.id} title={a.label} className="w-14 px-1 py-2 text-center text-white">
                         <span className="block text-[10px] font-extrabold">A{i + 1}</span>
@@ -191,15 +161,15 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/40">
-                  {tampil.map((s, idx) => {
+                  {siswa.map((s, idx) => {
                     const d = draf[s.penempatanId];
                     const h = hitung(k, d?.skor ?? {});
                     return (
-                      <tr key={s.penempatanId} className={`align-middle transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40 ${kotor.has(s.penempatanId) ? "bg-[#7C3AED]/5" : ""}`}>
+                      <tr key={s.penempatanId} className="align-middle transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
                         <td className="px-2 py-3 text-center text-[11px] font-bold text-slate-400">{idx + 1}</td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-3 py-3">
                           <p className="truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{namaSiswa(s.nama)}</p>
-                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.instansi}</p>
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.nis}</p>
                         </td>
                         {k.aspek.map((a) => (
                           <td key={a.id} className="px-1 py-2.5">
@@ -208,9 +178,7 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
                           </td>
                         ))}
                         <td className="px-2 py-3 text-center">
-                          <span className={`inline-block min-w-11 rounded-lg px-2 py-1 text-[12px] font-extrabold tabular-nums ${h.nilai !== null ? "bg-[#7C3AED] text-white" : "text-slate-500 dark:text-slate-300"}`}>
-                            {totalMaks === 100 || h.nilai === null ? fmt(h.total) : fmt(h.nilai)}
-                          </span>
+                          <span className={`inline-block min-w-11 rounded-lg px-2 py-1 text-[12px] font-extrabold tabular-nums ${h.nilai !== null ? "bg-[#7C3AED] text-white" : "text-slate-500 dark:text-slate-300"}`}>{tampilNilai(h)}</span>
                         </td>
                         <td className="px-2 py-2.5">
                           <input type="date" value={d?.tanggalUji ?? ""} onChange={(e) => ubahTanggal(s.penempatanId, e.target.value)}
@@ -224,7 +192,7 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
             </div>
 
             <div className="space-y-3 lg:hidden">
-              {tampil.map((s) => {
+              {siswa.map((s) => {
                 const d = draf[s.penempatanId];
                 const h = hitung(k, d?.skor ?? {});
                 return (
@@ -232,11 +200,9 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
                     <div className="mb-3 flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{namaSiswa(s.nama)}</p>
-                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.instansi}</p>
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas}</p>
                       </div>
-                      <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${h.nilai !== null ? "bg-[#7C3AED] text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>
-                        {totalMaks === 100 || h.nilai === null ? fmt(h.total) : fmt(h.nilai)}
-                      </span>
+                      <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${h.nilai !== null ? "bg-[#7C3AED] text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{tampilNilai(h)}</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1.5">
                       {k.aspek.map((a, i) => (
@@ -276,7 +242,7 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
       {kotor.size > 0 && (
         <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
           <div className="flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-4 pr-2.5 shadow-[0_18px_40px_-12px_rgba(45,2,129,0.55)] dark:bg-[#1E293B]">
-            <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">{kotor.size} siswa belum disimpan</span>
+            <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Ada perubahan yang belum disimpan</span>
             <button type="button" data-keep-style disabled={simpan} onClick={kirim}
               className="flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
               {simpan ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan
@@ -284,101 +250,79 @@ export function UjiPkl({ komponenId, tp, onBerubah }: { komponenId: string; tp: 
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-export function RekapPkl({ tp }: { tp: string }) {
-  const [data, setData] = useState<DataRekap | null>(null);
-  const [gagal, setGagal] = useState(false);
-
-  useEffect(() => {
-    let batal = false;
-    fetch(`/api/magang/penilaian/rekap?tp=${encodeURIComponent(tp)}`, { cache: "no-store" })
-      .then((r) => json<DataRekap>(r))
-      .then((d) => { if (!batal) setData(d); })
-      .catch(() => { if (!batal) setGagal(true); });
-    return () => { batal = true; };
-  }, [tp]);
-
-  const siswa = useMemo(() => data?.siswa ?? [], [data]);
-  const { tampil, bar } = useFilter(siswa);
-
-  if (gagal) return <p className="rounded-3xl bg-white py-16 text-center text-xs font-semibold text-slate-500 dark:bg-[#1E293B]">Gagal memuat rekap</p>;
-  if (!data) return <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>;
-
-  const lengkap = siswa.filter((s) => s.rataRata !== null).length;
+export function RekapPkl({ data, tempatMagangId, namaInstansi }: { data: DataRekap; tempatMagangId: string; namaInstansi: string }) {
+  const siswa = data.siswa.filter((s) => s.tempatMagangId === tempatMagangId);
   const sel = (v: number | null) => (
-    <span className={`inline-block min-w-10 rounded-lg px-1.5 py-1 text-[12px] font-bold tabular-nums ${v !== null ? "bg-[#7C3AED]/10 text-[#5B21B6] dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]" : "text-slate-400"}`}>{fmt(v)}</span>
+    <span className={`inline-block min-w-11 rounded-lg px-2 py-1 text-[12px] font-bold tabular-nums ${v !== null ? "bg-[#7C3AED]/10 text-[#5B21B6] dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]" : "text-slate-400"}`}>{fmt(v)}</span>
   );
+  const kolom: { id: string; nama: string; nilai: (s: SiswaRekap) => number | null }[] = [
+    ...data.komponen.map((k) => ({ id: k.id, nama: k.nama, nilai: (s: SiswaRekap) => s.nilai[k.id] ?? null })),
+    { id: "instansi", nama: "Instansi", nilai: (s: SiswaRekap) => s.nilaiInstansi },
+  ];
+  const rata = (s: SiswaRekap): ReactNode => s.rataRata !== null
+    ? <span className="inline-block min-w-12 rounded-lg bg-[#7C3AED] px-2 py-1 text-[12px] font-extrabold tabular-nums text-white">{fmt(s.rataRata)}</span>
+    : <span className="text-[11px] font-bold text-slate-400">{s.terisi}/{s.jumlah}</span>;
 
   return (
-    <SeksiPkl ikon={Trophy} judul="Rekap Nilai PKL"
-      aksi={<span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{lengkap}/{siswa.length} lengkap</span>}>
-      {bar}
-      {tampil.length === 0 ? (
-        <p className="py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{siswa.length ? "Siswa tidak ditemukan" : "Belum ada siswa PKL pada tahun pelajaran ini"}</p>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto rounded-2xl lg:block">
-            <table className="w-full min-w-[900px] border-collapse text-left">
-              <thead>
-                <tr style={{ backgroundColor: "#0F172A" }}>
-                  <th className="w-10 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">No</th>
-                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Siswa</th>
-                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Pembimbing</th>
-                  {data.komponen.map((k) => <th key={k.id} className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">{k.nama}</th>)}
-                  <th className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">Instansi</th>
-                  <th className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">Rata-rata</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/40">
-                {tampil.map((s, i) => (
-                  <tr key={s.penempatanId} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-2 py-3 text-center text-[11px] font-bold text-slate-400">{i + 1}</td>
-                    <td className="px-3 py-2.5">
-                      <p className="truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{namaSiswa(s.nama)}</p>
-                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.instansi}</p>
-                    </td>
-                    <td className="px-3 py-2.5 text-[12px] text-slate-600 dark:text-slate-300">{s.pembimbing ? namaOrang(s.pembimbing) : "–"}</td>
-                    {data.komponen.map((k) => <td key={k.id} className="px-2 py-2.5 text-center">{sel(s.nilai[k.id] ?? null)}</td>)}
-                    <td className="px-2 py-2.5 text-center">{sel(s.nilaiInstansi)}</td>
-                    <td className="px-2 py-2.5 text-center">
-                      {s.rataRata !== null
-                        ? <span className="inline-block min-w-12 rounded-lg bg-[#7C3AED] px-2 py-1 text-[12px] font-extrabold tabular-nums text-white">{fmt(s.rataRata)}</span>
-                        : <span className="text-[11px] font-bold text-slate-400">{s.terisi}/{s.jumlah}</span>}
-                    </td>
+    <>
+      <HeroInstansi nama={namaInstansi} pembimbing={pembimbingDari(siswa)} jumlah={siswa.length} />
+      <SeksiPkl ikon={Trophy} judul="Rekap Nilai">
+        {siswa.length === 0 ? <TabelKosong teks="Tidak ada siswa" /> : (
+          <>
+            <div className="hidden overflow-x-auto rounded-2xl lg:block">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <thead>
+                  <tr style={{ backgroundColor: "#0F172A" }}>
+                    <th className="w-10 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">No</th>
+                    <th className="min-w-[200px] px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white">Nama Siswa</th>
+                    {kolom.map((k) => <th key={k.id} className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">{k.nama}</th>)}
+                    <th className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white">Rata-rata</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="space-y-2.5 lg:hidden">
-            {tampil.map((s) => (
-              <div key={s.penempatanId} className="rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50">
-                <div className="mb-2.5 flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{namaSiswa(s.nama)}</p>
-                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.instansi}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold ${s.rataRata !== null ? "bg-[#7C3AED] text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>
-                    {s.rataRata !== null ? fmt(s.rataRata) : `${s.terisi}/${s.jumlah}`}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[...data.komponen.map((k) => ({ id: k.id, nama: k.nama, v: s.nilai[k.id] ?? null })), { id: "instansi", nama: "Instansi", v: s.nilaiInstansi }].map((x) => (
-                    <div key={x.id} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 dark:bg-slate-900">
-                      <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">{x.nama}</span>
-                      <span className="text-[12px] font-bold tabular-nums text-slate-800 dark:text-slate-100">{fmt(x.v)}</span>
-                    </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/40">
+                  {siswa.map((s, i) => (
+                    <tr key={s.penempatanId} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-2 py-3 text-center text-[11px] font-bold text-slate-400">{i + 1}</td>
+                      <td className="px-3 py-3">
+                        <p className="truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{namaSiswa(s.nama)}</p>
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas} · {s.nis}</p>
+                      </td>
+                      {kolom.map((k) => <td key={k.id} className="px-2 py-3 text-center">{sel(k.nilai(s))}</td>)}
+                      <td className="px-2 py-3 text-center">{rata(s)}</td>
+                    </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="space-y-3 lg:hidden">
+              {siswa.map((s) => (
+                <div key={s.penempatanId} className="rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50">
+                  <div className="mb-2.5 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{namaSiswa(s.nama)}</p>
+                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{s.kelas}</p>
+                    </div>
+                    {rata(s)}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {kolom.map((k) => (
+                      <div key={k.id} className="rounded-lg bg-white px-2 py-1.5 text-center dark:bg-slate-900">
+                        <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">{k.nama}</p>
+                        <p className="text-[12.5px] font-bold tabular-nums text-slate-800 dark:text-slate-100">{fmt(k.nilai(s))}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </SeksiPkl>
+              ))}
+            </div>
+          </>
+        )}
+      </SeksiPkl>
+    </>
   );
 }
 

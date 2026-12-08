@@ -5,7 +5,7 @@ import { Building2, CalendarRange, ClipboardPen, Copy, Download, ExternalLink, L
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
 import { GRADIEN_PKL, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
-import { AturKomponenModal, RekapPkl, UjiPkl, type KomponenUji } from "@/components/magang/PenilaianUjiPkl";
+import { AturKomponenModal, HeroInstansi, RekapPkl, UjiPkl, type DataRekap, type DataUji, type KomponenUji } from "@/components/magang/PenilaianUjiPkl";
 
 const KUNCI = Array.from({ length: 10 }, (_, i) => `a${i + 1}`);
 
@@ -216,6 +216,16 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const [tab, setTab] = useState("instansi");
   const [berubahUji, setBerubahUji] = useState(false);
   const [aturKomponen, setAturKomponen] = useState(false);
+  const [dataUji, setDataUji] = useState<DataUji | null>(null);
+  const [dataRekap, setDataRekap] = useState<DataRekap | null>(null);
+  const [gagalTab, setGagalTab] = useState("");
+
+  const daftarTab = [
+    { key: "instansi", label: "Instansi" },
+    ...komponen.map((k) => ({ key: k.id, label: k.nama })),
+    { key: "rekap", label: "Rekap" },
+  ];
+  const tabAktif = daftarTab.some((t) => t.key === tab) ? tab : "instansi";
 
   const ambilDaftar = useCallback((t: string) => fetch(`/api/magang/penilaian/instansi?tp=${encodeURIComponent(t)}`, { cache: "no-store" }).then((r) => json<Instansi[]>(r)), []);
 
@@ -246,6 +256,18 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     return () => { batal = true; };
   }, [tp, ambilDaftar]);
 
+  useEffect(() => {
+    if (!tp || tabAktif === "instansi") return;
+    let batal = false;
+    const url = tabAktif === "rekap"
+      ? `/api/magang/penilaian/rekap?tp=${encodeURIComponent(tp)}`
+      : `/api/magang/penilaian/uji/${encodeURIComponent(tabAktif)}?tp=${encodeURIComponent(tp)}`;
+    fetch(url, { cache: "no-store" })
+      .then((r) => (tabAktif === "rekap" ? json<DataRekap>(r).then((d) => { if (!batal) setDataRekap(d); }) : json<DataUji>(r).then((d) => { if (!batal) setDataUji(d); })))
+      .catch(() => { if (!batal) setGagalTab(`${tabAktif}|${tp}`); });
+    return () => { batal = true; };
+  }, [tabAktif, tp, komponen]);
+
   function bolehPindah() {
     return !(berubah || berubahUji) || window.confirm("Perubahan nilai belum disimpan. Tetap pindah?");
   }
@@ -254,6 +276,8 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     if (t === tab || !bolehPindah()) return;
     setBerubah(false);
     setBerubahUji(false);
+    setDataUji(null);
+    setDataRekap(null);
     setTab(t);
     if (t === "instansi" && aktifId) {
       const id = aktifId;
@@ -270,6 +294,8 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     setDaftar(null);
     setAktifId(null);
     setDetail(null);
+    setDataUji(null);
+    setDataRekap(null);
     setTp(t);
   }
 
@@ -282,7 +308,13 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
 
   async function pilih(id: string, paksa = false) {
     if (id === aktifId && !paksa) return;
-    if (!paksa && berubah && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
+    if (!paksa && (berubah || berubahUji) && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
+    if (tabAktif !== "instansi") {
+      setBerubahUji(false);
+      setAktifId(id);
+      setDetail(null);
+      return;
+    }
     setAktifId(id);
     setDetail(null);
     setMuatDetail(true);
@@ -363,12 +395,18 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     </button>
   ) : null;
 
-  const daftarTab = [
-    { key: "instansi", label: "Instansi" },
-    ...komponen.map((k) => ({ key: k.id, label: k.nama })),
-    { key: "rekap", label: "Rekap" },
-  ];
-  const tabAktif = daftarTab.some((t) => t.key === tab) ? tab : "instansi";
+  const progres = (i: Instansi) => {
+    if (tabAktif === "instansi") return { isi: i.lengkap, n: i.jumlahSiswa };
+    const rows: { tempatMagangId: string; selesai: boolean }[] = tabAktif === "rekap"
+      ? (dataRekap?.siswa ?? []).map((x) => ({ tempatMagangId: x.tempatMagangId, selesai: x.rataRata !== null }))
+      : (dataUji?.siswa ?? []).map((x) => ({ tempatMagangId: x.tempatMagangId, selesai: x.nilai !== null }));
+    const milik = rows.filter((x) => x.tempatMagangId === i.tempatMagangId);
+    return { isi: milik.filter((x) => x.selesai).length, n: milik.length || i.jumlahSiswa };
+  };
+  const instansiAktif = daftar?.find((i) => i.tempatMagangId === aktifId) ?? null;
+  const memuat = gagalTab === `${tabAktif}|${tp}`
+    ? <p className="rounded-3xl bg-white py-20 text-center text-xs font-semibold text-slate-500 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] dark:text-slate-400">Gagal memuat data penilaian</p>
+    : <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>;
 
   return (
     <div className="space-y-4 pb-24">
@@ -404,11 +442,6 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
         </div>
       </div>
 
-      {tabAktif === "rekap" ? (
-        tp ? <RekapPkl key={tp} tp={tp} /> : null
-      ) : tabAktif !== "instansi" ? (
-        tp ? <UjiPkl key={`${tp}|${JSON.stringify(komponen.find((k) => k.id === tabAktif))}`} komponenId={tabAktif} tp={tp} onBerubah={setBerubahUji} /> : null
-      ) : (
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4">
           {tombol}
@@ -424,7 +457,8 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
               <p className="py-10 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{daftar.length ? "Instansi tidak ditemukan" : "Belum ada siswa PKL aktif"}</p>
             ) : tampil.map((i) => {
               const on = i.tempatMagangId === aktifId;
-              const selesai = i.lengkap === i.jumlahSiswa;
+              const pr = progres(i);
+              const selesai = pr.n > 0 && pr.isi === pr.n;
               return (
                 <button key={i.tempatMagangId} type="button" data-keep-style onClick={() => pilih(i.tempatMagangId)}
                   className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-2.5 text-left transition-colors ${on ? "bg-[#7C3AED]/10 dark:bg-[#7C3AED]/25" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"}`}>
@@ -435,7 +469,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
                     <span className={`block truncate text-[13px] ${on ? "font-extrabold text-slate-900 dark:text-white" : "font-bold text-slate-700 dark:text-slate-200"}`}>{i.namaTempat}</span>
                     <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{i.pembimbing.length ? i.pembimbing.map(namaOrang).join(", ") : "Belum ada pembimbing"}</span>
                   </span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${selesai ? "bg-[#7C3AED] text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"}`}>{i.lengkap}/{i.jumlahSiswa}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${selesai ? "bg-[#7C3AED] text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"}`}>{pr.isi}/{pr.n}</span>
                 </button>
               );
             })}
@@ -445,24 +479,17 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
         <div className="min-w-0 space-y-4">
           {!aktifId ? (
             <KosongPkl ikon={ClipboardPen} judul="Pilih instansi PKL" />
+          ) : tabAktif === "rekap" ? (
+            dataRekap ? <RekapPkl data={dataRekap} tempatMagangId={aktifId} namaInstansi={instansiAktif?.namaTempat ?? "-"} /> : memuat
+          ) : tabAktif !== "instansi" ? (
+            dataUji && dataUji.komponen.id === tabAktif
+              ? <UjiPkl key={`${aktifId}|${dataUji.tp}|${JSON.stringify(dataUji.komponen)}`} data={dataUji} tempatMagangId={aktifId} namaInstansi={instansiAktif?.namaTempat ?? "-"} tp={tp} onSimpan={setDataUji} onBerubah={setBerubahUji} />
+              : memuat
           ) : muatDetail || !detail ? (
             <div className="flex justify-center rounded-3xl bg-white py-24 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]"><Loader2 className="animate-spin text-[#7C3AED]" /></div>
           ) : (
             <>
-              <div className="relative overflow-hidden rounded-3xl p-5 shadow-[0_18px_40px_-22px_rgba(45,2,129,0.9)]" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
-                <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
-                <div className="relative flex items-center gap-3.5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}><Building2 size={22} /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-lg font-extrabold leading-tight" style={{ color: "#FFFFFF" }}>{detail.instansi.namaTempat}</p>
-                    <p className="mt-0.5 truncate text-xs font-medium" style={{ color: "rgba(255,255,255,0.8)" }}>
-                      Pembimbing: {detail.pembimbing.length ? detail.pembimbing.map(namaOrang).join(", ") : "belum ada"}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>{detail.siswa.length} siswa</span>
-                </div>
-              </div>
-
+              <HeroInstansi nama={detail.instansi.namaTempat} pembimbing={detail.pembimbing} jumlah={detail.siswa.length} />
               <LinkInstruktur detail={detail} onUbah={(link) => setDetail((d) => (d ? { ...d, link } : d))} />
 
               <SeksiPkl ikon={UserCheck} judul="Instruktur Instansi">
@@ -582,7 +609,6 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
           )}
         </div>
       </div>
-      )}
 
       {tabAktif === "instansi" && detail && berubah && (
         <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">

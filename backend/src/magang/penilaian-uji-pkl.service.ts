@@ -27,13 +27,9 @@ const aspekLaporDiri = (): AspekUji[] => ASPEK_PRESENTASI.map((label, i) => ({ i
 export const KOMPONEN_BAWAAN: KomponenUji[] = [
   { id: 'lapor-diri-1', nama: 'Lapor Diri 1', judul: 'PENILAIAN LAPOR DIRI PRAKTIK KERJA LAPANGAN', aspek: aspekLaporDiri() },
   { id: 'lapor-diri-2', nama: 'Lapor Diri 2', judul: 'PENILAIAN LAPOR DIRI PRAKTIK KERJA LAPANGAN', aspek: aspekLaporDiri() },
-  {
-    id: 'laporan-akhir',
-    nama: 'Laporan Akhir',
-    judul: 'FORM PENILAIAN LAPORAN AKHIR PRAKTIK KERJA LAPANGAN',
-    aspek: [...ASPEK_PRESENTASI, 'Laporan Akhir PKL (print out)'].map((label, i) => ({ id: `p${i + 1}`, label, maks: 10 })),
-  },
 ];
+
+const KOMPONEN_DIHAPUS = new Set(['laporan-akhir']);
 
 const POLA_ID = /^[a-z0-9-]{1,40}$/;
 
@@ -87,7 +83,8 @@ export class PenilaianUjiPklService {
 
   async komponen(): Promise<KomponenUji[]> {
     const p = await this.prisma.pengaturanSistem.findUnique({ where: { id: SINGLETON_ID }, select: { komponenUjiPkl: true } });
-    return normalKomponen(p?.komponenUjiPkl) ?? KOMPONEN_BAWAAN;
+    const simpan = normalKomponen(p?.komponenUjiPkl)?.filter((k) => !KOMPONEN_DIHAPUS.has(k.id));
+    return simpan?.length ? simpan : KOMPONEN_BAWAAN;
   }
 
   async simpanKomponen(masuk: unknown) {
@@ -97,7 +94,7 @@ export class PenilaianUjiPklService {
     const hasil: KomponenUji[] = (masuk as Record<string, unknown>[]).map((k, i) => {
       const nama = teks(k?.nama, `Nama komponen ke-${i + 1}`, 60);
       const judul = teks(k?.judul, `Judul komponen ${nama}`, 200, false);
-      let id = typeof k?.id === 'string' && POLA_ID.test(k.id) ? k.id : idBaru('k');
+      let id = typeof k?.id === 'string' && POLA_ID.test(k.id) && !KOMPONEN_DIHAPUS.has(k.id) ? k.id : idBaru('k');
       if (idKomponen.has(id)) id = idBaru('k');
       idKomponen.add(id);
       if (!Array.isArray(k?.aspek) || k.aspek.length === 0) throw new BadRequestException(`Komponen ${nama} minimal punya satu aspek`);
@@ -135,7 +132,7 @@ export class PenilaianUjiPklService {
         id: true,
         siswa: { select: { nis: true, nama: true, user: { select: { nama: true } }, kelas: { select: { nama: true } } } },
         guruPembimbing: { select: { user: { select: { nama: true } } } },
-        tempatMagang: { select: { namaTempat: true, instrukturPkl: { select: { nama: true, ttl: true, alamat: true } } } },
+        tempatMagang: { select: { id: true, namaTempat: true, instrukturPkl: { select: { nama: true, ttl: true, alamat: true } } } },
         penilaianPkl: { select: { skor: true, catatan: true } },
         nilaiUjiPkl: { select: { komponen: true, skor: true, tanggalUji: true, catatan: true } },
       },
@@ -152,6 +149,7 @@ export class PenilaianUjiPklService {
         kelas: r.siswa.kelas?.nama ?? '-',
         pembimbing: r.guruPembimbing?.user.nama ?? '-',
         instansi: r.tempatMagang.namaTempat,
+        tempatMagangId: r.tempatMagang.id,
         instruktur: r.tempatMagang.instrukturPkl,
         penilaianInstansi: r.penilaianPkl,
         uji: new Map(r.nilaiUjiPkl.map((n) => [n.komponen, n])),
@@ -176,7 +174,7 @@ export class PenilaianUjiPklService {
         const h = nilaiUji(k, skor);
         return {
           penempatanId: d.penempatanId, nama: d.nama, nis: d.nis, kelas: d.kelas,
-          pembimbing: d.pembimbing === '-' ? null : d.pembimbing, instansi: d.instansi,
+          pembimbing: d.pembimbing === '-' ? null : d.pembimbing, instansi: d.instansi, tempatMagangId: d.tempatMagangId,
           skor, tanggalUji: n?.tanggalUji ? n.tanggalUji.toISOString().slice(0, 10) : null, catatan: n?.catatan ?? null,
           total: h.total, nilai: h.nilai,
         };
@@ -244,7 +242,7 @@ export class PenilaianUjiPklService {
       komponen: komponen.map((k) => ({ id: k.id, nama: k.nama })),
       siswa: data.map((d) => ({
         penempatanId: d.penempatanId, nama: d.nama, nis: d.nis, kelas: d.kelas,
-        pembimbing: d.pembimbing === '-' ? null : d.pembimbing, instansi: d.instansi,
+        pembimbing: d.pembimbing === '-' ? null : d.pembimbing, instansi: d.instansi, tempatMagangId: d.tempatMagangId,
         ...this.hitungRekap(komponen, d),
       })),
     };
