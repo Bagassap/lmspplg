@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import {
   Users, Calendar, GraduationCap,
   Bell, AlertCircle, RefreshCw, ChevronRight, ArrowRight,
-  TrendingUp, Megaphone, Clock, ClipboardCheck, BookOpen, Briefcase, FileText,
+  TrendingUp, Megaphone, ClipboardCheck, BookOpen, Briefcase, FileText, PieChart,
 } from "lucide-react";
-import GreetingHero from "@/components/dashboard/GreetingHero";
-import StatsCard from "@/components/dashboard/StatsCard";
-import { QuickAccessGrid } from "@/components/dashboard/QuickAccessCard";
+import { HeroDashboard, KartuDashboard, LihatSemua, LegendaDashboard, AksiCepatDashboard, DaftarPengumumanDashboard, KosongDashboard, GRADIEN_DASHBOARD } from "@/components/dashboard/DesktopDashboard";
 import { KehadiranAreaChart } from "@/components/dashboard/KehadiranAreaChart";
 import { StatisticRainbow } from "@/components/dashboard/StatisticRainbow";
 import { timeAgo } from "@/components/dashboard/ActivityList";
@@ -47,37 +45,6 @@ const KATEGORI_COLOR: Record<string, string> = {
   UMUM: P, AKADEMIK: "#3E03B3", EKSKUL: G, DARURAT: R,
 };
 const kColor = (k: string) => KATEGORI_COLOR[k] ?? P;
-
-function SectionCard({
-  title, action, icon: Icon, iconColor = P, children, delay = 0,
-  className = "", bodyClass = "",
-}: {
-  title: string; action?: React.ReactNode; icon?: React.ElementType; iconColor?: string;
-  children: React.ReactNode; delay?: number; className?: string; bodyClass?: string;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay, ease: [0.16, 1, 0.3, 1] }}
-      className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:bg-[#1E293B] ${className}`}
-    >
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-700/40">
-        <div className="flex items-center gap-2.5">
-          {Icon && (
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-              style={{ background: "#F1F5F9" }}>
-              <Icon size={14} style={{ color: iconColor }} />
-            </div>
-          )}
-          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{title}</span>
-        </div>
-        {action}
-      </div>
-      <div className={`flex-1 ${bodyClass}`}>{children}</div>
-    </motion.div>
-  );
-}
 
 function ViewAll({ href }: { href: string }) {
   return (
@@ -147,178 +114,55 @@ export default function GuruDashboardPage() {
   const alpha      = data.kehadiran.alpa;
   const kelasWali  = data.kelasWali ?? [];
 
-  const CARDS = [
-    {
-      href: "/guru/absensi-harian",
-      label: "Absensi Harian",
-      value: data.kehadiran.hadir,
-      suffix: " hadir",
-      validThru: "2026/2027",
-      holder: user.nama,
-      gradient: "#0284C7",
-      icon: ClipboardCheck,
-    },
-    {
-      href: "/guru/data-siswa",
-      label: "Siswa Diampu",
-      value: data.siswaAmpu,
-      suffix: " siswa",
-      validThru: "2026/2027",
-      holder: user.nama,
-      gradient: "#059669",
-      icon: Users,
-    },
-    {
-      href: "/guru/absensi-harian",
-      label: "Kelas Wali",
-      value: kelasWali.length,
-      suffix: " kelas",
-      validThru: "2026/2027",
-      holder: user.nama,
-      gradient: "#E8562B",
-      icon: GraduationCap,
-    },
-    {
-      href: "/guru/pengumuman",
-      label: "Pengumuman",
-      value: data.pengumuman.length,
-      suffix: " info",
-      validThru: "2026/2027",
-      holder: user.nama,
-      gradient: "#7C3AED",
-      icon: Megaphone,
-    },
-  ];
-
   return (
     <>
     <div className="hidden space-y-5 lg:block">
+      <HeroDashboard nama={user.nama} pengajar chip="Guru" tiles={[
+        { label: "Siswa diampu", nilai: data.siswaAmpu, ikon: Users, href: "/guru/data-siswa" },
+        { label: "Kelas wali", nilai: kelasWali.length, ikon: GraduationCap },
+        { label: "Hadir hari ini", nilai: data.kehadiran.hadir, ikon: TrendingUp, href: "/guru/absensi-harian" },
+        { label: "Persentase hadir", nilai: `${data.kehadiran.persen}%`, ikon: Calendar, href: "/guru/absensi-harian" },
+      ]} />
 
-      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <GreetingHero nama={user.nama} role={user.role} />
-      </motion.div>
+      <AksiCepatDashboard delay={0.15} items={[
+        { href: "/guru/absensi-harian", label: "Absensi Harian", ikon: ClipboardCheck },
+        { href: "/guru/data-siswa", label: "Data Siswa", ikon: Users },
+        { href: "/guru/materi", label: "Materi & Tugas", ikon: BookOpen },
+        { href: "/guru/magang", label: "PKL", ikon: Briefcase },
+        { href: "/guru/ujian-ukk/jadwal-soal", label: "UKK", ikon: FileText },
+        { href: "/guru/pengumuman", label: "Pengumuman", ikon: Megaphone, badge: data.pengumuman.length },
+      ]} />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatsCard icon={Users}         label="Siswa Diampu" value={data.siswaAmpu}        sub="Di kelas yang Anda ampu" index={0} delay={0.05} />
-        <StatsCard icon={GraduationCap} label="Kelas Wali"   value={kelasWali.length}      sub="Kelas dengan Anda sebagai wali" index={1} delay={0.10} />
-        <StatsCard icon={TrendingUp}    label="Kehadiran"    value={data.kehadiran.hadir} suffix="hadir" sub="Siswa hadir hari ini" index={2} delay={0.15} />
-        <StatsCard icon={Calendar}      label="% Hadir Hari Ini" value={data.kehadiran.persen} suffix="%" sub="Dari siswa yang diampu" index={3} delay={0.20} />
+      <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-stretch gap-5">
+        <KartuDashboard ikon={TrendingUp} judul="Overview Kehadiran" delay={0.2}
+          aksi={<LegendaDashboard items={[{ label: "Hadir", warna: "#7C3AED" }, { label: "Total", warna: "#C4B5FD" }]} />}>
+          {data.weeklyAbsensi.length === 0
+            ? <KosongDashboard ikon={TrendingUp} teks="Belum ada data kehadiran" />
+            : <KehadiranAreaChart data={data.weeklyAbsensi} />}
+        </KartuDashboard>
+        <KartuDashboard ikon={PieChart} judul="Statistik Kehadiran" delay={0.25}>
+          <StatisticRainbow hadir={hadirCount} sakit={sakit} izin={izin} alpha={alpha} total={data.kehadiran.total} />
+        </KartuDashboard>
       </div>
 
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.25 }}
-          className="col-span-12 rounded-2xl bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:bg-[#1E293B] xl:col-span-4"
-        >
-          <h2 className="text-base font-bold text-slate-800 dark:text-white">Statistik Kehadiran</h2>
-          <StatisticRainbow
-            hadir={hadirCount} sakit={sakit} izin={izin} alpha={alpha}
-            total={data.kehadiran.total}
-          />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-          className="col-span-12 flex flex-col rounded-2xl bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:bg-[#1E293B] xl:col-span-8"
-        >
-          <div className="mb-3 flex items-start justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-800 dark:text-white">Overview Kehadiran</h2>
-            </div>
-            <div className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-1.5 text-[11px] dark:border-slate-700/40">
-              <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                <span className="inline-block h-2 w-2 rounded-xl" style={{ backgroundColor: P }} />Hadir
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                <span className="inline-block h-2 w-2 rounded-xl" style={{ backgroundColor: "#F26A3D" }} />Total
-              </span>
-            </div>
-          </div>
-          {data.weeklyAbsensi.length === 0 ? (
-            <p className="flex flex-1 items-center justify-center py-16 text-sm text-slate-500 dark:text-slate-400">
-              Belum ada data kehadiran
-            </p>
-          ) : (
-            <KehadiranAreaChart data={data.weeklyAbsensi} />
-          )}
-        </motion.div>
-      </div>
-
-      <QuickAccessGrid cards={CARDS.map((c) => ({ ...c, footerRightLabel: "Guru" }))} />
-
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
-
-        <SectionCard title="Kelas Wali Saya" icon={GraduationCap} iconColor={P}
-          action={<ViewAll href="/guru/absensi-harian" />}
-          delay={0.45} className="col-span-12 xl:col-span-5" bodyClass="px-4 py-2">
-          {kelasWali.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Anda belum menjadi wali kelas</p>
-          ) : (
-            <ul className="divide-y divide-slate-50 dark:divide-slate-700/30">
-              {kelasWali.map((k, i) => (
-                <motion.li key={k.id}
-                  initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.5 + i * 0.06 }}
-                  className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-600">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-extrabold text-white"
-                    style={{ background: "#3E03B3" }}>
-                    {k.nama.charAt(0)}
-                  </div>
-                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{k.nama}</p>
-                </motion.li>
+      <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-stretch gap-5">
+        <KartuDashboard ikon={Megaphone} judul="Pengumuman Terbaru" delay={0.3} aksi={<LihatSemua href="/guru/pengumuman" />}>
+          <DaftarPengumumanDashboard items={data.pengumuman} onOpen={setSelectedSlug} />
+        </KartuDashboard>
+        <KartuDashboard ikon={GraduationCap} judul="Kelas Wali Saya" delay={0.35} aksi={<LihatSemua href="/guru/absensi-harian" teks="Absensi" />}>
+          {kelasWali.length === 0 ? <KosongDashboard ikon={GraduationCap} teks="Anda belum menjadi wali kelas" /> : (
+            <ul className="space-y-1.5">
+              {kelasWali.map((k) => (
+                <li key={k.id} className="flex items-center gap-3 rounded-2xl bg-slate-50 p-2.5 dark:bg-slate-800/50">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[12px] font-extrabold" style={{ background: GRADIEN_DASHBOARD, color: "#FFFFFF" }}>{k.nama.charAt(0)}</span>
+                  <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-white">{k.nama}</p>
+                  <span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[10px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">Wali</span>
+                </li>
               ))}
             </ul>
           )}
-        </SectionCard>
-
-        <SectionCard title="Pengumuman Terbaru" icon={Megaphone} iconColor={R}
-          action={
-            <div className="flex items-center gap-2">
-              {data.pengumuman.length > 0 &&
-                <span className="rounded-lg px-2 py-0.5 text-[10px] font-bold"
-                  style={{ background: "#F1F5F9", color: R }}>{data.pengumuman.length}</span>
-              }
-              <ViewAll href="/guru/pengumuman" />
-            </div>
-          }
-          delay={0.5} className="col-span-12 xl:col-span-7" bodyClass="px-0 py-0">
-          {data.pengumuman.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada pengumuman</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-700/40">
-              {data.pengumuman.map((p, i) => (
-                <motion.li key={p.id}
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  transition={{ delay: 0.55 + i * 0.06 }}
-                  onClick={() => setSelectedSlug(p.slug)}
-                  className="group relative flex cursor-pointer items-center gap-3 overflow-hidden px-5 py-3.5 transition-all hover:bg-slate-50 dark:hover:bg-slate-600">
-                  <div className="absolute inset-y-0 left-0 w-0.5 rounded-r" style={{ backgroundColor: kColor(p.kategori) }} />
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                    style={{ background: "#F1F5F9" }}>
-                    <Bell size={14} style={{ color: kColor(p.kategori) }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <p className="line-clamp-1 text-[13px] font-semibold text-slate-800 dark:text-white">{p.judul}</p>
-                      {p.isPinned && <span className="shrink-0 text-[10px]">📌</span>}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      <Clock size={9} />
-                      <span>{timeAgo(p.createdAt)}</span>
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-lg px-2 py-0.5 text-[9px] font-bold"
-                    style={{ background: "#F1F5F9", color: kColor(p.kategori) }}>{p.kategori}</span>
-                </motion.li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
+        </KartuDashboard>
       </div>
-
     </div>
 
     {appMode ? (
