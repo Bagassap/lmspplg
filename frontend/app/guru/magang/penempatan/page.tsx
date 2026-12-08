@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, Briefcase, Building2, ChevronLeft, ChevronRight } from "lucide-react";
+import { BarChart3, Briefcase, ChevronLeft } from "lucide-react";
 import { KartuSamping, PanelDesktopShell, PilihanSelect, StatistikRingkas } from "@/components/shared/PanelDesktop";
 import { STATUS_PENEMPATAN_CFG, type StatusPenempatan } from "@/components/magang/types";
 import { namaSiswa } from "@/lib/nama";
@@ -98,23 +98,6 @@ export default function GuruMagangPenempatanPage() {
               { label: "Instansi", nilai: `${daftarInstansi.length}` },
             ]}
           />
-        </KartuSamping>
-        <KartuSamping judul={`Instansi Bimbingan (${daftarInstansi.length})`} ikon={<Building2 size={18} />} warnaIkon="#FFE9E2">
-          <div className="mt-3 space-y-1">
-            {daftarInstansi.length === 0 ? (
-              <p className="py-6 text-center text-xs font-semibold text-slate-400">Belum ada instansi</p>
-            ) : daftarInstansi.map((i) => (
-              <button key={i.id} type="button" onClick={() => setInstansi(instansi === i.id ? "" : i.id)}
-                className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors ${instansi === i.id ? "bg-[#3E03B3]/10 dark:bg-[#3E03B3]/30" : "hover:bg-slate-50 dark:hover:bg-slate-700/50"}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9E2] text-[#E8562B] dark:bg-slate-700 dark:text-[#FDBA74]"><Building2 size={15} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{i.nama}</span>
-                  <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{i.n} siswa bimbingan</span>
-                </span>
-                <ChevronRight size={14} className="shrink-0 text-slate-400" />
-              </button>
-            ))}
-          </div>
         </KartuSamping>
       </>}
     />
