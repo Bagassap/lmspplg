@@ -20,6 +20,7 @@ import { RekapLaporanPklController } from './rekap-laporan-pkl.controller';
 import { RekapLaporanPklService } from './rekap-laporan-pkl.service';
 import { PenilaianPklController, PenilaianPklPublikController } from './penilaian-pkl.controller';
 import { PenilaianPklService } from './penilaian-pkl.service';
+import { PenilaianUjiPklService } from './penilaian-uji-pkl.service';
 import { NotificationModule } from '../notification/notification.module';
 import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
 
@@ -50,6 +51,7 @@ import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
     DokumentasiMagangExportService,
     RekapLaporanPklService,
     PenilaianPklService,
+    PenilaianUjiPklService,
   ],
 })
 export class MagangModule {}

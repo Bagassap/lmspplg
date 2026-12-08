@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, ClipboardPen, Copy, Download, ExternalLink, Link2, Link2Off, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
+import { Building2, CalendarRange, ClipboardPen, Copy, Download, ExternalLink, Link2, Link2Off, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Search, Settings2, UserCheck, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaOrang, namaSiswa } from "@/lib/nama";
 import { GRADIEN_PKL, KosongPkl, SeksiPkl } from "@/components/magang/SeksiPkl";
+import { AturKomponenModal, RekapPkl, UjiPkl, type KomponenUji } from "@/components/magang/PenilaianUjiPkl";
 
 const KUNCI = Array.from({ length: 10 }, (_, i) => `a${i + 1}`);
 
@@ -209,16 +210,68 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const [simpan, setSimpan] = useState(false);
   const [unduh, setUnduh] = useState(false);
   const [aturAspek, setAturAspek] = useState(false);
+  const [tp, setTp] = useState("");
+  const [opsiTp, setOpsiTp] = useState<string[]>([]);
+  const [komponen, setKomponen] = useState<KomponenUji[]>([]);
+  const [tab, setTab] = useState("instansi");
+  const [berubahUji, setBerubahUji] = useState(false);
+  const [aturKomponen, setAturKomponen] = useState(false);
 
-  const ambilDaftar = useCallback(() => fetch("/api/magang/penilaian/instansi", { cache: "no-store" }).then((r) => json<Instansi[]>(r)), []);
+  const ambilDaftar = useCallback((t: string) => fetch(`/api/magang/penilaian/instansi?tp=${encodeURIComponent(t)}`, { cache: "no-store" }).then((r) => json<Instansi[]>(r)), []);
 
   useEffect(() => {
     let batal = false;
-    Promise.all([ambilDaftar(), fetch("/api/magang/penilaian/aspek", { cache: "no-store" }).then((r) => json<string[]>(r))])
-      .then(([d, a]) => { if (!batal) { setDaftar(d); setAspek(a); } })
+    Promise.all([
+      fetch("/api/magang/penilaian/tahun", { cache: "no-store" }).then((r) => json<{ daftar: string[]; aktif: string }>(r)),
+      fetch("/api/magang/penilaian/aspek", { cache: "no-store" }).then((r) => json<string[]>(r)),
+      fetch("/api/magang/penilaian/komponen", { cache: "no-store" }).then((r) => json<KomponenUji[]>(r)),
+    ])
+      .then(([t, a, k]) => {
+        if (batal) return;
+        setOpsiTp(t.daftar.includes(t.aktif) ? t.daftar : [t.aktif, ...t.daftar]);
+        setTp(t.aktif);
+        setAspek(a);
+        setKomponen(k);
+      })
       .catch(() => { if (!batal) setDaftar([]); });
     return () => { batal = true; };
-  }, [ambilDaftar]);
+  }, []);
+
+  useEffect(() => {
+    if (!tp) return;
+    let batal = false;
+    ambilDaftar(tp)
+      .then((d) => { if (!batal) setDaftar(d); })
+      .catch(() => { if (!batal) setDaftar([]); });
+    return () => { batal = true; };
+  }, [tp, ambilDaftar]);
+
+  function bolehPindah() {
+    return !(berubah || berubahUji) || window.confirm("Perubahan nilai belum disimpan. Tetap pindah?");
+  }
+
+  function gantiTab(t: string) {
+    if (t === tab || !bolehPindah()) return;
+    setBerubah(false);
+    setBerubahUji(false);
+    setTab(t);
+    if (t === "instansi" && aktifId) {
+      const id = aktifId;
+      setAktifId(null);
+      setDetail(null);
+      setTimeout(() => pilih(id, true), 0);
+    }
+  }
+
+  function gantiTp(t: string) {
+    if (t === tp || !bolehPindah()) return;
+    setBerubah(false);
+    setBerubahUji(false);
+    setDaftar(null);
+    setAktifId(null);
+    setDetail(null);
+    setTp(t);
+  }
 
   function terapkanDetail(d: Detail) {
     setDetail(d);
@@ -227,14 +280,14 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
     setBerubah(false);
   }
 
-  async function pilih(id: string) {
-    if (id === aktifId) return;
-    if (berubah && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
+  async function pilih(id: string, paksa = false) {
+    if (id === aktifId && !paksa) return;
+    if (!paksa && berubah && !window.confirm("Perubahan nilai belum disimpan. Tetap pindah instansi?")) return;
     setAktifId(id);
     setDetail(null);
     setMuatDetail(true);
     try {
-      terapkanDetail(await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(id)}`, { cache: "no-store" })));
+      terapkanDetail(await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(id)}?tp=${encodeURIComponent(tp)}`, { cache: "no-store" })));
     } catch (e) {
       toast.error("Gagal memuat instansi", e instanceof Error ? e.message : "Coba lagi");
     } finally {
@@ -264,12 +317,12 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
         skor: Object.fromEntries(KUNCI.map((k) => [k, (draf[s.penempatanId]?.skor[k] ?? "").replace(",", ".")]).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)])),
         catatan: draf[s.penempatanId]?.catatan ?? "",
       }));
-      const hasil = await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(aktifId)}`, {
+      const hasil = await json<Detail>(await fetch(`/api/magang/penilaian/instansi/${encodeURIComponent(aktifId)}?tp=${encodeURIComponent(tp)}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruktur, nilai }),
       }));
       terapkanDetail(hasil);
       toast.success("Penilaian disimpan", hasil.instansi.namaTempat);
-      ambilDaftar().then(setDaftar).catch(() => {});
+      ambilDaftar(tp).then(setDaftar).catch(() => {});
     } catch (e) {
       toast.error("Gagal menyimpan penilaian", e instanceof Error ? e.message : "Coba lagi");
     } finally {
@@ -280,7 +333,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   async function unduhExcel() {
     setUnduh(true);
     try {
-      const r = await fetch("/api/magang/penilaian/export-excel", { cache: "no-store" });
+      const r = await fetch(`/api/magang/penilaian/export-excel?tp=${encodeURIComponent(tp)}`, { cache: "no-store" });
       if (!r.ok) { await json(r); return; }
       const blob = await r.blob();
       const nama = /filename="?([^";]+)"?/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "Penilaian_PKL.xlsx";
@@ -303,23 +356,59 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   }, [daftar, cari]);
 
 
-  const tombol = (
-    <div className={`mb-3 grid gap-2 ${peran === "admin" ? "grid-cols-2" : "grid-cols-1"}`}>
-      {peran === "admin" && (
-        <button type="button" onClick={() => setAturAspek(true)} disabled={!aspek.length}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3 py-2.5 text-[12.5px] font-bold text-[#6D28D9] transition hover:bg-[#7C3AED]/15 disabled:opacity-50 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-          <Settings2 size={14} /> Atur Aspek
-        </button>
-      )}
-      <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
-        className="flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-bold shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)] disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
-        {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
-      </button>
-    </div>
-  );
+  const tombol = peran === "admin" ? (
+    <button type="button" onClick={() => setAturAspek(true)} disabled={!aspek.length}
+      className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3 py-2.5 text-[12.5px] font-bold text-[#6D28D9] transition hover:bg-[#7C3AED]/15 disabled:opacity-50 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+      <Settings2 size={14} /> Atur Aspek Instansi
+    </button>
+  ) : null;
+
+  const daftarTab = [
+    { key: "instansi", label: "Instansi" },
+    ...komponen.map((k) => ({ key: k.id, label: k.nama })),
+    { key: "rekap", label: "Rekap" },
+  ];
+  const tabAktif = daftarTab.some((t) => t.key === tab) ? tab : "instansi";
 
   return (
     <div className="space-y-4 pb-24">
+      <div className="flex flex-col gap-2.5 rounded-3xl bg-white p-2.5 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+          {daftarTab.map((t) => {
+            const on = t.key === tabAktif;
+            return (
+              <button key={t.key} type="button" data-keep-style onClick={() => gantiTab(t.key)}
+                className={`shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${on ? "shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)]" : "text-slate-500 hover:bg-slate-50 hover:text-[#6D28D9] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-[#C4B5FD]"}`}
+                style={on ? { background: GRADIEN_PKL, color: "#FFFFFF" } : undefined}>{t.label}</button>
+            );
+          })}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <label className="relative flex min-w-0 flex-1 items-center lg:flex-none">
+            <CalendarRange size={14} className="pointer-events-none absolute left-3 text-[#6D28D9] dark:text-[#C4B5FD]" />
+            <select value={tp} onChange={(e) => gantiTp(e.target.value)} disabled={!tp} aria-label="Tahun pelajaran"
+              className="w-full rounded-xl bg-slate-100 py-2.5 pl-8 pr-3 text-[12.5px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-200">
+              {opsiTp.map((t) => <option key={t} value={t}>TP {t}</option>)}
+            </select>
+          </label>
+          {peran === "admin" && (
+            <button type="button" onClick={() => setAturKomponen(true)} disabled={!komponen.length}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3.5 py-2.5 text-[12.5px] font-bold text-[#6D28D9] hover:bg-[#7C3AED]/15 disabled:opacity-50 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+              <Settings2 size={14} /> <span className="hidden sm:inline">Atur Komponen</span>
+            </button>
+          )}
+          <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh || !tp}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-[12.5px] font-bold shadow-[0_8px_18px_-10px_rgba(62,3,179,0.8)] disabled:opacity-60" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+            {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} <span className="hidden sm:inline">Unduh Excel</span>
+          </button>
+        </div>
+      </div>
+
+      {tabAktif === "rekap" ? (
+        tp ? <RekapPkl key={tp} tp={tp} /> : null
+      ) : tabAktif !== "instansi" ? (
+        tp ? <UjiPkl key={`${tp}|${JSON.stringify(komponen.find((k) => k.id === tabAktif))}`} komponenId={tabAktif} tp={tp} onBerubah={setBerubahUji} /> : null
+      ) : (
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B] lg:sticky lg:top-4">
           {tombol}
@@ -493,8 +582,9 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
           )}
         </div>
       </div>
+      )}
 
-      {detail && berubah && (
+      {tabAktif === "instansi" && detail && berubah && (
         <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
           <div className="flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-4 pr-2.5 shadow-[0_18px_40px_-12px_rgba(45,2,129,0.55)] dark:bg-[#1E293B]">
             <span className="text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Ada perubahan yang belum disimpan</span>
@@ -507,6 +597,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
       )}
 
       {aturAspek && <AturAspekModal aspek={aspek} onClose={() => setAturAspek(false)} onSimpan={setAspek} />}
+      {aturKomponen && <AturKomponenModal komponen={komponen} onClose={() => setAturKomponen(false)} onSimpan={setKomponen} />}
     </div>
   );
 }

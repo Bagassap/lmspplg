@@ -1,31 +1,31 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import ExcelJS from 'exceljs';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
+import { rentangTp, tpDari, tpValid } from './tahun-pelajaran-pkl';
 
 const SINGLETON_ID = 'singleton';
 const JUMLAH_ASPEK = 10;
 export const KUNCI_ASPEK = Array.from({ length: JUMLAH_ASPEK }, (_, i) => `a${i + 1}`);
 
 export const ASPEK_BAWAAN = [
-  '1. Menerapkan integritas (jujur, disiplin, komitmen, dan tanggung jawab)',
-  '2. Menerapkan sikap sopan santun dan etika kerja',
-  '3. Berkolaborasi aktif dan bekerja sama dalam tim',
-  '4. Mengidentifikasi dan memecahkan masalah di tempat kerja',
-  '5. Mengembangkan alternatif solusi',
-  '6. Menerapkan keahlian sesuai bidang kerja',
-  '7. Menyelesaikan tugas sesuai standar dan tepat waktu',
-  '8. Mengoperasikan alat kerja sesuai prosedur',
-  '2. Menunjukkan kedisiplinan',
-  '8. Menghasilkan inovasi',
+  '1. Menerapkan integritas kerja (jujur, disiplin, komitmen, dan tanggung jawab)',
+  '2. Menerapkan sikap sopan santun dan menghargai rekan kerja',
+  '3. Berkolaborasi aktif dan efektif dalam tim kerja',
+  '4. Mengidentifikasi dan menganalisis masalah kerja secara sistematis',
+  '5. Mengembangkan alternatif solusi kreatif untuk menyelesaikan masalah',
+  '6. Menerapkan keahlian teknis dan keterampilan kerja sesuai bidangnya',
+  '7. Menyelesaikan tugas secara produktif dan berkualitas',
+  '8. Mengoperasikan alat kerja dan teknologi pendukung dengan benar dan aman',
+  '9. Menyajikan hasil kerja dalam bentuk presentasi yang sistematis dan menarik',
+  '10. Menyusun laporan kegiatan magang/PKL secara lengkap dan profesional',
 ];
 
-type Pengguna = { id: string; role: string };
+export type Pengguna = { id: string; role: string };
 type MasukNilai = { penempatanId: string; skor?: Record<string, unknown>; catatan?: string | null };
 type MasukInstruktur = { nama?: string | null; ttl?: string | null; alamat?: string | null };
 
-const STATUS_DINILAI = ['AKTIF', 'SELESAI'] as const;
+export const STATUS_DINILAI = ['AKTIF', 'SELESAI'] as const;
 
 function bersih(v: unknown, maks = 500) {
   const t = typeof v === 'string' ? v.trim() : '';
@@ -33,7 +33,7 @@ function bersih(v: unknown, maks = 500) {
   return t || null;
 }
 
-function hitung(skor: Record<string, number>) {
+export function hitung(skor: Record<string, number>) {
   const isi = KUNCI_ASPEK.map((k) => skor[k]).filter((v): v is number => typeof v === 'number');
   const total = isi.reduce((a, b) => a + b, 0);
   const lengkap = isi.length === JUMLAH_ASPEK;
@@ -66,16 +66,28 @@ export class PenilaianPklService {
     return label;
   }
 
-  private filterPeran(u: Pengguna): Prisma.PenempatanMagangWhereInput {
+  filterPeran(u: Pengguna, tp?: string): Prisma.PenempatanMagangWhereInput {
     return {
       status: { in: [...STATUS_DINILAI] },
       ...(u.role === 'GURU' ? { guruPembimbing: { userId: u.id } } : {}),
+      ...(tp ? { tanggalMulai: rentangTp(tp) } : {}),
     };
   }
 
-  async daftarInstansi(u: Pengguna) {
+  async daftarTp(u: Pengguna, tambahan: Prisma.PenempatanMagangWhereInput = {}) {
+    const rows = await this.prisma.penempatanMagang.findMany({ where: { ...this.filterPeran(u), ...tambahan }, select: { tanggalMulai: true } });
+    return [...new Set(rows.map((r) => tpDari(r.tanggalMulai)))].sort().reverse();
+  }
+
+  async tpAktif(u: Pengguna, tp?: unknown, tambahan: Prisma.PenempatanMagangWhereInput = {}) {
+    if (tpValid(tp)) return tp;
+    const ada = await this.daftarTp(u, tambahan);
+    return ada[0] ?? tpDari(new Date());
+  }
+
+  async daftarInstansi(u: Pengguna, tp?: string) {
     const rows = await this.prisma.penempatanMagang.findMany({
-      where: this.filterPeran(u),
+      where: this.filterPeran(u, tp),
       select: {
         tempatMagang: { select: { id: true, namaTempat: true } },
         guruPembimbing: { select: { user: { select: { nama: true } } } },
@@ -99,7 +111,7 @@ export class PenilaianPklService {
       .sort((a, b) => a.namaTempat.localeCompare(b.namaTempat, 'id', { sensitivity: 'base', numeric: true }));
   }
 
-  async detailInstansi(u: Pengguna, tempatMagangId: string) {
+  async detailInstansi(u: Pengguna, tempatMagangId: string, tp?: string) {
     const tempat = await this.prisma.tempatMagang.findUnique({
       where: { id: tempatMagangId },
       select: {
@@ -109,7 +121,7 @@ export class PenilaianPklService {
     });
     if (!tempat) throw new NotFoundException('Instansi tidak ditemukan');
     const rows = await this.prisma.penempatanMagang.findMany({
-      where: { ...this.filterPeran(u), tempatMagangId },
+      where: { ...this.filterPeran(u, tp), tempatMagangId },
       select: {
         id: true,
         status: true,
@@ -148,10 +160,10 @@ export class PenilaianPklService {
     };
   }
 
-  private async idBoleh(u: Pengguna, tempatMagangId: string) {
+  private async idBoleh(u: Pengguna, tempatMagangId: string, tp?: string) {
     const tempat = await this.prisma.tempatMagang.findUnique({ where: { id: tempatMagangId }, select: { id: true } });
     if (!tempat) throw new NotFoundException('Instansi tidak ditemukan');
-    const izin = await this.prisma.penempatanMagang.findMany({ where: { ...this.filterPeran(u), tempatMagangId }, select: { id: true } });
+    const izin = await this.prisma.penempatanMagang.findMany({ where: { ...this.filterPeran(u, tp), tempatMagangId }, select: { id: true } });
     if (izin.length === 0 && u.role === 'GURU') throw new ForbiddenException('Anda bukan pembimbing di instansi ini');
     return new Set(izin.map((p) => p.id));
   }
@@ -186,10 +198,10 @@ export class PenilaianPklService {
     await this.prisma.$transaction(operasi);
   }
 
-  async simpan(u: Pengguna, tempatMagangId: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }) {
+  async simpan(u: Pengguna, tempatMagangId: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }, tp?: string) {
     const boleh = await this.idBoleh(u, tempatMagangId);
     await this.tulis(tempatMagangId, boleh, body, u.id);
-    return this.detailInstansi(u, tempatMagangId);
+    return this.detailInstansi(u, tempatMagangId, tp);
   }
 
   async buatLink(u: Pengguna, tempatMagangId: string, baru: boolean) {
@@ -220,7 +232,9 @@ export class PenilaianPklService {
 
   async publik(token: string) {
     const tempatMagangId = await this.dariToken(token);
-    const [aspek, d] = await Promise.all([this.aspek(), this.detailInstansi({ id: 'publik', role: 'ADMIN' }, tempatMagangId)]);
+    const admin = { id: 'publik', role: 'ADMIN' };
+    const tp = await this.tpAktif(admin, undefined, { tempatMagangId });
+    const [aspek, d] = await Promise.all([this.aspek(), this.detailInstansi(admin, tempatMagangId, tp)]);
     return {
       aspek,
       instansi: { namaTempat: d.instansi.namaTempat },
@@ -234,101 +248,10 @@ export class PenilaianPklService {
   async simpanPublik(token: string, body: { instruktur?: MasukInstruktur; nilai?: MasukNilai[] }) {
     const tempatMagangId = await this.dariToken(token);
     if (!bersih(body?.instruktur?.nama, 150)) throw new BadRequestException('Nama instruktur wajib diisi');
-    const boleh = await this.idBoleh({ id: 'publik', role: 'ADMIN' }, tempatMagangId);
+    const admin = { id: 'publik', role: 'ADMIN' };
+    const tp = await this.tpAktif(admin, undefined, { tempatMagangId });
+    const boleh = await this.idBoleh(admin, tempatMagangId, tp);
     await this.tulis(tempatMagangId, boleh, body, 'INSTRUKTUR', true);
     return this.publik(token);
-  }
-
-  async excel(u: Pengguna) {
-    const [aspek, rows] = await Promise.all([
-      this.aspek(),
-      this.prisma.penempatanMagang.findMany({
-        where: this.filterPeran(u),
-        select: {
-          siswa: { select: { nama: true, user: { select: { nama: true } }, kelas: { select: { nama: true } } } },
-          guruPembimbing: { select: { user: { select: { nama: true } } } },
-          tempatMagang: { select: { namaTempat: true, instrukturPkl: { select: { nama: true, ttl: true, alamat: true } } } },
-          penilaianPkl: { select: { skor: true, catatan: true } },
-        },
-      }),
-    ]);
-    const data = rows
-      .map((r) => ({
-        pembimbing: r.guruPembimbing?.user.nama ?? '-',
-        instansi: r.tempatMagang.namaTempat,
-        nama: r.siswa.user?.nama ?? r.siswa.nama ?? '-',
-        kelas: r.siswa.kelas?.nama ?? '-',
-        skor: (r.penilaianPkl?.skor ?? {}) as Record<string, number>,
-        catatan: r.penilaianPkl?.catatan ?? '',
-        instruktur: r.tempatMagang.instrukturPkl,
-      }))
-      .sort((a, b) =>
-        Number(a.pembimbing === '-') - Number(b.pembimbing === '-') ||
-        a.pembimbing.localeCompare(b.pembimbing, 'id', { sensitivity: 'base' }) ||
-        a.instansi.localeCompare(b.instansi, 'id', { sensitivity: 'base', numeric: true }) ||
-        a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) ||
-        a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }));
-
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Penilaian PKL', { views: [{ state: 'frozen', ySplit: 1, xSplit: 5 }] });
-    ws.columns = [
-      { header: 'No.', key: 'no', width: 5 },
-      { header: 'PEMBIMBING', key: 'pembimbing', width: 30 },
-      { header: 'PILIH INSTANSI PKL', key: 'instansi', width: 38 },
-      { header: 'NAMA SISWA PKL', key: 'nama', width: 34 },
-      { header: 'KELAS', key: 'kelas', width: 11 },
-      ...aspek.map((a, i) => ({ header: a, key: KUNCI_ASPEK[i], width: 6 })),
-      { header: 'TOTAL NILAI', key: 'total', width: 12 },
-      { header: 'NILAI RATA-RATA', key: 'rata', width: 12 },
-      { header: 'NAMA LENGKAP INSTRUKTUR', key: 'instruktur', width: 30 },
-      { header: 'TEMPAT , TANGGAL LAHIR INSTRUKTUR', key: 'ttl', width: 30 },
-      { header: 'ALAMAT LENGKAP', key: 'alamat', width: 46 },
-      { header: 'Catatan atau masukan dari Instansi selama Praktik Kerja Lapangan.', key: 'catatan', width: 70 },
-    ];
-    const header = ws.getRow(1);
-    header.height = 150;
-    header.eachCell((cell, col) => {
-      const aspekKe = col - 6;
-      cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF3E03B3' } };
-      cell.alignment = aspekKe >= 0 && aspekKe < JUMLAH_ASPEK
-        ? { textRotation: 90, vertical: 'middle', horizontal: 'center', wrapText: true }
-        : { vertical: 'middle', horizontal: 'center', wrapText: true };
-    });
-
-    let instansiAktif: string | null = null;
-    let selang = true;
-    data.forEach((d, i) => {
-      const h = hitung(d.skor);
-      const row = ws.addRow({
-        no: i + 1,
-        pembimbing: d.pembimbing,
-        instansi: d.instansi,
-        nama: d.nama.toUpperCase(),
-        kelas: d.kelas,
-        ...Object.fromEntries(KUNCI_ASPEK.map((k) => [k, d.skor[k] ?? null])),
-        total: h.total,
-        rata: h.rataRata,
-        instruktur: d.instruktur?.nama ?? '',
-        ttl: d.instruktur?.ttl ?? '',
-        alamat: d.instruktur?.alamat ?? '',
-        catatan: d.catatan,
-      });
-      const kunci = d.instansi.trim().toLowerCase();
-      if (kunci !== instansiAktif) {
-        instansiAktif = kunci;
-        selang = !selang;
-      }
-      if (selang) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1EDFA' } };
-      row.eachCell({ includeEmpty: true }, (cell, col) => {
-        cell.alignment = { vertical: 'middle', horizontal: col === 1 || (col >= 5 && col <= 7 + JUMLAH_ASPEK) ? 'center' : 'left', wrapText: true };
-      });
-      row.getCell('instansi').font = { bold: true };
-      row.getCell('rata').font = { bold: true, color: { argb: 'FF3E03B3' } };
-    });
-    if (data.length > 0) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
-
-    const buf = await wb.xlsx.writeBuffer();
-    return Buffer.from(buf);
   }
 }

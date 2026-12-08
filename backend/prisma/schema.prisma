@@ -550,6 +550,7 @@ model PenempatanMagang {
   laporDiri    LaporDiriMagang[]
   laporanAkhir LaporanAkhirMagang?
   penilaianPkl PenilaianPkl?
+  nilaiUjiPkl  NilaiUjiPkl[]
 
   @@unique([siswaId, tempatMagangId])
   @@map("penempatan_magang")
@@ -897,6 +898,22 @@ model PenilaianPkl {
   @@map("penilaian_pkl")
 }
 
+model NilaiUjiPkl {
+  id           String           @id @default(cuid())
+  penempatanId String
+  penempatan   PenempatanMagang @relation(fields: [penempatanId], references: [id], onDelete: Cascade)
+  komponen     String
+  skor         Json
+  tanggalUji   DateTime?        @db.Date
+  catatan      String?
+  dinilaiOleh  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([penempatanId, komponen])
+  @@map("nilai_uji_pkl")
+}
+
 model InstrukturPkl {
   id             String       @id @default(cuid())
   tempatMagangId String       @unique
@@ -919,6 +936,7 @@ model PengaturanSistem {
   ukkAktif    Boolean  @default(false)
   ukkDriveLink String?
   aspekPenilaianPkl Json?
+  komponenUjiPkl Json?
   updatedAt   DateTime @updatedAt
 
   @@map("pengaturan_sistem")
