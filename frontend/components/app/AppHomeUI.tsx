@@ -32,7 +32,7 @@ const SEMANGAT_PENGAJAR = [
   "Mari jadikan hari ini penuh makna untuk siswa.",
 ];
 
-export function useSapaan(pengajar = false) {
+export function AppHomeHero({ nama, pengajar = false }: { nama: string; pengajar?: boolean }) {
   const [salam, setSalam] = useState("");
   const [semangat, setSemangat] = useState("");
   useEffect(() => {
@@ -41,11 +41,6 @@ export function useSapaan(pengajar = false) {
     const hari = Math.floor(Date.now() / 86_400_000);
     setSemangat(daftar[hari % daftar.length]);
   }, [pengajar]);
-  return { salam, semangat };
-}
-
-export function AppHomeHero({ nama, pengajar = false }: { nama: string; pengajar?: boolean }) {
-  const { salam, semangat } = useSapaan(pengajar);
   return (
     <div className="relative -mx-4 -mt-4 overflow-hidden px-6 pb-16 pt-6 text-center md:-mx-6 md:-mt-6" style={{ background: HERO_GRADIENT }}>
       <div className="pointer-events-none absolute -left-16 top-6 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
