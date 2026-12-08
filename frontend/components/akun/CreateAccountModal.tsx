@@ -54,6 +54,7 @@ export function CreateAccountModal({
     e.preventDefault();
     if (!nama.trim()) { setError("Nama wajib diisi."); return; }
     if (role !== "SISWA" && (!loginId.trim() || !password.trim())) { setError("Login ID dan password wajib diisi."); return; }
+    if (role !== "SISWA" && password.length < 8) { setError("Password minimal 8 karakter."); return; }
     if (role === "SISWA" && (!nis.trim() || !kelasId || !jurusan)) { setError("NIS, kelas, dan jurusan wajib diisi."); return; }
 
     setSaving(true);
@@ -215,7 +216,7 @@ export function CreateAccountModal({
                         Password Awal <span className="text-[#5D900F] dark:text-[#C4B5FD]">*</span>
                       </label>
                       <input type="text" value={password} onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimal 4 karakter" className={INPUT_CLS} />
+                        placeholder="Minimal 8 karakter" className={INPUT_CLS} />
                     </div>
                   </div>
                   {role === "GURU" && (
