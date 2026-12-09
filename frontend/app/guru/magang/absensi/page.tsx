@@ -447,6 +447,7 @@ export default function GuruMagangAbsensiPage() {
           }
           statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
           samping={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" ringkas />}
+          ikutIsi
         />
       </div>
 

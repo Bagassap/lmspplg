@@ -27,7 +27,7 @@ function KotakPilihan({ label, nilai, ikon, children }: { label: string; nilai: 
 
 export function AbsensiDesktopShell({
   judul, aksi, kelasOptions, selectedId, onKelas, tanggal, onTanggal, filterOptions, activeFilter, onFilter,
-  onCari, filterTambahan, tabel, statistik, samping, labelPilihan = "Kelas",
+  onCari, filterTambahan, tabel, statistik, samping, ikutIsi = false, labelPilihan = "Kelas",
 }: {
   judul: string;
   labelPilihan?: string;
@@ -45,6 +45,7 @@ export function AbsensiDesktopShell({
   tabel: ReactNode;
   statistik: Statistik;
   samping?: ReactNode;
+  ikutIsi?: boolean;
 }) {
   const [kata, setKata] = useState("");
   const kelas = kelasOptions.find((k) => k.id === selectedId);
@@ -53,7 +54,7 @@ export function AbsensiDesktopShell({
   const lengkap = statistik.total > 0 && statistik.sudahAbsen >= statistik.total;
 
   return (
-    <div className="hidden grid-cols-[minmax(0,1fr)_19rem] items-start gap-4 p-1 lg:grid xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className={`hidden grid-cols-[minmax(0,1fr)_19rem] gap-4 p-1 lg:grid xl:grid-cols-[minmax(0,1fr)_22rem] ${ikutIsi ? "items-start" : "items-stretch"}`}>
       <div className="flex min-w-0 flex-col gap-4">
       <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,7 +82,7 @@ export function AbsensiDesktopShell({
         </div>
       </div>
 
-        <div className="min-w-0 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800">
+        <div className={`min-w-0 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-slate-800 ${ikutIsi ? "" : "flex-1"}`}>
           <div className="flex items-center gap-3 px-5 py-4">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#22A06B]" />
             <p className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -100,7 +101,7 @@ export function AbsensiDesktopShell({
         </div>
       </div>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+        <div className={`flex min-w-0 flex-col gap-4 self-start ${ikutIsi ? "lg:sticky lg:top-4" : ""}`}>
           <div className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-800">
             <div className="flex items-center gap-2.5">
               <span className="icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#EFE9FD" }}>

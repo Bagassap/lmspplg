@@ -421,7 +421,7 @@ export default function AdminAbsensiHarianPage() {
           }
           statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
           samping={<>
-              <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} ringkas />
+              <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.kelas.nama} />
             </>}
         />
       </div>
