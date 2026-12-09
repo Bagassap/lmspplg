@@ -101,12 +101,12 @@ export function LaporDiriSiswaList() {
                 <button type="button" onClick={() => setForm(false)} aria-label="Tutup"
                   className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1EDFA] text-[#3E03B3] dark:bg-slate-700 dark:text-[#C4B5FD]"><X size={16} /></button>
               </div>
-              <input ref={ref} type="file" accept=".pdf,.ppt,.pptx" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input ref={ref} type="file" accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               <button type="button" onClick={() => ref.current?.click()}
                 className="flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-dashed border-[#3E03B3]/30 bg-[#F1EDFA] px-4 py-3 text-left dark:bg-slate-800">
                 {file ? <FileText size={18} className="shrink-0 text-[#3E03B3]" /> : <Upload size={18} className="shrink-0 text-[#3E03B3]" />}
                 <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${file ? "text-slate-900 dark:text-white" : "text-slate-500"}`}>
-                  {file ? file.name : "Pilih berkas (PDF atau PPT)"}
+                  {file ? file.name : "Pilih file presentasi (PPT/PPTX)"}
                 </span>
               </button>
               <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Catatan (opsional)"

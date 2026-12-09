@@ -98,10 +98,10 @@ export function SiswaLaporDiriPanel() {
                   {file ? <FileIcon size={18} /> : <Upload size={18} />}
                 </span>
                 <p className={`min-w-0 flex-1 truncate text-sm font-semibold ${file ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
-                  {file ? file.name : "Pilih file PDF/PPT/PPTX"}
+                  {file ? file.name : "Pilih file presentasi (PPT/PPTX)"}
                 </p>
                 <input ref={fileInputRef} type="file"
-                  accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                  accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
               </label>
               <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Catatan (opsional)..."
@@ -218,11 +218,11 @@ export function SiswaLaporDiriPanel() {
                   <FileIcon size={13} className="shrink-0" /> {file.name}
                 </p>
               ) : (
-                <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Klik untuk pilih file PDF/PPT/PPTX</p>
+                <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Pilih file presentasi (PPT/PPTX)</p>
               )}
             </div>
             <input ref={fileInputRef} type="file"
-              accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
           </label>
         </div>

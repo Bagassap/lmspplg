@@ -84,7 +84,6 @@ export function SiswaLaporanPanel() {
       );
     }
     const lap = status.laporan;
-    const bisaUnggah = !lap || lap.status === "REVISI";
     const info = !lap
       ? { ikon: FileUp, judul: "Laporan akhir belum dikirim", chip: "Belum" }
       : lap.status === "DITERIMA"
@@ -105,7 +104,6 @@ export function SiswaLaporanPanel() {
             )}
           </HeroStatusPkl>
 
-          {bisaUnggah ? (
             <SeksiPkl ikon={Upload} judul={lap ? "Kirim Ulang Laporan" : "Kirim Laporan Akhir"}>
               <div className="space-y-3">
                 <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-4 py-4 transition-colors hover:bg-[#7C3AED]/[0.12] dark:bg-[#7C3AED]/15 dark:hover:bg-[#7C3AED]/25">
@@ -113,10 +111,10 @@ export function SiswaLaporanPanel() {
                     {file ? <FileIcon size={18} /> : <Upload size={18} />}
                   </span>
                   <p className={`min-w-0 flex-1 truncate text-sm font-semibold ${file ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
-                    {file ? file.name : "Pilih file PDF/Word/PPT/PPTX"}
+                    {file ? file.name : "Pilih file presentasi (PPT/PPTX)"}
                   </p>
                   <input ref={fileInputRef} type="file"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                     onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
                 </label>
                 <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Catatan (opsional)..."
@@ -129,13 +127,6 @@ export function SiswaLaporanPanel() {
                 </button>
               </div>
             </SeksiPkl>
-          ) : (
-            <SeksiPkl ikon={Info} judul="Status Pengiriman">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {lap?.status === "DITERIMA" ? "Laporan akhirmu sudah diterima guru pembimbing." : "Laporan sedang direview. Kamu bisa mengirim ulang jika guru meminta revisi."}
-              </p>
-            </SeksiPkl>
-          )}
         </div>
 
         <div className="flex flex-col gap-5 [&>*:last-child]:flex-1">
@@ -147,7 +138,7 @@ export function SiswaLaporanPanel() {
           </SeksiPkl>
           <SeksiPkl ikon={Info} judul="Ketentuan">
             <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-              {["Format file PDF, Word, PPT, atau PPTX", "Satu laporan akhir untuk satu penempatan", "Kirim ulang hanya saat diminta revisi"].map((x) => (
+              {["Format file presentasi PPT atau PPTX", "Boleh diunggah ulang kapan saja tanpa batas", "Unggahan terbaru menggantikan berkas sebelumnya dan direview ulang"].map((x) => (
                 <li key={x} className="flex items-start gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7C3AED]" />{x}</li>
               ))}
             </ul>
@@ -180,7 +171,6 @@ export function SiswaLaporanPanel() {
   }
 
   const laporan = status.laporan;
-  const canUpload = !laporan || laporan.status === "REVISI";
 
   return (
     <div className="space-y-4">
@@ -226,7 +216,6 @@ export function SiswaLaporanPanel() {
         </motion.div>
       )}
 
-      {canUpload && (
         <div className={`rounded-3xl bg-white p-5 dark:bg-slate-800 ${app ? "shadow-[0_4px_16px_-6px_rgba(15,23,42,0.14)]" : " shadow-sm"}`}>
           <h2 className="text-sm font-bold text-slate-800 dark:text-white">
             {laporan ? "Kirim Ulang Laporan" : "Kirim Laporan Akhir"}
@@ -241,11 +230,11 @@ export function SiswaLaporanPanel() {
                     <FileIcon size={13} className="shrink-0" /> {file.name}
                   </p>
                 ) : (
-                  <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Klik untuk pilih file PDF/Word/PPT/PPTX</p>
+                  <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Pilih file presentasi (PPT/PPTX)</p>
                 )}
               </div>
               <input ref={fileInputRef} type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="hidden" />
             </label>
           </div>
@@ -263,7 +252,6 @@ export function SiswaLaporanPanel() {
             {submitting ? "Mengirim..." : laporan ? "Kirim Ulang" : "Kirim Laporan"}
           </button>
         </div>
-      )}
     </div>
   );
 }

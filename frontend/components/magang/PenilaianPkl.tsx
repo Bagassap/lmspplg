@@ -217,7 +217,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const [tp, setTp] = useState("");
   const [opsiTp, setOpsiTp] = useState<string[]>([]);
   const [komponen, setKomponen] = useState<KomponenUji[]>([]);
-  const [tab, setTab] = useState("instansi");
+  const [tab, setTab] = useState("");
   const [berubahUji, setBerubahUji] = useState(false);
   const [aturKomponen, setAturKomponen] = useState(false);
   const [dataUji, setDataUji] = useState<DataUji | null>(null);
@@ -225,11 +225,11 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const [gagalTab, setGagalTab] = useState("");
 
   const daftarTab = [
-    { key: "instansi", label: "Instansi" },
     ...komponen.map((k) => ({ key: k.id, label: k.nama })),
+    { key: "instansi", label: "Laporan Akhir" },
     { key: "rekap", label: "Rekap" },
   ];
-  const tabAktif = daftarTab.some((t) => t.key === tab) ? tab : "instansi";
+  const tabAktif = daftarTab.some((t) => t.key === tab) ? tab : daftarTab[0].key;
 
   const ambilDaftar = useCallback((t: string) => fetch(`/api/magang/penilaian/instansi?tp=${encodeURIComponent(t)}`, { cache: "no-store" }).then((r) => json<Instansi[]>(r)), []);
 
@@ -277,7 +277,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   }
 
   function gantiTab(t: string) {
-    if (t === tab || !bolehPindah()) return;
+    if (t === tabAktif || !bolehPindah()) return;
     setBerubah(false);
     setBerubahUji(false);
     setDataUji(null);
@@ -396,7 +396,7 @@ export function PenilaianPkl({ peran }: { peran: "admin" | "guru" }) {
   const tombol = peran === "admin" ? (
     <button type="button" onClick={() => setAturAspek(true)} disabled={!aspek.length}
       className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3 py-2.5 text-[12.5px] font-bold text-[#6D28D9] transition hover:bg-[#7C3AED]/15 disabled:opacity-50 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-      <Settings2 size={14} /> Atur Aspek Instansi
+      <Settings2 size={14} /> Atur Aspek Laporan Akhir
     </button>
   ) : null;
 

@@ -275,7 +275,7 @@ export class PenilaianUjiPklService {
     isiSheet(sheet('Rekap'), kop('REKAP NILAI PRAKTIK KERJA LAPANGAN'), [
       ...kolomIdentitas,
       ...komponen.map((k) => ({ header: k.nama.toUpperCase(), key: `k_${k.id}`, width: 14, tengah: true })),
-      { header: 'INSTANSI', key: 'nilaiInstansi', width: 12, tengah: true },
+      { header: 'LAPORAN AKHIR', key: 'nilaiInstansi', width: 14, tengah: true },
       { header: 'NILAI RATA-RATA', key: 'rata', width: 14, tengah: true, sorot: true },
     ], data.map((d, i) => {
       const r = this.hitungRekap(komponen, d);
@@ -311,7 +311,7 @@ export class PenilaianUjiPklService {
       }));
     }
 
-    isiSheet(sheet('Instansi'), kop('PENILAIAN PRAKTIK KERJA LAPANGAN OLEH INSTANSI'), [
+    isiSheet(sheet('Laporan Akhir'), kop('PENILAIAN LAPORAN AKHIR PRAKTIK KERJA LAPANGAN'), [
       { header: 'No.', key: 'no', width: 5, tengah: true },
       { header: 'PEMBIMBING', key: 'pembimbing', width: 30 },
       { header: 'PILIH INSTANSI PKL', key: 'instansi', width: 36 },
