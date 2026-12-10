@@ -42,7 +42,7 @@ function rata(d?: { skor: Record<string, string> }) {
 }
 
 function tglWaktu(iso: string) {
-  return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + " WIB";
 }
 
 export default function PenilaianInstrukturPage() {

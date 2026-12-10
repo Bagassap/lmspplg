@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarClock, CalendarRange, Check, ChevronLeft, Clock, Hand, Loader2, Moon, Pencil, Plus, Search, Shuffle, Sun, Sunrise, Trash2, X, type LucideIcon } from "lucide-react";
 import { Portal } from "@/components/shared/Portal";
+import { TimeInput24 } from "@/components/shared/TimeInput24";
 import { Avatar } from "@/components/shared/Avatar";
 import { useToast } from "@/components/shared/ToastSystem";
 import { namaSiswa } from "@/lib/nama";
@@ -112,7 +113,7 @@ function PilihanMode({ aktif, ikon: Ikon, judul, keterangan, onClick }: { aktif:
   );
 }
 
-const INPUT_JAM = "w-full rounded-xl border-0 bg-slate-50 px-3 py-2.5 text-sm font-bold tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100";
+const INPUT_JAM = "w-full rounded-xl border-0 bg-slate-50 px-1.5 py-2.5 text-sm font-bold tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100";
 const KARTU = "space-y-3 rounded-2xl bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.15)] dark:bg-slate-800";
 
 function EmpatJam({ jam, setJam }: { jam: [string, string, string, string]; setJam: (j: [string, string, string, string]) => void }) {
@@ -120,19 +121,19 @@ function EmpatJam({ jam, setJam }: { jam: [string, string, string, string]; setJ
   return (
     <>
       <div>
-        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen datang</p>
+        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen datang <span className="text-slate-400">(WIB)</span></p>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <input type="time" value={jam[0]} onChange={(e) => ubah(0, e.target.value)} className={INPUT_JAM} aria-label="Datang mulai" />
+          <TimeInput24 value={jam[0]} onChange={(v) => ubah(0, v)} className={INPUT_JAM} />
           <span className="text-xs font-bold text-slate-400">s/d</span>
-          <input type="time" value={jam[1]} onChange={(e) => ubah(1, e.target.value)} className={INPUT_JAM} aria-label="Datang selesai" />
+          <TimeInput24 value={jam[1]} onChange={(v) => ubah(1, v)} className={INPUT_JAM} />
         </div>
       </div>
       <div>
-        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen pulang</p>
+        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen pulang <span className="text-slate-400">(WIB)</span></p>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <input type="time" value={jam[2]} onChange={(e) => ubah(2, e.target.value)} className={INPUT_JAM} aria-label="Pulang mulai" />
+          <TimeInput24 value={jam[2]} onChange={(v) => ubah(2, v)} className={INPUT_JAM} />
           <span className="text-xs font-bold text-slate-400">s/d</span>
-          <input type="time" value={jam[3]} onChange={(e) => ubah(3, e.target.value)} className={INPUT_JAM} aria-label="Pulang selesai" />
+          <TimeInput24 value={jam[3]} onChange={(v) => ubah(3, v)} className={INPUT_JAM} />
         </div>
       </div>
     </>

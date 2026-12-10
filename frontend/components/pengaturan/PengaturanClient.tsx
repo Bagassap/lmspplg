@@ -6,6 +6,7 @@ import {
   ShieldCheck, ToggleRight, UserPlus, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
+import { TimeInput24 } from "@/components/shared/TimeInput24";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { ResetPasswordModal } from "@/components/shared/ResetPasswordModal";
 import { PasswordSiswaModal } from "@/components/shared/PasswordSiswaModal";
@@ -77,7 +78,7 @@ function WaktuDokumentasi({ awal }: { awal: AturDok }) {
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: GRADIEN }}><Camera size={21} /></span>
         <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Waktu Dokumentasi PKL</p>
         <span className="hidden shrink-0 items-center gap-1 rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] sm:inline-flex dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-          <Clock size={12} /> {tersimpan.bebas ? "Kapan saja" : `${tersimpan.mulai}–${tersimpan.selesai}`}
+          <Clock size={12} /> {tersimpan.bebas ? "Kapan saja" : `${tersimpan.mulai}–${tersimpan.selesai} WIB`}
         </span>
       </div>
       <div className="flex gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900/60">
@@ -89,8 +90,11 @@ function WaktuDokumentasi({ awal }: { awal: AturDok }) {
           {(["mulai", "selesai"] as const).map((k) => (
             <label key={k} className="block">
               <span className="mb-1.5 block text-[11.5px] font-bold text-slate-500 dark:text-slate-400">{k === "mulai" ? "Dibuka" : "Ditutup"}</span>
-              <input type="time" value={isi[k]} onChange={(e) => setIsi((x) => ({ ...x, [k]: e.target.value }))}
-                className="w-full rounded-xl bg-slate-100 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-100" />
+              <div className="flex items-center gap-1.5">
+                <TimeInput24 value={isi[k]} onChange={(v) => setIsi((x) => ({ ...x, [k]: v }))}
+                  className="rounded-xl bg-slate-100 px-2 py-2.5 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-100" />
+                <span className="shrink-0 text-[11px] font-bold text-slate-400">WIB</span>
+              </div>
             </label>
           ))}
         </div>
