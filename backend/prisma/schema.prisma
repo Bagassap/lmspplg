@@ -937,6 +937,10 @@ model PengaturanSistem {
   ukkDriveLink String?
   aspekPenilaianPkl Json?
   komponenUjiPkl Json?
+  absensiHarianXIIAktif Boolean @default(true)
+  dokumentasiBebas Boolean @default(false)
+  dokumentasiMulai Int @default(660)
+  dokumentasiSelesai Int @default(780)
   updatedAt   DateTime @updatedAt
 
   @@map("pengaturan_sistem")

@@ -144,7 +144,7 @@ export default function SiswaDashboardPage() {
 
   const CARDS = [
     {
-      href: "/siswa/absensi-harian",
+      href: fitur.absensiHref,
       label: "Absensi Harian",
       value: `${absensi.persentase}% hadir`,
       small: false,
@@ -154,7 +154,7 @@ export default function SiswaDashboardPage() {
       icon: ClipboardCheck,
     },
     {
-      href: "/siswa/absensi-harian",
+      href: fitur.absensiHref,
       label: "Total Hadir",
       value: `${absensi.hadir}x`,
       small: false,
@@ -199,7 +199,7 @@ export default function SiswaDashboardPage() {
 
         <div className="rounded-3xl bg-white p-3 shadow-[0_10px_28px_-10px_rgba(62,3,179,0.35)] dark:bg-[#1E293B]">
           <Link
-            href="/siswa/absensi-harian"
+            href={fitur.absensiHref}
             className="relative flex flex-col overflow-hidden rounded-2xl p-4 text-white"
             style={{ background: `linear-gradient(135deg, ${P}, #0EA5E9)` }}
           >

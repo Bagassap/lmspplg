@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Briefcase, ChevronRight, FileSpreadsheet, FileText, GraduationCap, Info, Loader2, Settings,
+  Briefcase, Camera, ChevronRight, ClipboardCheck, Clock, FileSpreadsheet, FileText, GraduationCap, Info, Loader2, Save, Settings,
   ShieldCheck, ToggleRight, UserPlus, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -15,8 +15,96 @@ import { ImportSiswaModal } from "@/components/akun/ImportSiswaModal";
 import { CreateAccountModal } from "@/components/akun/CreateAccountModal";
 import type { Kelas } from "@/components/absensi-harian/types";
 
-type Pengaturan = { magangAktif: boolean; ukkAktif: boolean };
+type Pengaturan = { magangAktif: boolean; ukkAktif: boolean; absensiHarianXIIAktif: boolean };
 type Key = keyof Pengaturan;
+type AturDok = { bebas: boolean; mulai: string; selesai: string };
+
+const LABEL_FITUR: Record<Key, string> = { magangAktif: "Menu PKL/Magang", ukkAktif: "Menu UKK", absensiHarianXIIAktif: "Absensi Harian kelas XII" };
+
+function keJam(menit: number) {
+  return `${String(Math.floor(menit / 60)).padStart(2, "0")}:${String(menit % 60).padStart(2, "0")}`;
+}
+
+function keMenit(jam: string) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(jam);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = Number(m[2]);
+  return h < 24 && mm < 60 ? h * 60 + mm : null;
+}
+
+function WaktuDokumentasi({ awal }: { awal: AturDok }) {
+  const toast = useToast();
+  const [isi, setIsi] = useState(awal);
+  const [tersimpan, setTersimpan] = useState(awal);
+  const [simpan, setSimpan] = useState(false);
+  const berubah = isi.bebas !== tersimpan.bebas || (!isi.bebas && (isi.mulai !== tersimpan.mulai || isi.selesai !== tersimpan.selesai));
+  const mulai = keMenit(isi.mulai);
+  const selesai = keMenit(isi.selesai);
+  const valid = isi.bebas || (mulai !== null && selesai !== null && mulai !== selesai);
+
+  async function kirim() {
+    if (!valid) return;
+    setSimpan(true);
+    try {
+      const res = await fetch("/api/pengaturan", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(isi.bebas ? { dokumentasiBebas: true } : { dokumentasiBebas: false, dokumentasiMulai: mulai, dokumentasiSelesai: selesai }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        throw new Error(Array.isArray(d?.message) ? d.message[0] : d?.message);
+      }
+      setTersimpan(isi);
+      toast.success("Waktu dokumentasi disimpan", isi.bebas ? "Siswa bisa mengirim kapan saja" : `Dibuka ${isi.mulai}–${isi.selesai} WIB`);
+    } catch (e) {
+      toast.error("Gagal menyimpan", e instanceof Error && e.message ? e.message : "Coba lagi.");
+    } finally {
+      setSimpan(false);
+    }
+  }
+
+  const pilihan = (bebas: boolean, label: string) => (
+    <button type="button" data-keep-style onClick={() => setIsi((x) => ({ ...x, bebas }))}
+      className={`flex-1 rounded-xl px-3 py-2.5 text-[12.5px] font-bold transition-colors ${isi.bebas === bebas ? "" : "text-slate-500 hover:text-[#6D28D9] dark:text-slate-400"}`}
+      style={isi.bebas === bebas ? { background: GRADIEN, color: "#FFFFFF" } : undefined}>{label}</button>
+  );
+
+  return (
+    <div className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-[0_4px_18px_-10px_rgba(15,23,42,0.25)] dark:bg-slate-800">
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: GRADIEN }}><Camera size={21} /></span>
+        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Waktu Dokumentasi PKL</p>
+        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] sm:inline-flex dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+          <Clock size={12} /> {tersimpan.bebas ? "Kapan saja" : `${tersimpan.mulai}–${tersimpan.selesai}`}
+        </span>
+      </div>
+      <div className="flex gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900/60">
+        {pilihan(false, "Jam tertentu")}
+        {pilihan(true, "Kapan saja")}
+      </div>
+      {!isi.bebas && (
+        <div className="grid grid-cols-2 gap-3">
+          {(["mulai", "selesai"] as const).map((k) => (
+            <label key={k} className="block">
+              <span className="mb-1.5 block text-[11.5px] font-bold text-slate-500 dark:text-slate-400">{k === "mulai" ? "Dibuka" : "Ditutup"}</span>
+              <input type="time" value={isi[k]} onChange={(e) => setIsi((x) => ({ ...x, [k]: e.target.value }))}
+                className="w-full rounded-xl bg-slate-100 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-100" />
+            </label>
+          ))}
+        </div>
+      )}
+      <p className="rounded-2xl bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-900/50 dark:text-slate-300">
+        Berlaku untuk siswa PKL berjadwal normal. Siswa dengan jadwal khusus/shift tetap mengikuti jam kerjanya, dan jadwal bebas tetap bisa kapan saja. Hari libur tidak dibuka.
+      </p>
+      <button type="button" data-keep-style onClick={kirim} disabled={!berubah || !valid || simpan}
+        className="flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+        {simpan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Simpan Waktu
+      </button>
+    </div>
+  );
+}
 type TargetAkun = { id: string; nama: string; loginId?: string; mustChangePassword: boolean };
 
 const GRADIEN = "linear-gradient(135deg, #2D0281 0%, #3E03B3 45%, #7C3AED 100%)";
@@ -92,6 +180,7 @@ function KartuAkun({ ikon: Ikon, warna, judul, keterangan, onClick }: {
 export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean }) {
   const toast = useToast();
   const [data, setData] = useState<Pengaturan | null>(null);
+  const [dok, setDok] = useState<AturDok | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Key | null>(null);
 
@@ -106,7 +195,10 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
   useEffect(() => {
     fetch("/api/pengaturan", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => setData({ magangAktif: !!d?.magangAktif, ukkAktif: !!d?.ukkAktif }))
+      .then((d) => {
+        setData({ magangAktif: !!d?.magangAktif, ukkAktif: !!d?.ukkAktif, absensiHarianXIIAktif: d?.absensiHarianXIIAktif !== false });
+        setDok({ bebas: !!d?.dokumentasiBebas, mulai: keJam(d?.dokumentasiMulai ?? 660), selesai: keJam(d?.dokumentasiSelesai ?? 780) });
+      })
       .catch(() => toast.error("Gagal memuat pengaturan"))
       .finally(() => setLoading(false));
   }, []);
@@ -132,9 +224,11 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
         body: JSON.stringify({ [key]: nextValue }),
       });
       if (!res.ok) throw new Error();
-      const label = key === "magangAktif" ? "Menu PKL/Magang" : "Menu UKK";
+      const label = LABEL_FITUR[key];
       toast.success(nextValue ? `${label} diaktifkan` : `${label} dinonaktifkan`,
-        nextValue ? "Siswa kelas XII sekarang bisa mengakses." : "Siswa kelas XII tidak lagi bisa mengakses.");
+        key === "absensiHarianXIIAktif"
+          ? (nextValue ? "Siswa kelas XII kembali absen di Absensi Harian." : "Siswa kelas XII absen lewat Absensi PKL.")
+          : (nextValue ? "Siswa kelas XII sekarang bisa mengakses." : "Siswa kelas XII tidak lagi bisa mengakses."));
     } catch {
       setData(prev);
       toast.error("Gagal menyimpan pengaturan", "Coba lagi.");
@@ -143,7 +237,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
     }
   }
 
-  const jumlahAktif = data ? Number(data.magangAktif) + Number(data.ukkAktif) : 0;
+  const jumlahAktif = data ? Number(data.magangAktif) + Number(data.ukkAktif) + Number(data.absensiHarianXIIAktif) : 0;
 
   return (
     <div>
@@ -160,7 +254,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
             <h1 className="min-w-0 flex-1 text-lg font-extrabold lg:text-xl">Pengaturan Sistem</h1>
             {data && (
               <span className="hidden shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold sm:inline-flex" style={{ background: "rgba(255,255,255,0.16)" }}>
-                <ToggleRight size={14} /> {jumlahAktif}/2 fitur aktif
+                <ToggleRight size={14} /> {jumlahAktif}/3 fitur aktif
               </span>
             )}
           </div>
@@ -182,6 +276,10 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                   <KartuFitur ikon={FileText} judul="Menu UKK"
                     keterangan="Siswa kelas XII bisa membuka menu UKK (Jadwal & Soal, Nilai Saya). Kelas X/XI tetap terkunci; guru dan admin selalu bisa menyiapkan jadwal dan soal."
                     checked={data.ukkAktif} saving={saving === "ukkAktif"} onToggle={() => toggle("ukkAktif")} />
+                  <KartuFitur ikon={ClipboardCheck} judul="Absensi Harian Kelas XII"
+                    keterangan="Matikan saat PKL berlangsung: menu Absensi Harian disembunyikan untuk siswa kelas XII dan mereka absen lewat Absensi PKL. Kelas X/XI tidak terpengaruh."
+                    checked={data.absensiHarianXIIAktif} saving={saving === "absensiHarianXIIAktif"} onToggle={() => toggle("absensiHarianXIIAktif")} />
+                  {dok && <WaktuDokumentasi awal={dok} />}
                 </div>
                 <div className="flex items-start gap-3 rounded-2xl bg-[#7C3AED]/[0.07] px-4 py-3.5 dark:bg-[#7C3AED]/15">
                   <Info size={16} className="mt-0.5 shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />

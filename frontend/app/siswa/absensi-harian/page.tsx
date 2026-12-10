@@ -22,6 +22,7 @@ type StatusSaya = {
   tanggal: string;
   window: AbsenWindow;
   pulangLabel?: string;
+  ditutup?: boolean;
   record?: {
     waktuAbsen?: string | null;
     lokasi?: string | null;
@@ -276,6 +277,22 @@ export default function SiswaAbsensiHarianPage() {
   function openWizard(tab: Tab) {
     setActiveTab(tab);
     setWizardTab(tab);
+  }
+
+  if (data?.ditutup) {
+    return (
+      <div className="flex min-h-[60dvh] items-center justify-center p-4">
+        <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-[0_10px_28px_-12px_rgba(62,3,179,0.35)] dark:bg-[#1E293B]">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: "#3E03B3" }}><LogIn size={20} /></span>
+          <p className="mt-4 text-base font-extrabold text-slate-900 dark:text-white">Absensi lewat menu PKL</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">Selama PKL, absensi harian kelas XII dinonaktifkan. Silakan absen di menu Absensi PKL.</p>
+          <button type="button" onClick={() => router.push("/siswa/magang/absensi")}
+            className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white" style={{ background: "#3E03B3" }}>
+            Buka Absensi PKL <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

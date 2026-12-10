@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { jakartaParts, todayJakarta } from '../common/utils/jakarta-date.util';
-import { statusDokumentasi } from './jadwal-pkl.util';
+import { ATURAN_DOKUMENTASI_BAWAAN, statusDokumentasi, type AturanDokumentasi } from './jadwal-pkl.util';
 import { muatJadwalSiswa } from './jadwal-pkl.loader';
 
 function pad(n: number) {
@@ -36,6 +36,15 @@ export type DataMingguDokumentasi = {
 export class DokumentasiMagangService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async aturan(): Promise<AturanDokumentasi> {
+    const p = await this.prisma.pengaturanSistem.findUnique({
+      where: { id: 'singleton' },
+      select: { dokumentasiBebas: true, dokumentasiMulai: true, dokumentasiSelesai: true },
+    });
+    if (!p || p.dokumentasiMulai === p.dokumentasiSelesai) return { ...ATURAN_DOKUMENTASI_BAWAAN, bebas: !!p?.dokumentasiBebas };
+    return { bebas: p.dokumentasiBebas, mulai: p.dokumentasiMulai, selesai: p.dokumentasiSelesai };
+  }
+
   private async penempatanAktifSiswa(userId: string) {
     const siswa = await this.prisma.siswa.findUnique({ where: { userId } });
     if (!siswa) throw new NotFoundException('Profil siswa tidak ditemukan');
@@ -47,7 +56,7 @@ export class DokumentasiMagangService {
     const { siswa, penempatan } = await this.penempatanAktifSiswa(userId);
     if (!penempatan) return { hasPenempatan: false };
     const muat = await muatJadwalSiswa(this.prisma, penempatan);
-    const status = statusDokumentasi(muat.hariIni, muat.kemarin);
+    const status = statusDokumentasi(muat.hariIni, muat.kemarin, await this.aturan());
     const minggu = await this.getMinggu(siswa.id, tanggalValid(tanggal) ? tanggal! : status.tanggal, userId, 'SISWA');
     const hariIni = await this.prisma.dokumentasiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: status.tanggal } },
@@ -64,7 +73,7 @@ export class DokumentasiMagangService {
     const { siswa, penempatan } = await this.penempatanAktifSiswa(userId);
     if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
     const muat = await muatJadwalSiswa(this.prisma, penempatan);
-    const status = statusDokumentasi(muat.hariIni, muat.kemarin);
+    const status = statusDokumentasi(muat.hariIni, muat.kemarin, await this.aturan());
     if (!status.buka) {
       throw new BadRequestException(`Dokumentasi project hanya bisa dikirim pukul ${status.label}`);
     }

@@ -193,24 +193,28 @@ export function labelEntriPola(entri: string | undefined, shiftList: ShiftPkl[])
   return shiftList.find((s) => s.id === entri)?.nama ?? 'Normal';
 }
 
-export function jendelaDokumentasi(j: JadwalPkl) {
-  if (j.mode === 'BEBAS') return { bebas: true, mulai: 0, selesai: 1440 };
+export type AturanDokumentasi = { bebas: boolean; mulai: number; selesai: number };
+
+export const ATURAN_DOKUMENTASI_BAWAAN: AturanDokumentasi = { bebas: false, mulai: 11 * 60, selesai: 13 * 60 };
+
+export function jendelaDokumentasi(j: JadwalPkl, aturan: AturanDokumentasi = ATURAN_DOKUMENTASI_BAWAAN) {
+  if (j.mode === 'BEBAS' || aturan.bebas) return { bebas: true, mulai: 0, selesai: 1440 };
   if (j.mode === 'KHUSUS') {
     const durasi = (j.pulangMulai - j.hadirMulai + 1440) % 1440;
     const tengah = (j.hadirMulai + Math.round(durasi / 2)) % 1440;
     return { bebas: false, mulai: (tengah - 60 + 1440) % 1440, selesai: (tengah + 60) % 1440 };
   }
-  return { bebas: false, mulai: 11 * 60, selesai: 13 * 60 };
+  return { bebas: false, mulai: aturan.mulai, selesai: aturan.selesai };
 }
 
-export function statusDokumentasi(hariIni: JadwalPkl, kemarinJ: JadwalPkl, at: Date = new Date()) {
+export function statusDokumentasi(hariIni: JadwalPkl, kemarinJ: JadwalPkl, aturan: AturanDokumentasi = ATURAN_DOKUMENTASI_BAWAAN, at: Date = new Date()) {
   const { hour, minute, date } = jakartaParts(at);
   const sekarang = hour * 60 + minute;
   const pakaiKemarin = !kemarinJ.libur && kemarinJ.lintasHari && sekarang < kemarinJ.pulangSelesai;
   const j = pakaiKemarin ? kemarinJ : hariIni;
   const tanggal = pakaiKemarin ? kemarin(date) : date;
   if (j.libur) return { buka: false, tanggal, label: 'Libur', mulai: 0, selesai: 0, bebas: false };
-  const w = jendelaDokumentasi(j);
+  const w = jendelaDokumentasi(j, aturan);
   const buka = w.bebas || (w.mulai < w.selesai ? sekarang >= w.mulai && sekarang < w.selesai : sekarang >= w.mulai || sekarang < w.selesai);
   return {
     buka,

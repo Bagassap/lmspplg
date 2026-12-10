@@ -76,7 +76,7 @@ export function SiswaAppHome({ nama }: { nama: string }) {
   const loading = tab === "materi" ? materi === null : tugas === null;
 
   const aksi: AksiHome[] = [
-    { href: "/siswa/absensi-harian", label: "Absensi", icon: ClipboardCheck, warna: "#22A06B" },
+    { href: fitur.absensiHref, label: "Absensi", icon: ClipboardCheck, warna: "#22A06B" },
     { href: "/siswa/pengumuman", label: "Pengumuman", icon: Megaphone, warna: "#F26A3D" },
     { href: fitur.magangHref, label: "PKL", icon: GraduationCap, warna: "#0EA5E9" },
     { href: fitur.ukkHref, label: "UKK", icon: FileText, warna: "#7C3AED" },

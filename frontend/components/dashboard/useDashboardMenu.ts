@@ -81,7 +81,7 @@ export const MENUS: Record<string, MenuItem[]> = {
 };
 
 const FITUR_KEY = "lms_siswa_fitur";
-type FiturCache = { kelasXII: boolean; magangAktif: boolean; ukkAktif: boolean };
+type FiturCache = { kelasXII: boolean; magangAktif: boolean; ukkAktif: boolean; absensiHarianXIIAktif?: boolean };
 
 const tanpaLangganan = () => () => {};
 
@@ -102,7 +102,7 @@ export function useSiswaFitur(enabled = true) {
   const cacheMentah = useSyncExternalStore(tanpaLangganan, bacaCacheFitur, () => null);
   const cache = useMemo(() => parseFitur(cacheMentah), [cacheMentah]);
   const [kelasXIIFetch, setKelasXII] = useState<boolean | null>(null);
-  const [aturFetch, setPengaturan] = useState<{ magangAktif: boolean; ukkAktif: boolean } | null>(null);
+  const [aturFetch, setPengaturan] = useState<{ magangAktif: boolean; ukkAktif: boolean; absensiHarianXIIAktif: boolean } | null>(null);
   const [meSiap, setMeSiap] = useState(false);
   const [aturSiap, setAturSiap] = useState(false);
 
@@ -120,9 +120,9 @@ export function useSiswaFitur(enabled = true) {
       .finally(() => { if (!cancelled) setMeSiap(true); });
     fetch("/api/pengaturan", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { magangAktif?: boolean; ukkAktif?: boolean } | null) => {
+      .then((d: { magangAktif?: boolean; ukkAktif?: boolean; absensiHarianXIIAktif?: boolean } | null) => {
         if (cancelled || !d) return;
-        setPengaturan({ magangAktif: !!d.magangAktif, ukkAktif: !!d.ukkAktif });
+        setPengaturan({ magangAktif: !!d.magangAktif, ukkAktif: !!d.ukkAktif, absensiHarianXIIAktif: d.absensiHarianXIIAktif !== false });
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setAturSiap(true); });
@@ -130,19 +130,21 @@ export function useSiswaFitur(enabled = true) {
   }, [enabled]);
 
   const kelasXII = kelasXIIFetch ?? cache?.kelasXII ?? false;
-  const pengaturan = aturFetch ?? { magangAktif: cache?.magangAktif ?? false, ukkAktif: cache?.ukkAktif ?? false };
+  const pengaturan = aturFetch ?? { magangAktif: cache?.magangAktif ?? false, ukkAktif: cache?.ukkAktif ?? false, absensiHarianXIIAktif: cache?.absensiHarianXIIAktif !== false };
   const siap = (meSiap && aturSiap) || !!cache;
 
   useEffect(() => {
     if (!enabled || !meSiap || !aturSiap) return;
-    try { sessionStorage.setItem(FITUR_KEY, JSON.stringify({ kelasXII, magangAktif: pengaturan.magangAktif, ukkAktif: pengaturan.ukkAktif })); } catch {}
-  }, [enabled, meSiap, aturSiap, kelasXII, pengaturan.magangAktif, pengaturan.ukkAktif]);
+    try { sessionStorage.setItem(FITUR_KEY, JSON.stringify({ kelasXII, magangAktif: pengaturan.magangAktif, ukkAktif: pengaturan.ukkAktif, absensiHarianXIIAktif: pengaturan.absensiHarianXIIAktif })); } catch {}
+  }, [enabled, meSiap, aturSiap, kelasXII, pengaturan.magangAktif, pengaturan.ukkAktif, pengaturan.absensiHarianXIIAktif]);
 
   return {
     siap,
     kelasXII,
     magangAktif: pengaturan.magangAktif,
     ukkAktif: pengaturan.ukkAktif,
+    absensiHarianTutup: kelasXII && !pengaturan.absensiHarianXIIAktif,
+    absensiHref: kelasXII && !pengaturan.absensiHarianXIIAktif ? (pengaturan.magangAktif ? "/siswa/magang/absensi" : "/siswa/magang") : "/siswa/absensi-harian",
     magangHref: "/siswa/magang",
     ukkHref: kelasXII && pengaturan.ukkAktif ? "/siswa/ujian-ukk/jadwal-soal" : "/siswa/ujian-ukk",
   };
@@ -176,11 +178,12 @@ export function useDashboardMenu(user: UserPayload): { items: MenuItem[]; pendin
     return () => { cancelled = true; };
   }, [isGuru]);
 
-  const { kelasXII: siswaKelasXII, magangAktif, ukkAktif } = useSiswaFitur(isSiswa);
+  const { kelasXII: siswaKelasXII, magangAktif, ukkAktif, absensiHarianTutup } = useSiswaFitur(isSiswa);
 
   const items = (MENUS[user.role] ?? [])
     .filter((item) => {
       if (item.key === "materi" && isGuru) return guruHasMapel !== false;
+      if (item.key === "absensi-harian" && isSiswa) return !absensiHarianTutup;
       return true;
     })
     .map((item) => {
