@@ -1,4 +1,4 @@
-import { proxyBerkas } from "./_proxy";
+import { proxyBerkas, proxyUnggah } from "./_proxy";
 
 export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
@@ -11,5 +11,5 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return proxyBerkas("", { method: "POST", body: await request.formData() });
+  return proxyUnggah(request);
 }

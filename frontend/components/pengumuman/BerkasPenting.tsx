@@ -311,12 +311,13 @@ function unggahSatu(file: File, folderId: string | null, onProgres: (p: number) 
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else {
-        let pesan = "Gagal mengunggah";
+        let pesan = xhr.status === 413 ? "Berkas terlalu besar untuk server" : xhr.status === 401 ? "Sesi berakhir, silakan masuk lagi" : `Gagal mengunggah (${xhr.status})`;
         try { const d = JSON.parse(xhr.responseText); pesan = Array.isArray(d?.message) ? d.message[0] : d?.message ?? pesan; } catch {}
         reject(new Error(pesan));
       }
     };
-    xhr.onerror = () => reject(new Error("Server tidak dapat dijangkau"));
+    xhr.onerror = () => reject(new Error("Koneksi terputus, periksa internet lalu coba lagi"));
+    xhr.ontimeout = () => reject(new Error("Unggahan terlalu lama, coba lagi"));
     xhr.send(fd);
   });
 }
