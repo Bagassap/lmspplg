@@ -612,19 +612,29 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                 {cariAktif ? <Search size={26} /> : <FolderOpen size={28} />}
               </span>
               <p className="text-base font-extrabold text-slate-900 dark:text-white">{cariAktif ? "Tidak ada hasil" : "Folder ini masih kosong"}</p>
-              {bolehUnggah && (
+              {(bolehUnggah || bolehFolder) && (
                 <>
-                  <p className="max-w-xs text-xs text-slate-500 dark:text-slate-400">Seret berkas ke sini atau klik tombol di bawah.</p>
-                  <button type="button" data-keep-style onClick={() => inputRef.current?.click()}
-                    className="mt-1 flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-bold" style={{ background: GRADIEN, color: "#FFFFFF" }}>
-                    <CloudUpload size={15} /> Unggah Berkas
-                  </button>
+                  {bolehUnggah && <p className="max-w-xs text-xs text-slate-500 dark:text-slate-400">Seret berkas ke sini atau klik tombol di bawah.</p>}
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                    {bolehFolder && (
+                      <button type="button" onClick={() => setDialog({ jenis: "folder-baru" })}
+                        className="flex h-10 items-center gap-2 rounded-xl bg-[#7C3AED]/10 px-4 text-xs font-bold text-[#6D28D9] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                        <FolderPlus size={15} /> Folder Baru
+                      </button>
+                    )}
+                    {bolehUnggah && (
+                      <button type="button" data-keep-style onClick={() => inputRef.current?.click()}
+                        className="flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-bold" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+                        <CloudUpload size={15} /> Unggah Berkas
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
             </div>
           ) : (
             <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}>
-              {folders.length > 0 && (
+              {(folders.length > 0 || bolehFolder) && (
                 <section>
                   <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Folder</p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -647,6 +657,13 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                         )}
                       </div>
                     ))}
+                    {bolehFolder && (
+                      <button type="button" onClick={() => setDialog({ jenis: "folder-baru" })}
+                        className="flex items-center gap-3 rounded-2xl bg-[#7C3AED]/[0.06] px-3.5 py-3 text-left text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/12 dark:bg-[#7C3AED]/15 dark:text-[#C4B5FD] dark:hover:bg-[#7C3AED]/25">
+                        <FolderPlus size={24} className="shrink-0" />
+                        <span className="text-sm font-bold">Folder baru</span>
+                      </button>
+                    )}
                   </div>
                 </section>
               )}
