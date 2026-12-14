@@ -118,6 +118,7 @@ export class BerkasPentingService {
       ext: extname(b.fileName).replace('.', '').toLowerCase(),
       folder: b.folder ? { id: b.folder.id, nama: b.folder.nama } : null,
       uploader: b.uploader ? { nama: b.uploader.nama, role: b.uploader.role, kelas: b.uploader.siswa?.kelas?.nama ?? null } : null,
+      uploaderId: b.uploaderId,
       milikSaya: b.uploaderId === u.id,
       bisaHapus,
       bisaUbah: bisaHapus,

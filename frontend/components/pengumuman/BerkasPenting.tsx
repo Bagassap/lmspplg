@@ -25,6 +25,7 @@ export type BerkasItem = {
   ext: string;
   folder: { id: string; nama: string } | null;
   uploader: { nama: string; role: string; kelas: string | null } | null;
+  uploaderId?: string;
   milikSaya: boolean;
   bisaHapus: boolean;
   bisaUbah: boolean;
@@ -328,6 +329,8 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
   const [data, setData] = useState<Daftar | null>(null);
   const [loading, setLoading] = useState(true);
   const [cari, setCari] = useState("");
+  const [siswaPilih, setSiswaAktif] = useState<string | null>(null);
+  const [filterKelas, setFilterKelas] = useState("");
   const [cariAktif, setCariAktif] = useState("");
   const [tampilan, setTampilan] = useState<"grid" | "list">("grid");
   const [antrean, setAntrean] = useState<Antrean[]>([]);
@@ -374,6 +377,8 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
   function buka(id: string | null) {
     setCari("");
     setCariAktif("");
+    setSiswaAktif(null);
+    setFilterKelas("");
     setFolderId(id);
   }
 
@@ -471,13 +476,33 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
   const folders = data?.folders ?? [];
   const berkas = data?.berkas ?? [];
   const jejak = data?.jejak ?? [];
-  const kosong = !loading && folders.length === 0 && berkas.length === 0;
+  const staf = !!data?.staf;
+  const kelompokkan = staf && !cariAktif;
+  const grupSiswa = (() => {
+    if (!kelompokkan) return [];
+    const m = new Map<string, { id: string; nama: string; kelas: string | null; berkas: BerkasItem[]; ukuran: number; terakhir: string }>();
+    for (const b of berkas) {
+      if (b.uploader?.role !== "SISWA") continue;
+      const id = b.uploaderId ?? b.uploader.nama;
+      const g = m.get(id) ?? { id, nama: b.uploader.nama, kelas: b.uploader.kelas, berkas: [], ukuran: 0, terakhir: b.createdAt };
+      g.berkas.push(b);
+      g.ukuran += b.ukuran;
+      if (b.createdAt > g.terakhir) g.terakhir = b.createdAt;
+      m.set(id, g);
+    }
+    return [...m.values()].sort((a, b) => (a.kelas ?? "").localeCompare(b.kelas ?? "", "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
+  })();
+  const daftarKelas = [...new Set(grupSiswa.map((g) => g.kelas ?? "Tanpa kelas"))];
+  const grupTampil = filterKelas ? grupSiswa.filter((g) => (g.kelas ?? "Tanpa kelas") === filterKelas) : grupSiswa;
+  const grupAktif = siswaPilih ? grupSiswa.find((g) => g.id === siswaPilih) ?? null : null;
+  const siswaAktif = grupAktif?.id ?? null;
+  const berkasTampil = siswaAktif ? grupAktif?.berkas ?? [] : kelompokkan ? berkas.filter((b) => b.uploader?.role !== "SISWA") : berkas;
+  const kosong = !loading && (siswaAktif ? berkasTampil.length === 0 : folders.length === 0 && berkas.length === 0);
   const prosesAktif = antrean.some((a) => a.status === "proses" || a.status === "menunggu");
   const bolehUnggah = !cariAktif && !!data?.izin?.unggah;
   const bolehFolder = !cariAktif && !!data?.izin?.buatFolder;
-  const staf = !!data?.staf;
   const aktif = data?.folder ?? null;
-  const pengirim = new Set(berkas.filter((b) => b.uploader?.role === "SISWA").map((b) => b.uploader?.nama)).size;
+  const pengirim = grupSiswa.length;
 
   return (
     <div data-plain className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center lg:p-6">
@@ -547,12 +572,20 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                   </button>
                 </span>
               ))}
+              {siswaAktif && (
+                <span className="flex shrink-0 items-center gap-1">
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <span className="flex max-w-[14rem] items-center gap-1.5 truncate rounded-lg px-2 py-1 font-bold text-slate-900 dark:text-white">
+                    <UserRound size={13} className="shrink-0 text-[#7C3AED]" /><span className="truncate">{grupAktif?.nama ?? "Siswa"}</span>
+                  </span>
+                </span>
+              )}
             </>
           )}
         </div>
 
         <div className="relative min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-6">
-          {!cariAktif && aktif && (aktif.pengumpulan || aktif.bisaKelola) && (
+          {!cariAktif && !siswaAktif && aktif && (aktif.pengumpulan || aktif.bisaKelola) && (
             <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1E293B]">
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${aktif.pengumpulan && !aktif.ditutup ? "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>
                 {aktif.pengumpulan && !aktif.ditutup ? <Users size={18} /> : <Lock size={18} />}
@@ -635,7 +668,48 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
             </div>
           ) : (
             <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}>
-              {(folders.length > 0 || bolehFolder) && (
+              {siswaAktif && grupAktif && (
+                <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1E293B]">
+                  <button type="button" onClick={() => setSiswaAktif(null)} aria-label="Kembali"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9] dark:bg-slate-800 dark:text-slate-300">
+                    <ChevronRight size={16} className="rotate-180" />
+                  </button>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><UserRound size={18} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{grupAktif.nama}</p>
+                    <p className="truncate text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">{grupAktif.kelas ?? "Tanpa kelas"} · {grupAktif.berkas.length} berkas · {fmtUkuran(grupAktif.ukuran)}</p>
+                  </div>
+                </div>
+              )}
+
+              {!siswaAktif && grupSiswa.length > 0 && (
+                <section>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <p className="mr-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Unggahan Siswa · {grupSiswa.length}</p>
+                    {daftarKelas.length > 1 && ["", ...daftarKelas].map((k) => (
+                      <button key={k || "semua"} type="button" onClick={() => setFilterKelas(k)}
+                        className={`h-7 rounded-full px-3 text-[11px] font-bold transition-colors ${filterKelas === k ? "bg-[#7C3AED] text-white" : "bg-white text-slate-500 hover:text-[#6D28D9] dark:bg-[#1E293B] dark:text-slate-300"}`}>
+                        {k || "Semua"}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {grupTampil.map((g) => (
+                      <button key={g.id} type="button" onClick={() => setSiswaAktif(g.id)}
+                        className="flex min-w-0 items-center gap-3 rounded-2xl bg-white px-3.5 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
+                        <Folder size={26} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.2} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={g.nama}>{g.nama}</span>
+                          <span className="block truncate text-[11px] font-semibold text-slate-400">{g.kelas ?? "Tanpa kelas"} · {g.berkas.length} berkas · {fmtUkuran(g.ukuran)}</span>
+                        </span>
+                        <ChevronRight size={15} className="shrink-0 text-slate-300" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {!siswaAktif && (folders.length > 0 || bolehFolder) && (
                 <section>
                   <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Folder</p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -669,12 +743,12 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                 </section>
               )}
 
-              {berkas.length > 0 && (
+              {berkasTampil.length > 0 && (
                 <section>
-                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">{aktif?.pengumpulan && !staf ? "Berkas Saya" : "Berkas"}</p>
+                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">{siswaAktif ? "Berkas" : aktif?.pengumpulan && !staf ? "Berkas Saya" : grupSiswa.length ? "Berkas Guru / Admin" : "Berkas"}</p>
                   {tampilan === "grid" ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                      {berkas.map((b) => {
+                      {berkasTampil.map((b) => {
                         const g = gayaBerkas(b.ext);
                         return (
                           <div key={b.id} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
@@ -693,7 +767,7 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                             <div className="flex flex-1 flex-col p-3">
                               <p className="line-clamp-2 text-[13px] font-bold leading-snug text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
                               <p className="mt-1 text-[11px] font-semibold text-slate-400">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
-                              {staf && b.uploader?.role === "SISWA" && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]"><UserRound size={10} className="shrink-0" /><span className="truncate">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</span></p>}
+                              {staf && !siswaAktif && b.uploader?.role === "SISWA" && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]"><UserRound size={10} className="shrink-0" /><span className="truncate">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</span></p>}
                               {cariAktif && b.folder && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]"><Folder size={10} />{b.folder.nama}</p>}
                               <div className="mt-auto pt-2.5"><a href={urlUnduh(b.id)} download
                                 className="flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 text-xs font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
@@ -709,14 +783,14 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                       <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto] gap-3 border-b border-slate-100 px-4 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:border-slate-700/60 lg:grid">
                         <span>Nama</span><span>Ukuran</span><span>Diunggah</span><span>Unduhan</span><span className="w-[6.5rem]" />
                       </div>
-                      {berkas.map((b) => (
+                      {berkasTampil.map((b) => (
                         <div key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 lg:grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto]">
                           <div className="flex min-w-0 items-center gap-3">
                             <IkonBerkas ext={b.ext} />
                             <div className="min-w-0">
                               <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
                               <p className="truncate text-[11px] font-semibold text-slate-400 lg:hidden">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
-                              {staf && b.uploader?.role === "SISWA" && <p className="truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</p>}
+                              {staf && !siswaAktif && b.uploader?.role === "SISWA" && <p className="truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</p>}
                               {cariAktif && b.folder && <p className="hidden truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD] lg:block">{b.folder.nama}</p>}
                             </div>
                           </div>
