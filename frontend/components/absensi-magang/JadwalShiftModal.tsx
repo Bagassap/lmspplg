@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarClock, CalendarRange, Check, ChevronLeft, Clock, Hand, Loader2, Moon, Pencil, Plus, Search, Shuffle, Sun, Sunrise, Trash2, X, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarRange, Check, ChevronLeft, Clock, Hand, Loader2, Moon, Pencil, Plus, Search, Shuffle, Sun, Sunrise, Trash2, Users, X, type LucideIcon } from "lucide-react";
 import { Portal } from "@/components/shared/Portal";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
 import { Avatar } from "@/components/shared/Avatar";
@@ -329,8 +329,8 @@ function PolaEditor({ shifts, minggu, setMinggu, mingguIni, setMingguIni }: {
   );
 }
 
-function Editor({ baris, onBatal, onTersimpan, onShiftTempat }: {
-  baris: BarisJadwal; onBatal: () => void; onTersimpan: (b: BarisJadwal) => void; onShiftTempat: (tempatId: string, s: ShiftInstansi[]) => void;
+function Editor({ baris, rekan, onBatal, onTersimpan, onShiftTempat }: {
+  baris: BarisJadwal; rekan: BarisJadwal[]; onBatal: () => void; onTersimpan: (b: BarisJadwal[]) => void; onShiftTempat: (tempatId: string, s: ShiftInstansi[]) => void;
 }) {
   const toast = useToast();
   const shifts = baris.tempatMagang.shiftPkl ?? [];
@@ -347,6 +347,7 @@ function Editor({ baris, onBatal, onTersimpan, onShiftTempat }: {
   const [mingguIni, setMingguIni] = useState(() => (baris.polaShift?.minggu?.length ? indeksMinggu(baris.polaShift, hariIniJakarta()) : 0));
   const [bolehPilih, setBolehPilih] = useState(baris.bolehPilihShift);
   const [catatan, setCatatan] = useState(baris.catatanJadwal ?? "");
+  const [semua, setSemua] = useState(false);
   const [simpan, setSimpan] = useState(false);
   const [galat, setGalat] = useState("");
 
@@ -368,16 +369,29 @@ function Editor({ baris, onBatal, onTersimpan, onShiftTempat }: {
         ...(mode === "KHUSUS" ? { hadirMulai: menit[0], hadirSelesai: menit[1], pulangMulai: menit[2], pulangSelesai: menit[3] } : {}),
         ...(mode === "POLA" ? { polaShift: { minggu, mulai } } : {}),
       };
-      const res = await fetch(`/api/magang/penempatan/${baris.id}/jadwal`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setGalat(Array.isArray(data?.message) ? data.message.join(", ") : data?.message ?? "Gagal menyimpan jadwal");
+      const target = semua ? [baris, ...rekan] : [baris];
+      const hasil: BarisJadwal[] = [];
+      const gagal: string[] = [];
+      let pesanGagal = "";
+      for (const t of target) {
+        const res = await fetch(`/api/magang/penempatan/${t.id}/jadwal`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          gagal.push(namaSiswa(t.siswa.user?.nama ?? "Siswa"));
+          pesanGagal = Array.isArray(data?.message) ? data.message.join(", ") : data?.message ?? "Gagal menyimpan jadwal";
+          continue;
+        }
+        hasil.push({ ...t, ...data });
+      }
+      if (gagal.length) {
+        setGalat(`${pesanGagal}${target.length > 1 ? ` (${gagal.join(", ")})` : ""}`);
+        if (hasil.length) onTersimpan(hasil);
         return;
       }
-      toast.success("Jadwal absen disimpan", namaSiswa(baris.siswa.user?.nama ?? ""));
-      onTersimpan({ ...baris, ...data });
+      toast.success("Jadwal absen disimpan", target.length > 1 ? `${target.length} siswa ${baris.tempatMagang.namaTempat}` : namaSiswa(baris.siswa.user?.nama ?? ""));
+      onTersimpan(hasil);
     } finally {
       setSimpan(false);
     }
@@ -446,6 +460,20 @@ function Editor({ baris, onBatal, onTersimpan, onShiftTempat }: {
             onTersimpan={(s) => onShiftTempat(baris.tempatMagang.id, s)} />
         )}
 
+        {rekan.length > 0 && (
+          <button type="button" data-keep-style onClick={() => setSemua(!semua)}
+            className="flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left shadow-[0_2px_10px_-4px_rgba(15,23,42,0.15)] dark:bg-slate-800">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Users size={16} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-slate-900 dark:text-white">Terapkan juga ke {rekan.length} siswa lain</span>
+              <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{rekan.map((r) => namaSiswa(r.siswa.user?.nama ?? "Siswa")).join(", ")}</span>
+            </span>
+            <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${semua ? "bg-[#7C3AED]" : "bg-slate-300 dark:bg-slate-600"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${semua ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+          </button>
+        )}
+
         {mode !== "NORMAL" && (
           <label className="block">
             <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">Catatan (opsional)</span>
@@ -461,7 +489,7 @@ function Editor({ baris, onBatal, onTersimpan, onShiftTempat }: {
           className="h-10 rounded-xl bg-slate-100 px-4 text-sm font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">Batal</button>
         <button type="button" data-keep-style onClick={kirim} disabled={simpan}
           className="flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-bold text-white disabled:opacity-60" style={{ background: GRADIEN }}>
-          {simpan && <Loader2 size={14} className="animate-spin" />}Simpan
+          {simpan && <Loader2 size={14} className="animate-spin" />}{semua ? `Simpan ${rekan.length + 1} siswa` : "Simpan"}
         </button>
       </div>
     </div>
@@ -562,8 +590,8 @@ export function JadwalShiftModal({ tempatId, onClose }: { tempatId?: string; onC
 
             <div className={`min-h-0 flex-col bg-white/60 dark:bg-slate-800/40 lg:flex ${baris ? "flex" : "hidden"}`}>
               {baris ? (
-                <Editor key={baris.id} baris={baris} onBatal={() => setDipilih(null)}
-                  onTersimpan={(b) => { setRows((prev) => prev.map((x) => (x.id === b.id ? { ...b, tempatMagang: x.tempatMagang } : x))); setDipilih(null); }}
+                <Editor key={baris.id} baris={baris} rekan={rows.filter((r) => r.id !== baris.id && r.tempatMagang.id === baris.tempatMagang.id)} onBatal={() => setDipilih(null)}
+                  onTersimpan={(list) => { const m = new Map(list.map((b) => [b.id, b])); setRows((prev) => prev.map((x) => { const b = m.get(x.id); return b ? { ...b, tempatMagang: x.tempatMagang } : x; })); setDipilih(null); }}
                   onShiftTempat={(tid, s) => setRows((prev) => prev.map((x) => (x.tempatMagang.id === tid ? { ...x, tempatMagang: { ...x.tempatMagang, shiftPkl: s } } : x)))} />
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
