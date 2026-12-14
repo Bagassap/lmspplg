@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronRight, CloudUpload, Download, File as FileIcon, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo,
-  Folder, FolderOpen, FolderPlus, HardDrive, LayoutGrid, List, Loader2, Palette, Pencil, Presentation, Search, Trash2, X, type LucideIcon,
+  Folder, FolderOpen, FolderPlus, HardDrive, LayoutGrid, List, Loader2, Lock, Palette, Pencil, Presentation, Search, Settings2, Trash2, UserRound, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { KartuSamping } from "@/components/shared/PanelDesktop";
+import { TimeInput24 } from "@/components/shared/TimeInput24";
 
 const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 const EKSTENSI = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.odt,.ods,.odp,.rtf,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.psd,.ai,.cdr,.fig,.xd,.sketch,.eps,.mp4,.mp3,.wav";
@@ -23,11 +24,18 @@ export type BerkasItem = {
   createdAt: string;
   ext: string;
   folder: { id: string; nama: string } | null;
-  uploader: { nama: string } | null;
+  uploader: { nama: string; role: string; kelas: string | null } | null;
+  milikSaya: boolean;
+  bisaHapus: boolean;
+  bisaUbah: boolean;
 };
-export type FolderItem = { id: string; nama: string; jumlahBerkas: number; jumlahFolder: number; updatedAt: string };
-type Daftar = { folder: { id: string; nama: string; parentId: string | null } | null; jejak: { id: string; nama: string }[]; folders: FolderItem[]; berkas: BerkasItem[] };
-type Ringkasan = { totalBerkas: number; totalUkuran: number; folders: FolderItem[]; terbaru: BerkasItem[] };
+export type FolderItem = {
+  id: string; nama: string; jumlahBerkas: number; jumlahFolder: number; updatedAt: string;
+  pengumpulan: boolean; batas: string | null; ditutup: boolean; jumlahPengirim?: number; bisaKelola: boolean;
+};
+type FolderAktif = { id: string; nama: string; parentId: string | null; pengumpulan: boolean; batas: string | null; ditutup: boolean; bisaKelola: boolean };
+type Daftar = { staf?: boolean; folder: FolderAktif | null; jejak: { id: string; nama: string }[]; izin: { buatFolder: boolean; unggah: boolean }; folders: FolderItem[]; berkas: BerkasItem[] };
+type Ringkasan = { totalBerkas: number; totalUkuran: number; folders: FolderItem[]; terbaru: BerkasItem[]; bisaKelola?: boolean };
 type Antrean = { id: string; nama: string; progres: number; status: "menunggu" | "proses" | "selesai" | "gagal"; pesan?: string };
 
 export function gayaBerkas(ext: string): { ikon: LucideIcon; warna: string; label: string } {
@@ -49,6 +57,25 @@ export function fmtUkuran(b: number) {
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(b < 10 * 1024 ? 1 : 0)} KB`;
   if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`;
   return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`;
+}
+
+function fmtBatas(iso: string) {
+  return new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }) + " WIB";
+}
+
+function pisahBatas(iso: string | null) {
+  if (!iso) return { tgl: "", jam: "23:59" };
+  const d = new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString();
+  return { tgl: d.slice(0, 10), jam: d.slice(11, 16) };
+}
+
+function LencanaIzin({ f, kecil = false }: { f: { pengumpulan: boolean; ditutup: boolean }; kecil?: boolean }) {
+  if (!f.pengumpulan) return null;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md font-extrabold ${kecil ? "px-1.5 py-0.5 text-[9.5px]" : "px-2 py-0.5 text-[10.5px]"} ${f.ditutup ? "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300" : "bg-[#7C3AED]/12 text-[#6D28D9] dark:bg-[#7C3AED]/30 dark:text-[#DDD6FE]"}`}>
+      {f.ditutup ? <Lock size={kecil ? 9 : 10} /> : <Users size={kecil ? 9 : 10} />}{f.ditutup ? "Ditutup" : "Siswa unggah"}
+    </span>
+  );
 }
 
 function fmtTanggal(iso: string) {
@@ -77,8 +104,9 @@ function TombolUnduh({ id, kecil = false }: { id: string; kecil?: boolean }) {
   );
 }
 
-export function KartuBerkasPenting({ canManage, onBuka, versi }: { canManage: boolean; onBuka: (folderId?: string) => void; versi: number }) {
+export function KartuBerkasPenting({ onBuka, versi }: { onBuka: (folderId?: string) => void; versi: number }) {
   const [data, setData] = useState<Ringkasan | null>(null);
+  const canManage = !!data?.bisaKelola;
 
   useEffect(() => {
     fetch("/api/berkas-penting/ringkasan", { cache: "no-store" })
@@ -115,7 +143,7 @@ export function KartuBerkasPenting({ canManage, onBuka, versi }: { canManage: bo
                   <Folder size={16} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.18} />
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">{f.nama}</span>
-                    <span className="block text-[10px] font-semibold text-slate-400">{f.jumlahBerkas} berkas</span>
+                    <span className="block truncate text-[10px] font-semibold text-slate-400">{f.pengumpulan ? (f.ditutup ? "Unggah ditutup" : "Siswa bisa unggah") : `${f.jumlahBerkas} berkas`}</span>
                   </span>
                 </button>
               ))}
@@ -197,6 +225,81 @@ function DialogNama({ judul, awal, label, onBatal, onSimpan }: { judul: string; 
   );
 }
 
+type IsiFolder = { nama: string; pengumpulan: boolean; batas: string | null };
+
+function DialogFolder({ judul, awal, onBatal, onSimpan }: { judul: string; awal: IsiFolder; onBatal: () => void; onSimpan: (v: IsiFolder) => Promise<void> }) {
+  const [nama, setNama] = useState(awal.nama);
+  const [izin, setIzin] = useState(awal.pengumpulan);
+  const awalBatas = pisahBatas(awal.batas);
+  const [pakaiBatas, setPakaiBatas] = useState(!!awal.batas);
+  const [tgl, setTgl] = useState(awalBatas.tgl);
+  const [jam, setJam] = useState(awalBatas.jam);
+  const [simpan, setSimpan] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { ref.current?.focus(); ref.current?.select(); }, []);
+  const valid = !!nama.trim() && (!izin || !pakaiBatas || !!tgl);
+  async function kirim() {
+    if (!valid) return;
+    setSimpan(true);
+    try {
+      await onSimpan({ nama: nama.trim(), pengumpulan: izin, batas: izin && pakaiBatas && tgl ? new Date(`${tgl}T${jam || "23:59"}:00+07:00`).toISOString() : null });
+    } finally { setSimpan(false); }
+  }
+  const saklar = (aktif: boolean, ubah: () => void, label: string) => (
+    <button type="button" role="switch" aria-checked={aktif} aria-label={label} onClick={ubah}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${aktif ? "bg-[#7C3AED]" : "bg-slate-300 dark:bg-slate-600"}`}>
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${aktif ? "left-[1.375rem]" : "left-0.5"}`} />
+    </button>
+  );
+  return (
+    <div data-plain className="fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <div className="absolute inset-0 bg-slate-950/50" onClick={onBatal} />
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+        className="relative z-10 w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl dark:bg-[#1E293B] sm:rounded-3xl sm:pb-5">
+        <p className="text-base font-extrabold text-slate-900 dark:text-white">{judul}</p>
+        <label className="mt-4 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Nama folder</label>
+        <input ref={ref} value={nama} maxLength={150} onChange={(e) => setNama(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") kirim(); if (e.key === "Escape") onBatal(); }}
+          className="mt-1.5 h-11 w-full rounded-xl border-0 bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
+
+        <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-900/50">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Users size={16} /></span>
+            <p className="min-w-0 flex-1 text-sm font-bold text-slate-800 dark:text-slate-100">Izinkan siswa mengunggah</p>
+            {saklar(izin, () => setIzin((v) => !v), "Izinkan siswa mengunggah")}
+          </div>
+          {izin && (
+            <div className="mt-3 space-y-3">
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">Setiap siswa hanya melihat berkas miliknya sendiri. Guru dan admin melihat semua unggahan.</p>
+              <div className="flex items-center gap-3">
+                <p className="min-w-0 flex-1 text-xs font-bold text-slate-700 dark:text-slate-200">Batas waktu</p>
+                {saklar(pakaiBatas, () => setPakaiBatas((v) => !v), "Pakai batas waktu")}
+              </div>
+              {pakaiBatas && (
+                <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-2">
+                  <input type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} aria-label="Tanggal batas"
+                    className="h-10 w-full rounded-xl border-0 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
+                  <div className="flex items-center gap-1.5">
+                    <TimeInput24 value={jam} onChange={setJam} className="h-10 rounded-xl border-0 bg-white px-1 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
+                    <span className="shrink-0 text-[10.5px] font-bold text-slate-400">WIB</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onBatal} className="h-10 flex-1 rounded-xl bg-slate-100 text-sm font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">Batal</button>
+          <button type="button" data-keep-style onClick={kirim} disabled={simpan || !valid}
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+            {simpan && <Loader2 size={14} className="animate-spin" />}Simpan
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 function unggahSatu(file: File, folderId: string | null, onProgres: (p: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const fd = new FormData();
@@ -218,7 +321,7 @@ function unggahSatu(file: File, folderId: string | null, onProgres: (p: number) 
   });
 }
 
-export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: { canManage: boolean; folderAwal?: string; onClose: () => void; onBerubah: () => void }) {
+export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwal?: string; onClose: () => void; onBerubah: () => void }) {
   const toast = useToast();
   const [folderId, setFolderId] = useState<string | null>(folderAwal ?? null);
   const [data, setData] = useState<Daftar | null>(null);
@@ -228,7 +331,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
   const [tampilan, setTampilan] = useState<"grid" | "list">("grid");
   const [antrean, setAntrean] = useState<Antrean[]>([]);
   const [seret, setSeret] = useState(false);
-  const [dialog, setDialog] = useState<null | { jenis: "folder-baru" } | { jenis: "ubah-folder"; f: FolderItem } | { jenis: "ubah-berkas"; b: BerkasItem }>(null);
+  const [dialog, setDialog] = useState<null | { jenis: "folder-baru" } | { jenis: "ubah-folder"; f: { id: string; nama: string; pengumpulan: boolean; batas: string | null } } | { jenis: "ubah-berkas"; b: BerkasItem }>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -313,13 +416,25 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
     return d;
   }
 
-  async function simpanDialog(nilai: string) {
-    if (!dialog) return;
+  async function simpanFolder(v: IsiFolder) {
+    if (!dialog || dialog.jenis === "ubah-berkas") return;
     try {
-      if (dialog.jenis === "folder-baru") await kirimJson("/api/berkas-penting/folder", "POST", { nama: nilai, parentId: folderId ?? undefined });
-      else if (dialog.jenis === "ubah-folder") await kirimJson(`/api/berkas-penting/folder/${dialog.f.id}`, "PATCH", { nama: nilai });
-      else await kirimJson(`/api/berkas-penting/${dialog.b.id}`, "PATCH", { nama: nilai });
-      toast.success(dialog.jenis === "folder-baru" ? "Folder dibuat" : "Nama diperbarui", "");
+      if (dialog.jenis === "folder-baru") await kirimJson("/api/berkas-penting/folder", "POST", { ...v, parentId: folderId ?? undefined });
+      else await kirimJson(`/api/berkas-penting/folder/${dialog.f.id}`, "PATCH", v);
+      toast.success(dialog.jenis === "folder-baru" ? "Folder dibuat" : "Folder diperbarui", "");
+      setDialog(null);
+      muat();
+      onBerubah();
+    } catch (e) {
+      toast.error((e as Error).message, "");
+    }
+  }
+
+  async function simpanDialog(nilai: string) {
+    if (!dialog || dialog.jenis !== "ubah-berkas") return;
+    try {
+      await kirimJson(`/api/berkas-penting/${dialog.b.id}`, "PATCH", { nama: nilai });
+      toast.success("Nama diperbarui", "");
       setDialog(null);
       muat();
       onBerubah();
@@ -357,14 +472,19 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
   const jejak = data?.jejak ?? [];
   const kosong = !loading && folders.length === 0 && berkas.length === 0;
   const prosesAktif = antrean.some((a) => a.status === "proses" || a.status === "menunggu");
+  const bolehUnggah = !cariAktif && !!data?.izin?.unggah;
+  const bolehFolder = !cariAktif && !!data?.izin?.buatFolder;
+  const staf = !!data?.staf;
+  const aktif = data?.folder ?? null;
+  const pengirim = new Set(berkas.filter((b) => b.uploader?.role === "SISWA").map((b) => b.uploader?.nama)).size;
 
   return (
     <div data-plain className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center lg:p-6">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" />
       <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 26, stiffness: 320 }}
-        onDragOver={canManage ? (e) => { e.preventDefault(); setSeret(true); } : undefined}
-        onDragLeave={canManage ? (e) => { if (e.currentTarget === e.target) setSeret(false); } : undefined}
-        onDrop={canManage ? (e) => { e.preventDefault(); setSeret(false); if (e.dataTransfer.files?.length) unggah(e.dataTransfer.files); } : undefined}
+        onDragOver={bolehUnggah ? (e) => { e.preventDefault(); setSeret(true); } : undefined}
+        onDragLeave={bolehUnggah ? (e) => { if (e.currentTarget === e.target) setSeret(false); } : undefined}
+        onDrop={bolehUnggah ? (e) => { e.preventDefault(); setSeret(false); if (e.dataTransfer.files?.length) unggah(e.dataTransfer.files); } : undefined}
         className="relative z-10 flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] bg-slate-100 shadow-2xl dark:bg-slate-900 lg:h-[86dvh] lg:rounded-[28px]">
 
         <div className="relative shrink-0 overflow-hidden px-5 pb-4 pt-5 lg:px-6" style={{ background: GRADIEN, color: "#FFFFFF" }}>
@@ -391,19 +511,19 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                   </button>
                 ))}
               </div>
-              {canManage && (
-                <>
-                  <button type="button" data-keep-style onClick={() => setDialog({ jenis: "folder-baru" })} disabled={!!cariAktif}
-                    className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
-                    <FolderPlus size={15} /> Folder Baru
-                  </button>
-                  <button type="button" data-keep-style onClick={() => inputRef.current?.click()} disabled={!!cariAktif}
-                    className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-50" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
-                    <CloudUpload size={15} /> Unggah
-                  </button>
-                  <input ref={inputRef} type="file" multiple accept={EKSTENSI} className="hidden" onChange={(e) => e.target.files && unggah(e.target.files)} />
-                </>
+              {bolehFolder && (
+                <button type="button" data-keep-style onClick={() => setDialog({ jenis: "folder-baru" })}
+                  className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
+                  <FolderPlus size={15} /> Folder Baru
+                </button>
               )}
+              {bolehUnggah && (
+                <button type="button" data-keep-style onClick={() => inputRef.current?.click()}
+                  className="flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold" style={{ background: "rgba(255,255,255,0.96)", color: "#2D0281" }}>
+                  <CloudUpload size={15} /> Unggah
+                </button>
+              )}
+              <input ref={inputRef} type="file" multiple accept={EKSTENSI} className="hidden" onChange={(e) => e.target.files && unggah(e.target.files)} />
             </div>
           </div>
         </div>
@@ -431,6 +551,30 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
         </div>
 
         <div className="relative min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-6">
+          {!cariAktif && aktif && (aktif.pengumpulan || aktif.bisaKelola) && (
+            <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1E293B]">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${aktif.pengumpulan && !aktif.ditutup ? "bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>
+                {aktif.pengumpulan && !aktif.ditutup ? <Users size={18} /> : <Lock size={18} />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  {!aktif.pengumpulan ? "Siswa tidak bisa mengunggah di folder ini" : aktif.ditutup ? "Unggahan siswa sudah ditutup" : staf ? "Siswa diizinkan mengunggah" : "Kamu bisa mengunggah berkas di folder ini"}
+                </p>
+                {aktif.pengumpulan && (
+                  <p className="mt-0.5 text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+                    {aktif.batas ? `Batas ${fmtBatas(aktif.batas)}` : "Tanpa batas waktu"}
+                    {staf ? ` · ${pengirim} siswa sudah mengunggah` : ` · ${berkas.filter((b) => b.milikSaya).length} berkas milikmu`}
+                  </p>
+                )}
+              </div>
+              {aktif.bisaKelola && (
+                <button type="button" onClick={() => setDialog({ jenis: "ubah-folder", f: aktif })}
+                  className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-3 text-xs font-bold text-[#6D28D9] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                  <Settings2 size={14} /> Atur Izin
+                </button>
+              )}
+            </div>
+          )}
           {antrean.length > 0 && (
             <div className="mb-5 rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1E293B]">
               <div className="mb-3 flex items-center gap-2">
@@ -468,7 +612,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                 {cariAktif ? <Search size={26} /> : <FolderOpen size={28} />}
               </span>
               <p className="text-base font-extrabold text-slate-900 dark:text-white">{cariAktif ? "Tidak ada hasil" : "Folder ini masih kosong"}</p>
-              {canManage && !cariAktif && (
+              {bolehUnggah && (
                 <>
                   <p className="max-w-xs text-xs text-slate-500 dark:text-slate-400">Seret berkas ke sini atau klik tombol di bawah.</p>
                   <button type="button" data-keep-style onClick={() => inputRef.current?.click()}
@@ -490,9 +634,10 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                         <Folder size={26} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.2} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={f.nama}>{f.nama}</p>
-                          <p className="text-[11px] font-semibold text-slate-400">{f.jumlahBerkas} berkas{f.jumlahFolder > 0 ? ` · ${f.jumlahFolder} folder` : ""}</p>
+                          <p className="truncate text-[11px] font-semibold text-slate-400">{f.jumlahBerkas} berkas{f.jumlahFolder > 0 ? ` · ${f.jumlahFolder} folder` : ""}{f.pengumpulan && f.jumlahPengirim !== undefined ? ` · ${f.jumlahPengirim} siswa` : ""}</p>
+                          {f.pengumpulan && <div className="mt-1"><LencanaIzin f={f} kecil /></div>}
                         </div>
-                        {canManage && (
+                        {f.bisaKelola && (
                           <div className="flex shrink-0 gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
                             <button type="button" aria-label="Ganti nama" onClick={(e) => { e.stopPropagation(); setDialog({ jenis: "ubah-folder", f }); }}
                               className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9]"><Pencil size={13} /></button>
@@ -508,7 +653,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
 
               {berkas.length > 0 && (
                 <section>
-                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Berkas</p>
+                  <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">{aktif?.pengumpulan && !staf ? "Berkas Saya" : "Berkas"}</p>
                   {tampilan === "grid" ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                       {berkas.map((b) => {
@@ -518,7 +663,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                             <div className="relative flex h-28 items-center justify-center" style={{ background: `${g.warna}12` }}>
                               <g.ikon size={40} style={{ color: g.warna }} />
                               <span className="absolute left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase" style={{ background: `${g.warna}22`, color: g.warna }}>{b.ext || "file"}</span>
-                              {canManage && (
+                              {b.bisaHapus && (
                                 <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
                                   <button type="button" aria-label="Ganti nama" onClick={() => setDialog({ jenis: "ubah-berkas", b })}
                                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-500 shadow-sm hover:text-[#6D28D9] dark:bg-slate-800/90 dark:text-slate-300"><Pencil size={12} /></button>
@@ -530,6 +675,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                             <div className="flex flex-1 flex-col p-3">
                               <p className="line-clamp-2 text-[13px] font-bold leading-snug text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
                               <p className="mt-1 text-[11px] font-semibold text-slate-400">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
+                              {staf && b.uploader?.role === "SISWA" && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]"><UserRound size={10} className="shrink-0" /><span className="truncate">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</span></p>}
                               {cariAktif && b.folder && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]"><Folder size={10} />{b.folder.nama}</p>}
                               <div className="mt-auto pt-2.5"><a href={urlUnduh(b.id)} download
                                 className="flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 text-xs font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
@@ -552,6 +698,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                             <div className="min-w-0">
                               <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
                               <p className="truncate text-[11px] font-semibold text-slate-400 lg:hidden">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
+                              {staf && b.uploader?.role === "SISWA" && <p className="truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</p>}
                               {cariAktif && b.folder && <p className="hidden truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD] lg:block">{b.folder.nama}</p>}
                             </div>
                           </div>
@@ -559,7 +706,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
                           <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{fmtTanggal(b.createdAt)}</span>
                           <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{b.unduhan}×</span>
                           <div className="flex w-auto items-center justify-end gap-1 lg:w-[6.5rem]">
-                            {canManage && (
+                            {b.bisaHapus && (
                               <>
                                 <button type="button" aria-label="Ganti nama" onClick={() => setDialog({ jenis: "ubah-berkas", b })}
                                   className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-[#7C3AED]/10 hover:text-[#6D28D9]"><Pencil size={13} /></button>
@@ -579,7 +726,7 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
           )}
 
           <AnimatePresence>
-            {seret && canManage && (
+            {seret && bolehUnggah && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-[#7C3AED] bg-[#7C3AED]/10 backdrop-blur-[2px]">
                 <CloudUpload size={36} className="text-[#6D28D9]" />
@@ -590,12 +737,14 @@ export function DriveBerkasModal({ canManage, folderAwal, onClose, onBerubah }: 
         </div>
       </motion.div>
 
-      {dialog && (
-        <DialogNama
-          judul={dialog.jenis === "folder-baru" ? "Folder Baru" : dialog.jenis === "ubah-folder" ? "Ganti Nama Folder" : "Ganti Nama Berkas"}
-          label={dialog.jenis === "ubah-berkas" ? "Nama berkas" : "Nama folder"}
-          awal={dialog.jenis === "folder-baru" ? "" : dialog.jenis === "ubah-folder" ? dialog.f.nama : dialog.b.nama}
-          onBatal={() => setDialog(null)} onSimpan={simpanDialog} />
+      {dialog?.jenis === "ubah-berkas" && (
+        <DialogNama judul="Ganti Nama Berkas" label="Nama berkas" awal={dialog.b.nama} onBatal={() => setDialog(null)} onSimpan={simpanDialog} />
+      )}
+      {dialog && dialog.jenis !== "ubah-berkas" && (
+        <DialogFolder
+          judul={dialog.jenis === "folder-baru" ? "Folder Baru" : "Atur Folder"}
+          awal={dialog.jenis === "folder-baru" ? { nama: "", pengumpulan: false, batas: null } : { nama: dialog.f.nama, pengumpulan: dialog.f.pengumpulan, batas: dialog.f.batas }}
+          onBatal={() => setDialog(null)} onSimpan={simpanFolder} />
       )}
     </div>
   );

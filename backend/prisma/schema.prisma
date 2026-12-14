@@ -74,6 +74,7 @@ model User {
   pengumuman          Pengumuman[]
   komentarPengumuman  KomentarPengumuman[]
   berkasPenting       BerkasPenting[]
+  folderBerkas        FolderBerkas[]
   diskusiUkk          DiskusiUKK[]
   notifications       Notification[]
   pushSubscriptions   PushSubscription[]
@@ -151,22 +152,22 @@ model Siswa {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  penempatan        PenempatanMagang[]
-  pendaftaranMagang PendaftaranMagang?
-  absensiMagang     AbsensiMagang[]
-  dokumentasiMagang DokumentasiMagang[]
-  izinMagang        IzinMagang[]
-  laporDiriMagang   LaporDiriMagang[]
+  penempatan         PenempatanMagang[]
+  pendaftaranMagang  PendaftaranMagang?
+  absensiMagang      AbsensiMagang[]
+  dokumentasiMagang  DokumentasiMagang[]
+  izinMagang         IzinMagang[]
+  laporDiriMagang    LaporDiriMagang[]
   laporanAkhirMagang LaporanAkhirMagang[]
-  absensiUkk        AbsensiUjianUKK[]
-  berkasJawaban     BerkasJawabanUKK[]
-  nilaiUkk          NilaiUKK[]
-  submisiProjectUkk SubmisiProjectUKK[]
-  pesertaUkk        PesertaUKK[]
-  absensiHarian     AbsensiHarian[]
-  catatanSiswa      CatatanSiswa[]
-  tugasSubmisi      TugasSubmisi[]
-  sertifikatUkk     SertifikatUKK?
+  absensiUkk         AbsensiUjianUKK[]
+  berkasJawaban      BerkasJawabanUKK[]
+  nilaiUkk           NilaiUKK[]
+  submisiProjectUkk  SubmisiProjectUKK[]
+  pesertaUkk         PesertaUKK[]
+  absensiHarian      AbsensiHarian[]
+  catatanSiswa       CatatanSiswa[]
+  tugasSubmisi       TugasSubmisi[]
+  sertifikatUkk      SertifikatUKK?
 
   @@map("siswa")
 }
@@ -283,14 +284,18 @@ model Pengumuman {
 }
 
 model FolderBerkas {
-  id        String          @id @default(cuid())
-  nama      String
-  parentId  String?
-  parent    FolderBerkas?   @relation("FolderAnak", fields: [parentId], references: [id], onDelete: Cascade)
-  anak      FolderBerkas[]  @relation("FolderAnak")
-  berkas    BerkasPenting[]
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  id          String          @id @default(cuid())
+  nama        String
+  parentId    String?
+  parent      FolderBerkas?   @relation("FolderAnak", fields: [parentId], references: [id], onDelete: Cascade)
+  anak        FolderBerkas[]  @relation("FolderAnak")
+  berkas      BerkasPenting[]
+  pengumpulan Boolean         @default(false)
+  batas       DateTime?
+  pembuatId   String?
+  pembuat     User?           @relation(fields: [pembuatId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
   @@index([parentId])
   @@map("folder_berkas")
@@ -462,33 +467,33 @@ model PushSubscription {
 }
 
 model TempatMagang {
-  id          String  @id @default(cuid())
-  namaTempat  String
-  alamat      String?
-  kontak      String?
-  bidangUsaha String?
-  kuota       Int     @default(1)
-  dukuh       String?
-  rt          String?
-  rw          String?
-  desa        String?
-  kecamatan   String?
-  kabupaten   String?
+  id           String  @id @default(cuid())
+  namaTempat   String
+  alamat       String?
+  kontak       String?
+  bidangUsaha  String?
+  kuota        Int     @default(1)
+  dukuh        String?
+  rt           String?
+  rw           String?
+  desa         String?
+  kecamatan    String?
+  kabupaten    String?
   namaPimpinan String?
-  noWaUsaha   String?
+  noWaUsaha    String?
   jenisKelamin String?
-  dibuatSiswa Boolean @default(false)
-  shiftPkl    Json?
+  dibuatSiswa  Boolean @default(false)
+  shiftPkl     Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  penempatan   PenempatanMagang[]
-  pendaftaran  PendaftaranMagang[]
-  absensi      AbsensiMagang[]
-  dokumentasi  DokumentasiMagang[]
-  laporDiri    LaporDiriMagang[]
-  laporanAkhir LaporanAkhirMagang[]
+  penempatan    PenempatanMagang[]
+  pendaftaran   PendaftaranMagang[]
+  absensi       AbsensiMagang[]
+  dokumentasi   DokumentasiMagang[]
+  laporDiri     LaporDiriMagang[]
+  laporanAkhir  LaporanAkhirMagang[]
   instrukturPkl InstrukturPkl?
 
   @@map("tempat_magang")
@@ -519,27 +524,27 @@ model PendaftaranMagang {
 }
 
 model PenempatanMagang {
-  id               String           @id @default(cuid())
-  siswaId          String
-  siswa            Siswa            @relation(fields: [siswaId], references: [id])
-  tempatMagangId   String
-  tempatMagang     TempatMagang     @relation(fields: [tempatMagangId], references: [id])
-  guruPembimbingId String?
-  guruPembimbing   Guru?            @relation(fields: [guruPembimbingId], references: [id])
-  kelompokId       String?
+  id                  String           @id @default(cuid())
+  siswaId             String
+  siswa               Siswa            @relation(fields: [siswaId], references: [id])
+  tempatMagangId      String
+  tempatMagang        TempatMagang     @relation(fields: [tempatMagangId], references: [id])
+  guruPembimbingId    String?
+  guruPembimbing      Guru?            @relation(fields: [guruPembimbingId], references: [id])
+  kelompokId          String?
   suratKeteranganUrl  String?
   suratKeteranganNama String?
-  tanggalMulai     DateTime         @db.Date
-  tanggalSelesai   DateTime?        @db.Date
-  status           StatusPenempatan @default(MENUNGGU)
-  jadwalMode       String           @default("NORMAL")
-  hadirMulai       Int?
-  hadirSelesai     Int?
-  pulangMulai      Int?
-  pulangSelesai    Int?
-  catatanJadwal    String?
-  polaShift        Json?
-  bolehPilihShift  Boolean          @default(false)
+  tanggalMulai        DateTime         @db.Date
+  tanggalSelesai      DateTime?        @db.Date
+  status              StatusPenempatan @default(MENUNGGU)
+  jadwalMode          String           @default("NORMAL")
+  hadirMulai          Int?
+  hadirSelesai        Int?
+  pulangMulai         Int?
+  pulangSelesai       Int?
+  catatanJadwal       String?
+  polaShift           Json?
+  bolehPilihShift     Boolean          @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -583,18 +588,18 @@ enum StatusLaporanAkhirMagang {
 }
 
 model LaporanAkhirMagang {
-  id             String                    @id @default(cuid())
+  id             String                   @id @default(cuid())
   siswaId        String
-  siswa          Siswa                     @relation(fields: [siswaId], references: [id])
-  penempatanId   String                    @unique
-  penempatan     PenempatanMagang          @relation(fields: [penempatanId], references: [id])
+  siswa          Siswa                    @relation(fields: [siswaId], references: [id])
+  penempatanId   String                   @unique
+  penempatan     PenempatanMagang         @relation(fields: [penempatanId], references: [id])
   tempatMagangId String
-  tempatMagang   TempatMagang              @relation(fields: [tempatMagangId], references: [id])
+  tempatMagang   TempatMagang             @relation(fields: [tempatMagangId], references: [id])
   fileUrl        String
   fileName       String
   catatan        String?
   pesanRevisi    String?
-  status         StatusLaporanAkhirMagang  @default(TERKIRIM)
+  status         StatusLaporanAkhirMagang @default(TERKIRIM)
 
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -686,20 +691,20 @@ enum StatusSubmisiUKK {
 }
 
 model TahapanUKK {
-  id         String   @id @default(cuid())
-  tipe       TipeUKK
-  hariKe     Int
-  judul      String
-  tanggal    DateTime @db.Date
+  id             String    @id @default(cuid())
+  tipe           TipeUKK
+  hariKe         Int
+  judul          String
+  tanggal        DateTime  @db.Date
   tanggalSelesai DateTime? @db.Date
-  jamMulai   String
-  jamSelesai String
-  lokasi     String
-  penguji    String?
-  keterangan String?
-  driveLink  String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  jamMulai       String
+  jamSelesai     String
+  lokasi         String
+  penguji        String?
+  keterangan     String?
+  driveLink      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   soal    SoalTahapanUKK[]
   peserta PesertaUKK[]
@@ -736,24 +741,24 @@ model SoalTahapanUKK {
 }
 
 model SubmisiProjectUKK {
-  id          String           @id @default(cuid())
-  soalId      String?
-  soal        SoalTahapanUKK?  @relation(fields: [soalId], references: [id], onDelete: SetNull)
-  tahapanId   String?
-  tahapan     TahapanUKK?      @relation(fields: [tahapanId], references: [id], onDelete: Cascade)
-  siswaId     String
-  siswa       Siswa            @relation(fields: [siswaId], references: [id])
-  fileUrl     String
-  fileName    String
+  id             String           @id @default(cuid())
+  soalId         String?
+  soal           SoalTahapanUKK?  @relation(fields: [soalId], references: [id], onDelete: SetNull)
+  tahapanId      String?
+  tahapan        TahapanUKK?      @relation(fields: [tahapanId], references: [id], onDelete: Cascade)
+  siswaId        String
+  siswa          Siswa            @relation(fields: [siswaId], references: [id])
+  fileUrl        String
+  fileName       String
   driveFileId    String?
   driveUrl       String?
   driveFolderUrl String?
-  catatan     String?
-  pesanRevisi String?
-  status      StatusSubmisiUKK @default(TERKIRIM)
-  submittedAt DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  penilaian   PenilaianUKK?
+  catatan        String?
+  pesanRevisi    String?
+  status         StatusSubmisiUKK @default(TERKIRIM)
+  submittedAt    DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  penilaian      PenilaianUKK?
 
   @@unique([tahapanId, siswaId])
   @@index([soalId])
@@ -931,17 +936,17 @@ model InstrukturPkl {
 }
 
 model PengaturanSistem {
-  id          String   @id
-  magangAktif Boolean  @default(false)
-  ukkAktif    Boolean  @default(false)
-  ukkDriveLink String?
-  aspekPenilaianPkl Json?
-  komponenUjiPkl Json?
-  absensiHarianXIIAktif Boolean @default(true)
-  dokumentasiBebas Boolean @default(false)
-  dokumentasiMulai Int @default(660)
-  dokumentasiSelesai Int @default(780)
-  updatedAt   DateTime @updatedAt
+  id                    String   @id
+  magangAktif           Boolean  @default(false)
+  ukkAktif              Boolean  @default(false)
+  ukkDriveLink          String?
+  aspekPenilaianPkl     Json?
+  komponenUjiPkl        Json?
+  absensiHarianXIIAktif Boolean  @default(true)
+  dokumentasiBebas      Boolean  @default(false)
+  dokumentasiMulai      Int      @default(660)
+  dokumentasiSelesai    Int      @default(780)
+  updatedAt             DateTime @updatedAt
 
   @@map("pengaturan_sistem")
 }

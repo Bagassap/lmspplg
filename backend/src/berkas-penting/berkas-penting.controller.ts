@@ -35,35 +35,35 @@ export class BerkasPentingController {
 
   @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Get()
-  daftar(@Query('folderId') folderId?: string, @Query('q') q?: string) {
-    return this.service.daftar(folderId || undefined, q);
+  daftar(@Request() req: any, @Query('folderId') folderId?: string, @Query('q') q?: string) {
+    return this.service.daftar(req.user, folderId || undefined, q);
   }
 
   @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Get('ringkasan')
-  ringkasan() {
-    return this.service.ringkasan();
+  ringkasan(@Request() req: any) {
+    return this.service.ringkasan(req.user);
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU)
   @Post('folder')
-  buatFolder(@Body('nama') nama: string, @Body('parentId') parentId?: string) {
-    return this.service.buatFolder(nama, parentId);
+  buatFolder(@Request() req: any, @Body() body: { nama?: unknown; parentId?: string; pengumpulan?: unknown; batas?: unknown }) {
+    return this.service.buatFolder(req.user, body ?? {});
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU)
   @Patch('folder/:id')
-  ubahFolder(@Param('id') id: string, @Body('nama') nama: string) {
-    return this.service.ubahFolder(id, nama);
+  ubahFolder(@Request() req: any, @Param('id') id: string, @Body() body: { nama?: unknown; pengumpulan?: unknown; batas?: unknown }) {
+    return this.service.ubahFolder(req.user, id, body ?? {});
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU)
   @Delete('folder/:id')
-  hapusFolder(@Param('id') id: string) {
-    return this.service.hapusFolder(id);
+  hapusFolder(@Request() req: any, @Param('id') id: string) {
+    return this.service.hapusFolder(req.user, id);
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Post()
   @UseInterceptors(FilesInterceptor('berkas', 20, {
     storage,
@@ -75,13 +75,13 @@ export class BerkasPentingController {
     },
   }))
   unggah(@UploadedFiles() files: Express.Multer.File[], @Body('folderId') folderId: string, @Request() req: any) {
-    return this.service.unggah(files, folderId, req.user.id);
+    return this.service.unggah(req.user, files, folderId);
   }
 
   @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Get(':id/unduh')
-  async unduh(@Param('id') id: string, @Res() res: Response) {
-    const b = await this.service.ambilUntukUnduh(id);
+  async unduh(@Request() req: any, @Param('id') id: string, @Res() res: Response) {
+    const b = await this.service.ambilUntukUnduh(req.user, id);
     const ascii = b.nama.replace(/[^\x20-\x7E]+/g, '_').replace(/"/g, '');
     res.set({
       'Content-Type': b.mime || 'application/octet-stream',
@@ -92,15 +92,15 @@ export class BerkasPentingController {
     fs.createReadStream(b.lokasi).pipe(res);
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Patch(':id')
-  ubah(@Param('id') id: string, @Body('nama') nama: string) {
-    return this.service.ubahBerkas(id, nama);
+  ubah(@Request() req: any, @Param('id') id: string, @Body('nama') nama: string) {
+    return this.service.ubahBerkas(req.user, id, nama);
   }
 
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
   @Delete(':id')
-  hapus(@Param('id') id: string) {
-    return this.service.hapusBerkas(id);
+  hapus(@Request() req: any, @Param('id') id: string) {
+    return this.service.hapusBerkas(req.user, id);
   }
 }

@@ -421,7 +421,7 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
         }
         samping={<>
           <KalenderPengumuman tanggal={tanggalAda} />
-          <KartuBerkasPenting canManage={canManage} versi={versiBerkas} onBuka={(folder) => setDrive({ folder })} />
+          <KartuBerkasPenting versi={versiBerkas} onBuka={(folder) => setDrive({ folder })} />
         </>}
       />
 
@@ -478,7 +478,7 @@ export function PengumumanListPage({ canManage }: { canManage: boolean }) {
       </AppMobileFrame>
 
       {drive && (
-        <DriveBerkasModal canManage={canManage} folderAwal={drive.folder} onClose={() => setDrive(null)} onBerubah={() => setVersiBerkas((v) => v + 1)} />
+        <DriveBerkasModal folderAwal={drive.folder} onClose={() => setDrive(null)} onBerubah={() => setVersiBerkas((v) => v + 1)} />
       )}
 
       <PengumumanFormModal
