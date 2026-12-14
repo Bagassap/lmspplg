@@ -13,7 +13,7 @@ import { Role } from '../../generated/prisma/client';
 const EKSTENSI = [
   '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.ppt', '.pptx', '.txt', '.odt', '.ods', '.odp', '.rtf',
   '.zip', '.rar', '.7z',
-  '.jpg', '.jpeg', '.png', '.webp', '.gif',
+  '.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif',
   '.psd', '.ai', '.cdr', '.fig', '.xd', '.sketch', '.eps',
   '.mp4', '.mp3', '.wav',
 ];

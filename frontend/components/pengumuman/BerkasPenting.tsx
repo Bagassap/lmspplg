@@ -11,7 +11,7 @@ import { KartuSamping } from "@/components/shared/PanelDesktop";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
 
 const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
-const EKSTENSI = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.odt,.ods,.odp,.rtf,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.psd,.ai,.cdr,.fig,.xd,.sketch,.eps,.mp4,.mp3,.wav";
+const EKSTENSI = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.odt,.ods,.odp,.rtf,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.psd,.ai,.cdr,.fig,.xd,.sketch,.eps,.mp4,.mp3,.wav,.jfif,image/jpeg,image/png,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed,application/x-rar,application/x-7z-compressed";
 const MAKS = 100 * 1024 * 1024;
 
 export type BerkasItem = {
@@ -44,7 +44,7 @@ export function gayaBerkas(ext: string): { ikon: LucideIcon; warna: string; labe
   if (["doc", "docx", "odt", "rtf", "txt"].includes(e)) return { ikon: FileText, warna: "#2563EB", label: "Dokumen" };
   if (["xls", "xlsx", "csv", "ods"].includes(e)) return { ikon: FileSpreadsheet, warna: "#16A34A", label: "Spreadsheet" };
   if (["ppt", "pptx", "odp"].includes(e)) return { ikon: Presentation, warna: "#EA580C", label: "Presentasi" };
-  if (["jpg", "jpeg", "png", "webp", "gif"].includes(e)) return { ikon: FileImage, warna: "#DB2777", label: "Gambar" };
+  if (["jpg", "jpeg", "jfif", "png", "webp", "gif"].includes(e)) return { ikon: FileImage, warna: "#DB2777", label: "Gambar" };
   if (["zip", "rar", "7z"].includes(e)) return { ikon: FileArchive, warna: "#CA8A04", label: "Arsip" };
   if (["psd", "ai", "cdr", "fig", "xd", "sketch", "eps"].includes(e)) return { ikon: Palette, warna: "#7C3AED", label: "Desain" };
   if (e === "mp4") return { ikon: FileVideo, warna: "#0891B2", label: "Video" };
