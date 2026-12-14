@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ClipboardCheck, Briefcase, ArrowRight, ChevronLeft, Eye, X, Users, TrendingUp, FileText, Download, Bell, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
+import { Briefcase, ChevronLeft, Eye, X, Users, FileText, Download, Bell, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
@@ -19,9 +19,8 @@ import { ExportButtons } from "@/components/absensi-magang/ExportButtons";
 import { useExportRange } from "@/components/absensi-harian/useExportRange";
 import { StatusBadge } from "@/components/absensi-harian/StatusBadge";
 import { Avatar } from "@/components/shared/Avatar";
-import { MobileDatePicker } from "@/components/shared/MobileDatePicker";
-import { PanelAbsensiPklApp, PilTempatHero } from "@/components/absensi-magang/PanelAbsensiPklApp";
-import { PageSizeToggle, paginate } from "@/components/shared/PageSizeToggle";
+import { AbsensiMobile } from "@/components/absensi-harian/AbsensiMobile";
+import { paginate } from "@/components/shared/PageSizeToggle";
 import { STATUS_CFG, PULANG_CFG, MONTH_NAMES, RANGE_MODE_CARDS, todayJakarta, avatarColor } from "@/components/absensi-harian/shared";
 import { OptionCard3D } from "@/components/shared/Icon3D";
 import type { SiswaAbsensi, StatusAbsensi, FilterAbsensi, RekapTempat } from "@/components/absensi-magang/types";
@@ -93,72 +92,6 @@ function KirimPengingatCard({ tempatMagangId, tanggal, siswaList, bold }: { temp
         </p>
       </div>
     </button>
-  );
-}
-
-function KehadiranSlimCard({ hadirPct, tempatNama, onClick }: { hadirPct: number; tempatNama?: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="flex w-full flex-col rounded-3xl bg-white p-4 text-left shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform active:scale-[0.98] dark:bg-[#1E293B]">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-            Kehadiran Hari Ini{tempatNama ? ` · ${tempatNama}` : ""}
-          </p>
-          <p className="mt-0.5 text-2xl font-black text-slate-800 dark:text-white">{hadirPct}%</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="icon-tile flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: "#EFE9FD" }}>
-            <TrendingUp size={18} />
-          </span>
-          <ArrowRight size={16} className="text-slate-300" />
-        </div>
-      </div>
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700">
-        <div className="h-full rounded-xl transition-all" style={{ width: `${hadirPct}%`, background: "#3E03B3" }} />
-      </div>
-    </button>
-  );
-}
-
-function StatusRingRow({ label, icon: Icon, value, total, color, onClick }: {
-  label: string; icon: React.ElementType; value: number; total: number; color: string; onClick: () => void;
-}) {
-  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-  const r = 15;
-  const circumference = 2 * Math.PI * r;
-  const dash = (pct / 100) * circumference;
-  return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 py-2 text-left">
-      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-        <svg viewBox="0 0 36 36" className="h-10 w-10 -rotate-90">
-          <circle cx="18" cy="18" r={r} stroke="#FFFFFF" strokeWidth="4" fill="none" />
-          <circle cx="18" cy="18" r={r} stroke={color} strokeWidth="4" fill="none"
-            strokeDasharray={`${dash} ${circumference - dash}`} strokeLinecap="round" />
-        </svg>
-        <Icon size={13} className="absolute" style={{ color }} />
-      </div>
-      <span className="flex-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{label}</span>
-      <span className="text-sm font-bold text-slate-800 dark:text-white">
-        {value}<span className="font-medium text-slate-400 dark:text-slate-500">/{total}</span>
-      </span>
-    </button>
-  );
-}
-
-function FlatStatTile({ icon: Icon, value, label, bg, fg }: {
-  icon: React.ElementType; value: string | number; label: string; bg: string; fg: string;
-}) {
-  return (
-    <div className="flex h-full flex-col justify-between rounded-3xl p-4" style={{ background: bg }}>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white" style={{ color: bg }}>
-        <Icon size={16} />
-      </span>
-      <div className="mt-2 min-w-0">
-        <p className="truncate text-sm font-extrabold" style={{ color: fg }}>{value}</p>
-        <p className="truncate text-[10.5px] font-semibold" style={{ color: fg }}>{label}</p>
-      </div>
-    </div>
   );
 }
 
@@ -294,7 +227,6 @@ export default function GuruMagangAbsensiPage() {
   const [tablePage, setTablePage] = useState(0);
   const [tablePageSize, setTablePageSize] = useState<number>(10);
   const [laporanOpen, setLaporanOpen] = useState(false);
-  const [statusPageOpen, setStatusPageOpen] = useState(false);
 
   const loadRekap = useCallback(async () => {
     setLoading(true);
@@ -336,9 +268,6 @@ export default function GuruMagangAbsensiPage() {
     : statusSiswa;
   const { pageItems: pagedSiswa, pageCount: tablePageCount, start: tableStart, end: tableEnd } = paginate(filteredSiswa, tablePage, tablePageSize);
 
-  function toggleFilter(key: FilterAbsensi) {
-    setActiveFilter((prev) => (prev === key ? null : key));
-  }
 
   const filterOptions: { key: FilterAbsensi | null; label: string; icon: React.ElementType; count: number; color: string }[] = [
     { key: null, label: "Semua", icon: Users, count: total, color: "#334155" },
@@ -451,163 +380,30 @@ export default function GuruMagangAbsensiPage() {
         />
       </div>
 
-      {appMode && (
-        <PanelAbsensiPklApp
-          pemilihTempat={<PilTempatHero daftar={tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))} aktif={selectedId} onPilih={setSelectedId} />}
-          pemilihTanggal={<MobileDatePicker value={tanggal} onChange={setTanggal} />}
-          hadirPct={hadirPct}
-          rekap={rekap}
-          pulang={pulangCount}
-          sudahAbsen={sudahAbsen}
-          total={total}
-          labelTotal="siswa bimbingan"
-          onStatus={() => setStatusPageOpen(true)}
-          onJadwal={() => setJadwalOpen(true)}
-          onDokumentasi={() => setDokOpen(true)}
-          belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
-          laporan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
-        />
-      )}
-      <div className={appMode ? "hidden" : "contents"}>
-      <div className="relative -m-4 lg:hidden" style={{ background: "#3E03B3" }}>
-        <div className="relative flex items-center justify-between px-4 pb-3 pt-4">
-          <button data-pkl-header type="button" onClick={() => router.push("/guru/dashboard")}
-            className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25">
-            <ChevronLeft size={18} />
-          </button>
-          <h1 data-pkl-header className="absolute inset-x-0 text-center text-base font-bold text-white">Absensi PKL</h1>
-          <MobileDatePicker value={tanggal} onChange={setTanggal} light />
-        </div>
-
-        <div className="space-y-4 rounded-t-[28px] bg-[#FFFFFF] p-4 dark:bg-[#1E293B]">
-
-          <KehadiranSlimCard hadirPct={hadirPct} tempatNama={selectedTempat?.namaTempat} onClick={() => setStatusPageOpen(true)} />
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <FlatStatTile icon={ClipboardCheck} value={`${sudahAbsen}/${total}`} label="Progres Absen"
-              bg="#0EA5E9" fg="#FFFFFF" />
-            <KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} bold />
-          </div>
-
-          <div className="rounded-3xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:bg-[#1E293B]">
-            <p className="text-[12.5px] font-bold text-slate-800 dark:text-white">Rincian Status</p>
-            <div className="mt-1 divide-y divide-slate-100 dark:divide-slate-700/40">
-              <StatusRingRow label="Hadir" icon={STATUS_CFG.HADIR.icon} value={rekap.HADIR} total={total}
-                color={STATUS_CFG.HADIR.clr} onClick={() => setActiveFilter("HADIR")} />
-              <StatusRingRow label="Izin" icon={STATUS_CFG.IZIN.icon} value={rekap.IZIN} total={total}
-                color={STATUS_CFG.IZIN.clr} onClick={() => setActiveFilter("IZIN")} />
-              <StatusRingRow label="Sakit" icon={STATUS_CFG.SAKIT.icon} value={rekap.SAKIT} total={total}
-                color={STATUS_CFG.SAKIT.clr} onClick={() => setActiveFilter("SAKIT")} />
-              <StatusRingRow label="Alpa" icon={STATUS_CFG.ALPA.icon} value={rekap.ALPA} total={total}
-                color={STATUS_CFG.ALPA.clr} onClick={() => setActiveFilter("ALPA")} />
-            </div>
-            <div className="mt-2 border-t border-slate-100 pt-3 dark:border-slate-700/40">
-              <BelumAbsenPanel siswaList={siswaList} compact />
-            </div>
-          </div>
-
-          <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />
-        </div>
-      </div>
-      </div>
-
-      {typeof document !== "undefined" && createPortal(
-        <AnimatePresence>
-          {statusPageOpen && (
-            <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed inset-0 z-[100] flex flex-col bg-[#FFFFFF] dark:bg-[#1E293B]">
-              <div className="shrink-0 pb-3 pt-4" style={{ background: "#3E03B3" }}>
-                <div className="relative flex items-center justify-between px-4">
-                  <button type="button" onClick={() => setStatusPageOpen(false)}
-                    className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white active:bg-white/25`}>
-                    <ChevronLeft size={18} />
-                  </button>
-                  <h1 className={`absolute inset-x-0 text-center text-base font-bold text-white`}>
-                    Status Kehadiran <span className={`font-medium text-white/70`}>({total})</span>
-                  </h1>
-                  <button type="button" onClick={() => setLaporanOpen(true)}
-                    className={`relative z-10 flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 active:scale-95 bg-white/15 text-white`}>
-                    <Download size={12} />
-                    <span className="text-[11px] font-bold">Unduh</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-4">
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {filterOptions.map((opt) => {
-                    const active = activeFilter === opt.key;
-                    return (
-                      <button key={String(opt.key)} type="button"
-                        onClick={() => (opt.key === null ? setActiveFilter(null) : toggleFilter(opt.key))}
-                        className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors ${active ? "" : "bg-white dark:bg-slate-700"}`}
-                        style={active ? { backgroundColor: opt.color, color: "#fff" } : undefined}>
-                        <opt.icon size={13} className={active ? "text-white" : "text-slate-400"} />
-                        <span className={active ? "text-white" : "text-slate-500 dark:text-slate-300"}>{opt.label}</span>
-                        <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold dark:bg-slate-700"
-                          style={active ? { color: opt.color } : undefined}>
-                          {opt.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-3 overflow-hidden rounded-3xl bg-white dark:bg-[#1E293B]">
-                  {loading ? (
-                    <div className="space-y-3 p-4">
-                      {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="flex items-center gap-3">
-                          <div className="h-9 w-9 animate-pulse rounded-full bg-slate-100 dark:bg-slate-700" />
-                          <div className="h-4 flex-1 animate-pulse rounded bg-slate-100 dark:bg-slate-700" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : filteredSiswa.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-12 text-center">
-                      <Users size={22} className="text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-                        {siswaList.length === 0 ? "Belum ada siswa PKL di tempat ini" : "Tidak ada siswa dengan status ini"}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 px-4 dark:divide-slate-700/40">
-                      {pagedSiswa.map((s) => (
-                        <MobileSiswaCard key={s.siswaId} s={s} isPulangView={activeFilter === "PULANG"}
-                          tempatMagangId={selectedId} tanggal={tanggal} onStatusUpdated={loadRekap} onOpenDokumen={(sw, source) => { setDokumenSiswa(sw); setDokumenSource(source); }} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {filteredSiswa.length > 0 && (
-                  <div className="mt-3 space-y-2 rounded-2xl bg-white px-4 py-3 dark:bg-[#1E293B]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-400 dark:text-slate-500">{tableStart}–{tableEnd} dari {filteredSiswa.length}</span>
-                      <PageSizeToggle value={tablePageSize} onChange={setTablePageSize} />
-                    </div>
-                    {tablePageCount > 1 && (
-                      <div className="flex items-center justify-center gap-1">
-                        <button onClick={() => setTablePage((p) => Math.max(0, p - 1))} disabled={tablePage === 0}
-                          className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-500">
-                          <ChevronLeft size={14} />
-                        </button>
-                        <span className="px-1.5 text-xs font-bold text-slate-500 dark:text-slate-300">{tablePage + 1}/{tablePageCount}</span>
-                        <button onClick={() => setTablePage((p) => Math.min(tablePageCount - 1, p + 1))} disabled={tablePage >= tablePageCount - 1}
-                          className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-500">
-                          <ArrowRight size={14} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+      <AbsensiMobile
+        judul="Absensi PKL"
+        onKembali={() => router.push("/guru/dashboard")}
+        pemilih={selectedTempat?.namaTempat ?? "Tempat PKL"} pilihan={tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))} aktifId={selectedId} onPilih={setSelectedId}
+        tanggal={tanggal}
+        onTanggal={setTanggal}
+        loading={loading}
+        onRefresh={loadRekap}
+        hadirPct={hadirPct}
+        sudahAbsen={sudahAbsen}
+        total={total}
+        filterOptions={filterOptions}
+        activeFilter={activeFilter}
+        onFilter={setActiveFilter}
+        cari={cari}
+        onCari={setCari}
+        siswa={filteredSiswa}
+        kunci={(s) => s.siswaId}
+        renderSiswa={(s) => <MobileSiswaCard s={s} isPulangView={activeFilter === "PULANG"} tempatMagangId={selectedId} tanggal={tanggal} onStatusUpdated={loadRekap} onOpenDokumen={(sw, source) => { setDokumenSiswa(sw); setDokumenSource(source); }} />}
+        kosong={siswaList.length === 0 ? "Belum ada siswa PKL di tempat ini" : "Tidak ada siswa yang cocok"}
+        aksi={[{ ikon: CalendarClock, label: "Jadwal Shift", onClick: () => setJadwalOpen(true) }, { ikon: NotebookPen, label: "Dokumentasi", onClick: () => setDokOpen(true) }, { ikon: Download, label: "Unduh", onClick: () => setLaporanOpen(true) }]}
+        belumAbsen={<div className="space-y-2.5"><BelumAbsenPanel siswaList={siswaList} compact /><KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} /></div>}
+        tambahan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
+      />
 
       {typeof document !== "undefined" && createPortal(
         <AnimatePresence>
