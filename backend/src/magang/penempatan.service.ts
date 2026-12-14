@@ -8,7 +8,7 @@ import { todayJakarta } from '../common/utils/jakarta-date.util';
 import { pastikanJenisKelaminCocok } from './jenis-kelamin.util';
 import { AjukanPenempatanDto, AturJadwalPklDto, AturShiftTempatDto, TetapkanGuruDto, UpdatePenempatanDto, VerifikasiInstansiDto } from './dto/create-penempatan.dto';
 import { pastikanKuotaTersedia } from './kuota.util';
-import { ENTRI_KHUSUS_POLA, bacaPola, bacaShiftList, seninDari } from './jadwal-pkl.util';
+import { entriPolaValid, bacaPola, bacaShiftList, seninDari } from './jadwal-pkl.util';
 
 function validasiJam(j: { hadirMulai?: number | null; hadirSelesai?: number | null; pulangMulai?: number | null; pulangSelesai?: number | null }, nama = 'shift') {
   const { hadirMulai, hadirSelesai, pulangMulai, pulangSelesai } = j;
@@ -118,8 +118,8 @@ export class PenempatanService {
       const pola = bacaPola(dto.polaShift);
       if (!pola) throw new BadRequestException('Pola shift mingguan tidak valid');
       const ids = new Set(bacaShiftList(penempatan.tempatMagang.shiftPkl).map((x) => x.id));
-      if (pola.minggu.flat().some((e) => !ENTRI_KHUSUS_POLA.includes(e) && !ids.has(e))) {
-        throw new BadRequestException('Pola memakai shift yang tidak ada di daftar shift instansi');
+      if (pola.minggu.flat().some((e) => !entriPolaValid(e, ids))) {
+        throw new BadRequestException('Pola memakai shift atau jam yang tidak valid');
       }
       polaShift = { minggu: pola.minggu, mulai: seninDari(pola.mulai) };
     }

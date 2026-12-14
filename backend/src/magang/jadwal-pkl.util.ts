@@ -59,6 +59,18 @@ export function bacaPola(v: unknown): PolaShiftPkl | null {
   return { mulai: x.mulai, minggu: minggu as string[][] };
 }
 
+export function bacaEntriJam(entri: string | undefined): Omit<ShiftPkl, 'id'> | null {
+  const m = /^JAM:(\d{1,4})-(\d{1,4})-(\d{1,4})-(\d{1,4})$/.exec(entri ?? '');
+  if (!m) return null;
+  const [a, b, c, d] = m.slice(1).map(Number);
+  if (a > 1439 || b > 1440 || c > 1439 || d > 1440 || a >= b || c >= d) return null;
+  return { nama: `Jam ${labelMenit(a)}–${labelMenit(d)}`, hadirMulai: a, hadirSelesai: b, pulangMulai: c, pulangSelesai: d };
+}
+
+export function entriPolaValid(entri: string, idShift: Set<string>) {
+  return ENTRI_KHUSUS_POLA.includes(entri) || idShift.has(entri) || !!bacaEntriJam(entri);
+}
+
 function hariKe(tanggal: string) {
   const [y, m, d] = tanggal.split('-').map(Number);
   return Date.UTC(y, m - 1, d) / 86400000;
@@ -120,6 +132,8 @@ function jadwalEntri(entri: string | undefined, shiftList: ShiftPkl[], catatan: 
   if (entri === 'BEBAS') return dasar('BEBAS', 'POLA', catatan);
   const s = shiftList.find((x) => x.id === entri);
   if (s) return jadwalDariShift(s, 'POLA', catatan);
+  const jam = bacaEntriJam(entri);
+  if (jam) return jadwalDariShift(jam, 'POLA', catatan);
   return dasar('NORMAL', 'POLA', catatan);
 }
 
@@ -190,7 +204,7 @@ export function ringkasJadwal(j: JadwalPkl) {
 export function labelEntriPola(entri: string | undefined, shiftList: ShiftPkl[]) {
   if (entri === 'LIBUR') return 'Libur';
   if (entri === 'BEBAS') return 'Jam bebas';
-  return shiftList.find((s) => s.id === entri)?.nama ?? 'Normal';
+  return shiftList.find((s) => s.id === entri)?.nama ?? bacaEntriJam(entri)?.nama ?? 'Normal';
 }
 
 export type AturanDokumentasi = { bebas: boolean; mulai: number; selesai: number };

@@ -259,12 +259,55 @@ function DaftarShiftInstansi({ tempat, shifts, onTersimpan }: { tempat: { id: st
   );
 }
 
+const JAM_BAWAAN = [7 * 60, 10 * 60, 15 * 60, 17 * 60];
+
+function bacaJam(e: string): number[] | null {
+  const m = /^JAM:(\d{1,4})-(\d{1,4})-(\d{1,4})-(\d{1,4})$/.exec(e);
+  return m ? m.slice(1).map(Number) : null;
+}
+
+function jamValid(e: string) {
+  const j = bacaJam(e);
+  return !!j && j[0] < j[1] && j[2] < j[3] && j[0] <= 1439 && j[2] <= 1439;
+}
+
+function JamHari({ label, entri, onUbah }: { label: string; entri: string; onUbah: (v: string) => void }) {
+  const j = bacaJam(entri) ?? JAM_BAWAAN;
+  const set = (i: number, v: string) => {
+    const m = dariJam(v);
+    if (m == null) return;
+    onUbah(`JAM:${j.map((x, k) => (k === i ? m : x)).join("-")}`);
+  };
+  const salah = !jamValid(entri);
+  const kolom = (judul: string, a: number, b: number) => (
+    <div className="min-w-0">
+      <p className="mb-1 text-[10.5px] font-bold text-slate-500 dark:text-slate-400">{judul}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1">
+        <TimeInput24 value={keJam(j[a])} onChange={(v) => set(a, v)} className={INPUT_JAM} />
+        <span className="text-[10px] font-bold text-slate-400">s/d</span>
+        <TimeInput24 value={keJam(j[b])} onChange={(v) => set(b, v)} className={INPUT_JAM} />
+      </div>
+    </div>
+  );
+  return (
+    <div className="col-span-full rounded-xl bg-[#7C3AED]/[0.06] p-2.5 dark:bg-[#7C3AED]/15">
+      <p className="mb-2 text-[11px] font-extrabold text-[#5B21B6] dark:text-[#DDD6FE]">Jam {label} <span className="font-bold text-slate-400">(WIB)</span></p>
+      <div className="grid gap-2">
+        {kolom("Absen datang", 0, 1)}
+        {kolom("Absen pulang", 2, 3)}
+      </div>
+      {salah && <p className="mt-1.5 text-[10.5px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">Jam selesai harus setelah jam mulai</p>}
+    </div>
+  );
+}
+
 function PolaEditor({ shifts, minggu, setMinggu, mingguIni, setMingguIni }: {
   shifts: ShiftInstansi[]; minggu: string[][]; setMinggu: (m: string[][]) => void; mingguIni: number; setMingguIni: (n: number) => void;
 }) {
   const opsi = [
     ...shifts.map((s) => ({ value: s.id, label: s.nama })),
     { value: "NORMAL", label: "Normal 07–17" },
+    { value: "JAM", label: "Atur jam…" },
     { value: "BEBAS", label: "Jam bebas" },
     { value: "LIBUR", label: "Libur" },
   ];
@@ -300,12 +343,18 @@ function PolaEditor({ shifts, minggu, setMinggu, mingguIni, setMingguIni }: {
         {HARI.map((h, i) => (
           <div key={h} className="contents">
             <span className="self-center text-xs font-bold text-slate-700 dark:text-slate-300">{h}</span>
-            {minggu.map((m, w) => (
-              <select key={w} value={m[i]} onChange={(e) => ubah(w, i, e.target.value)} aria-label={`${h} minggu ${w + 1}`}
-                className={`w-full rounded-lg border-0 px-2 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C3AED] ${warna(m[i])}`}>
-                {opsi.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            ))}
+            {minggu.map((m, w) => {
+              const jam = bacaJam(m[i]);
+              return (
+                <select key={w} value={jam ? "JAM" : m[i]} onChange={(e) => ubah(w, i, e.target.value === "JAM" ? `JAM:${JAM_BAWAAN.join("-")}` : e.target.value)} aria-label={`${h} minggu ${w + 1}`}
+                  className={`w-full rounded-lg border-0 px-2 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C3AED] ${warna(m[i])}`}>
+                  {opsi.map((o) => <option key={o.value} value={o.value}>{o.value === "JAM" && jam ? `Jam ${keJam(jam[0]).replace(":", ".")}–${keJam(jam[3]).replace(":", ".")}` : o.label}</option>)}
+                </select>
+              );
+            })}
+            {minggu.map((m, w) => (bacaJam(m[i]) ? (
+              <JamHari key={`j${w}`} label={dua ? `${h} · Minggu ${w === 0 ? "A" : "B"}` : h} entri={m[i]} onUbah={(v) => ubah(w, i, v)} />
+            ) : null))}
           </div>
         ))}
       </div>
@@ -323,7 +372,7 @@ function PolaEditor({ shifts, minggu, setMinggu, mingguIni, setMingguIni }: {
         </div>
       )}
       {shifts.length === 0 && (
-        <p className="rounded-xl bg-[#F59E0B]/10 px-3 py-2.5 text-[11px] font-semibold text-[#B45309] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">Tambahkan shift instansi di bawah agar bisa dipilih di pola.</p>
+        <p className="rounded-xl bg-[#7C3AED]/[0.06] px-3 py-2.5 text-[11px] font-semibold text-[#5B21B6] dark:bg-[#7C3AED]/15 dark:text-[#DDD6FE]">Pilih &ldquo;Atur jam…&rdquo; untuk mengisi jam hari tertentu, atau tambahkan shift instansi di bawah.</p>
       )}
     </div>
   );
@@ -342,7 +391,7 @@ function Editor({ baris, rekan, onBatal, onTersimpan, onShiftTempat }: {
   const [minggu, setMinggu] = useState<string[][]>(() => {
     const p = baris.polaShift;
     const awal = p?.minggu?.length ? p.minggu : [["NORMAL", "NORMAL", "NORMAL", "NORMAL", "NORMAL", "LIBUR", "LIBUR"]];
-    return awal.map((m) => m.map((e) => (["NORMAL", "LIBUR", "BEBAS"].includes(e) || idShift.has(e) ? e : "NORMAL")));
+    return awal.map((m) => m.map((e) => (["NORMAL", "LIBUR", "BEBAS"].includes(e) || idShift.has(e) || bacaJam(e) ? e : "NORMAL")));
   });
   const [mingguIni, setMingguIni] = useState(() => (baris.polaShift?.minggu?.length ? indeksMinggu(baris.polaShift, hariIniJakarta()) : 0));
   const [bolehPilih, setBolehPilih] = useState(baris.bolehPilihShift);
@@ -357,6 +406,7 @@ function Editor({ baris, rekan, onBatal, onTersimpan, onShiftTempat }: {
   async function kirim() {
     setGalat("");
     if (mode === "KHUSUS" && menit.some((m) => m == null)) { setGalat("Lengkapi keempat jam shift."); return; }
+    if (mode === "POLA" && minggu.flat().some((e) => bacaJam(e) && !jamValid(e))) { setGalat("Periksa jam pada pola: jam selesai harus setelah jam mulai."); return; }
     if (bolehPilih && shifts.length === 0) { setGalat("Tambahkan dan simpan daftar shift instansi dulu agar siswa bisa memilih shift."); return; }
     setSimpan(true);
     try {
