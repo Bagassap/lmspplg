@@ -30,7 +30,7 @@ module.exports = {
         NODE_ENV: "production",
         PORT: "3000",
       },
-      max_memory_restart: "400M",
+      max_memory_restart: "1024M",
       out_file: path.join(ROOT, "logs", "lms-frontend.out.log"),
       error_file: path.join(ROOT, "logs", "lms-frontend.err.log"),
       time: true,
