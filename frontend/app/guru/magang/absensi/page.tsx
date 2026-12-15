@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Briefcase, ChevronLeft, Eye, X, Users, FileText, Download, Bell, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
+import { Briefcase, ChevronLeft, Eye, X, Users, FileText, Download, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
@@ -28,72 +28,6 @@ import { AppEmpty } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { AppStatusSheet } from "@/components/app/AppUI";
 import { namaSiswa } from "@/lib/nama";
-
-function KirimPengingatCard({ tempatMagangId, tanggal, siswaList, bold }: { tempatMagangId: string; tanggal: string; siswaList: SiswaAbsensi[]; bold?: boolean }) {
-  const app = useIsAppMode();
-  const toast = useToast();
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const belum = siswaList.filter((s) => !s.status || s.status === "ALPA");
-
-  async function kirim() {
-    if (belum.length === 0 || sending) return;
-    setSending(true);
-    try {
-      const res = await fetch("/api/magang/absensi/kirim-pengingat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tempatMagangId, tanggal }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) { toast.error("Gagal mengirim pengingat", data?.message ?? ""); return; }
-
-      const text = belum.map((s, i) => `${i + 1}. ${s.nama}${s.nis ? ` (${s.nis})` : ""}`).join("\n");
-      try { await navigator.clipboard.writeText(text); } catch {}
-
-      setSent(true);
-      toast.success("Pengingat terkirim!", `Notifikasi masuk ke ${data.count} siswa · daftar nama juga disalin untuk WA`);
-      setTimeout(() => setSent(false), 2000);
-    } catch {
-      toast.error("Server tidak dapat dijangkau", "");
-    } finally {
-      setSending(false);
-    }
-  }
-
-  if (bold) {
-    return (
-      <button type="button" onClick={kirim} disabled={belum.length === 0 || sending}
-        className="flex h-full w-full flex-col justify-between rounded-3xl p-4 text-left transition-transform active:scale-[0.98] disabled:opacity-60"
-        style={{ background: app ? "#F1EDFA" : "#7C3AED" }}>
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-white ${app ? "text-[#3E03B3]" : "text-[#5D900F] dark:text-[#C4B5FD]"}`}>
-          {sent ? <Check size={16} /> : <Bell size={16} />}
-        </span>
-        <div className="mt-2 min-w-0">
-          <p className={`truncate text-sm font-extrabold ${app ? "text-slate-900" : "text-black"}`}>{sent ? "Terkirim!" : "Kirim Pengingat"}</p>
-          <p className={`truncate text-[10.5px] font-semibold ${app ? "text-slate-500" : "text-black/70"}`}>
-            {belum.length > 0 ? `${belum.length} siswa belum absen` : "Semua sudah absen"}
-          </p>
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <button type="button" onClick={kirim} disabled={belum.length === 0 || sending}
-      className="flex h-full w-full items-center gap-2 rounded-2xl bg-slate-100 px-3 py-2.5 text-left transition-all hover:bg-slate-200 disabled:cursor-default disabled:opacity-50 dark:bg-slate-700 dark:hover:bg-slate-600">
-      <span className="icon-tile flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EFE9FD]">
-        {sent ? <Check size={14} /> : <Bell size={14} />}
-      </span>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{sent ? "Terkirim!" : "Kirim Pengingat"}</p>
-        <p className="truncate text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-          {belum.length > 0 ? `${belum.length} siswa belum absen` : "Semua sudah absen"}
-        </p>
-      </div>
-    </button>
-  );
-}
 
 function MobileSiswaCard({
   s, isPulangView, tempatMagangId, tanggal, onStatusUpdated, onOpenDokumen,
@@ -401,7 +335,7 @@ export default function GuruMagangAbsensiPage() {
         renderSiswa={(s) => <MobileSiswaCard s={s} isPulangView={activeFilter === "PULANG"} tempatMagangId={selectedId} tanggal={tanggal} onStatusUpdated={loadRekap} onOpenDokumen={(sw, source) => { setDokumenSiswa(sw); setDokumenSource(source); }} />}
         kosong={siswaList.length === 0 ? "Belum ada siswa PKL di tempat ini" : "Tidak ada siswa yang cocok"}
         aksi={[{ ikon: CalendarClock, label: "Jadwal Shift", onClick: () => setJadwalOpen(true) }, { ikon: NotebookPen, label: "Dokumentasi", onClick: () => setDokOpen(true) }, { ikon: Download, label: "Unduh", onClick: () => setLaporanOpen(true) }]}
-        belumAbsen={<div className="space-y-2.5"><BelumAbsenPanel siswaList={siswaList} compact /><KirimPengingatCard tempatMagangId={selectedId} tanggal={tanggal} siswaList={siswaList} /></div>}
+        belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
         tambahan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
       />
 

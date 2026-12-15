@@ -84,7 +84,7 @@ export function LoginCard() {
             <h1 className="mt-0.5 text-xl font-bold leading-[1.2] tracking-wide text-slate-800 sm:text-[1.75rem] sm:text-white dark:text-white">
               Sistem
               <br />
-              <span className="text-slate-600 sm:text-[#F1EDFA] dark:text-slate-300">Pembelajaran</span>
+              <span className="text-slate-900 dark:text-slate-300 sm:text-[#14052F] sm:dark:text-[#14052F]">Pembelajaran</span>
             </h1>
 
             <div
