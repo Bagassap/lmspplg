@@ -936,17 +936,23 @@ model InstrukturPkl {
 }
 
 model PengaturanSistem {
-  id                    String   @id
-  magangAktif           Boolean  @default(false)
-  ukkAktif              Boolean  @default(false)
+  id                    String    @id
+  magangAktif           Boolean   @default(false)
+  ukkAktif              Boolean   @default(false)
   ukkDriveLink          String?
   aspekPenilaianPkl     Json?
   komponenUjiPkl        Json?
-  absensiHarianXIIAktif Boolean  @default(true)
-  dokumentasiBebas      Boolean  @default(false)
-  dokumentasiMulai      Int      @default(660)
-  dokumentasiSelesai    Int      @default(780)
-  updatedAt             DateTime @updatedAt
+  absensiHarianXIIAktif Boolean   @default(true)
+  dokumentasiBebas      Boolean   @default(false)
+  dokumentasiMulai      Int       @default(660)
+  dokumentasiSelesai    Int       @default(780)
+  magangDibuka          DateTime?
+  magangMulai           DateTime? @db.Date
+  magangSelesai         DateTime? @db.Date
+  ukkDibuka             DateTime?
+  ukkMulai              DateTime? @db.Date
+  ukkSelesai            DateTime? @db.Date
+  updatedAt             DateTime  @updatedAt
 
   @@map("pengaturan_sistem")
 }
