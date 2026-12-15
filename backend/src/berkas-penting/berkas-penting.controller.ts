@@ -18,6 +18,14 @@ const EKSTENSI = [
   '.mp4', '.mp3', '.wav',
 ];
 
+const MIME_PRATINJAU: Record<string, string> = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+  mp4: 'video/mp4', mp3: 'audio/mpeg', wav: 'audio/wav',
+  txt: 'text/plain; charset=utf-8', csv: 'text/plain; charset=utf-8',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
 const storage = diskStorage({
   destination: (_req, _file, cb) => {
     fs.mkdirSync(DIR_BERKAS_PENTING, { recursive: true });
@@ -88,6 +96,22 @@ export class BerkasPentingController {
       'Content-Length': String(fs.statSync(b.lokasi).size),
       'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(b.nama)}`,
       'X-Content-Type-Options': 'nosniff',
+    });
+    fs.createReadStream(b.lokasi).pipe(res);
+  }
+
+  @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
+  @Get(':id/lihat')
+  async lihat(@Request() req: any, @Param('id') id: string, @Res() res: Response) {
+    const b = await this.service.ambilUntukUnduh(req.user, id, false);
+    const ascii = b.nama.replace(/[^\x20-\x7E]+/g, '_').replace(/"/g, '');
+    res.set({
+      'Content-Type': MIME_PRATINJAU[b.ext] ?? 'application/octet-stream',
+      'Content-Length': String(fs.statSync(b.lokasi).size),
+      'Content-Disposition': `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(b.nama)}`,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'",
+      'Cache-Control': 'private, max-age=300',
     });
     fs.createReadStream(b.lokasi).pipe(res);
   }

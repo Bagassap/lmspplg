@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ChevronRight, CloudUpload, Download, File as FileIcon, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo,
+  ChevronRight, CloudUpload, Download, Eye, File as FileIcon, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo,
   Folder, FolderOpen, FolderPlus, HardDrive, LayoutGrid, List, Loader2, Lock, Palette, Pencil, Presentation, Search, Settings2, Trash2, UserRound, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { KartuSamping } from "@/components/shared/PanelDesktop";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
+import { PratinjauBerkas } from "./PratinjauBerkas";
 
 const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 const EKSTENSI = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.odt,.ods,.odp,.rtf,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.psd,.ai,.cdr,.fig,.xd,.sketch,.eps,.mp4,.mp3,.wav,.jfif,image/jpeg,image/png,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed,application/x-rar,application/x-7z-compressed";
@@ -107,6 +108,7 @@ function TombolUnduh({ id, kecil = false }: { id: string; kecil?: boolean }) {
 
 export function KartuBerkasPenting({ onBuka, versi }: { onBuka: (folderId?: string) => void; versi: number }) {
   const [data, setData] = useState<Ringkasan | null>(null);
+  const [lihat, setLihat] = useState<BerkasItem | null>(null);
   const canManage = !!data?.bisaKelola;
 
   useEffect(() => {
@@ -155,7 +157,8 @@ export function KartuBerkasPenting({ onBuka, versi }: { onBuka: (folderId?: stri
             {data.terbaru.length === 0 ? (
               <p className="py-4 text-center text-xs font-semibold text-slate-400">{canManage ? "Belum ada berkas. Unggah berkas penting untuk siswa." : "Belum ada berkas"}</p>
             ) : data.terbaru.slice(0, 4).map((b) => (
-              <div key={b.id} className="flex items-center gap-2.5 rounded-2xl px-1.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/40">
+              <div key={b.id} role="button" tabIndex={0} onClick={() => setLihat(b)} onKeyDown={(e) => { if (e.key === "Enter") setLihat(b); }}
+                className="flex cursor-pointer items-center gap-2.5 rounded-2xl px-1.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/40">
                 <IkonBerkas ext={b.ext} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
@@ -173,6 +176,7 @@ export function KartuBerkasPenting({ onBuka, versi }: { onBuka: (folderId?: stri
           </button>
         </>
       )}
+      {lihat && <PratinjauBerkas berkas={lihat} keterangan={`${fmtUkuran(lihat.ukuran)} · ${fmtTanggal(lihat.createdAt)}`} onClose={() => setLihat(null)} />}
     </KartuSamping>
   );
 }
@@ -335,6 +339,7 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
   const [tampilan, setTampilan] = useState<"grid" | "list">("grid");
   const [antrean, setAntrean] = useState<Antrean[]>([]);
   const [seret, setSeret] = useState(false);
+  const [lihat, setLihat] = useState<BerkasItem | null>(null);
   const [dialog, setDialog] = useState<null | { jenis: "folder-baru" } | { jenis: "ubah-folder"; f: { id: string; nama: string; pengumpulan: boolean; batas: string | null } } | { jenis: "ubah-berkas"; b: BerkasItem }>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -369,10 +374,10 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !dialog) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !dialog && !lihat) onClose(); };
     window.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
-  }, [dialog, onClose]);
+  }, [dialog, lihat, onClose]);
 
   function buka(id: string | null) {
     setCari("");
@@ -753,7 +758,9 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                         return (
                           <div key={b.id} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
                             <div className="relative flex h-28 items-center justify-center" style={{ background: `${g.warna}12` }}>
-                              <g.ikon size={40} style={{ color: g.warna }} />
+                              <button type="button" onClick={() => setLihat(b)} aria-label={`Lihat ${b.nama}`} className="absolute inset-0 flex items-center justify-center">
+                                <g.ikon size={40} style={{ color: g.warna }} />
+                              </button>
                               <span className="absolute left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase" style={{ background: `${g.warna}22`, color: g.warna }}>{b.ext || "file"}</span>
                               {b.bisaHapus && (
                                 <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
@@ -765,14 +772,20 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                               )}
                             </div>
                             <div className="flex flex-1 flex-col p-3">
-                              <p className="line-clamp-2 text-[13px] font-bold leading-snug text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
+                              <button type="button" onClick={() => setLihat(b)} className="line-clamp-2 text-left text-[13px] font-bold leading-snug text-slate-800 hover:text-[#6D28D9] dark:text-slate-100" title={b.nama}>{b.nama}</button>
                               <p className="mt-1 text-[11px] font-semibold text-slate-400">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
                               {staf && !siswaAktif && b.uploader?.role === "SISWA" && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]"><UserRound size={10} className="shrink-0" /><span className="truncate">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</span></p>}
                               {cariAktif && b.folder && <p className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]"><Folder size={10} />{b.folder.nama}</p>}
-                              <div className="mt-auto pt-2.5"><a href={urlUnduh(b.id)} download
-                                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 text-xs font-bold text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-                                <Download size={13} /> Unduh
-                              </a></div>
+                              <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 pt-2.5">
+                                <button type="button" onClick={() => setLihat(b)}
+                                  className="flex h-8 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white" style={{ background: GRADIEN }}>
+                                  <Eye size={13} /> Lihat
+                                </button>
+                                <a href={urlUnduh(b.id)} download aria-label="Unduh" title="Unduh"
+                                  className="flex h-8 w-9 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] transition-colors hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+                                  <Download size={13} />
+                                </a>
+                              </div>
                             </div>
                           </div>
                         );
@@ -781,14 +794,14 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                   ) : (
                     <div className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#1E293B]">
                       <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto] gap-3 border-b border-slate-100 px-4 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:border-slate-700/60 lg:grid">
-                        <span>Nama</span><span>Ukuran</span><span>Diunggah</span><span>Unduhan</span><span className="w-[6.5rem]" />
+                        <span>Nama</span><span>Ukuran</span><span>Diunggah</span><span>Unduhan</span><span className="w-[9rem]" />
                       </div>
                       {berkasTampil.map((b) => (
                         <div key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 lg:grid-cols-[minmax(0,1fr)_7rem_8rem_5rem_auto]">
                           <div className="flex min-w-0 items-center gap-3">
                             <IkonBerkas ext={b.ext} />
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={b.nama}>{b.nama}</p>
+                              <button type="button" onClick={() => setLihat(b)} className="block max-w-full truncate text-left text-sm font-bold text-slate-800 hover:text-[#6D28D9] dark:text-slate-100" title={b.nama}>{b.nama}</button>
                               <p className="truncate text-[11px] font-semibold text-slate-400 lg:hidden">{fmtUkuran(b.ukuran)} · {fmtTanggal(b.createdAt)}</p>
                               {staf && !siswaAktif && b.uploader?.role === "SISWA" && <p className="truncate text-[10.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">{b.uploader.nama}{b.uploader.kelas ? ` · ${b.uploader.kelas}` : ""}</p>}
                               {cariAktif && b.folder && <p className="hidden truncate text-[10.5px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD] lg:block">{b.folder.nama}</p>}
@@ -797,7 +810,7 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                           <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{fmtUkuran(b.ukuran)}</span>
                           <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{fmtTanggal(b.createdAt)}</span>
                           <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 lg:block">{b.unduhan}×</span>
-                          <div className="flex w-auto items-center justify-end gap-1 lg:w-[6.5rem]">
+                          <div className="flex w-auto items-center justify-end gap-1 lg:w-[9rem]">
                             {b.bisaHapus && (
                               <>
                                 <button type="button" aria-label="Ganti nama" onClick={() => setDialog({ jenis: "ubah-berkas", b })}
@@ -806,6 +819,8 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                                   className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-[#DC2626]/10 hover:text-[#DC2626]"><Trash2 size={13} /></button>
                               </>
                             )}
+                            <button type="button" onClick={() => setLihat(b)} aria-label="Lihat" title="Lihat"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Eye size={14} /></button>
                             <TombolUnduh id={b.id} kecil />
                           </div>
                         </div>
@@ -829,6 +844,10 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
         </div>
       </motion.div>
 
+      {lihat && (
+        <PratinjauBerkas berkas={lihat} onClose={() => setLihat(null)}
+          keterangan={[fmtUkuran(lihat.ukuran), fmtTanggal(lihat.createdAt), lihat.uploader?.role === "SISWA" ? `${lihat.uploader.nama}${lihat.uploader.kelas ? ` · ${lihat.uploader.kelas}` : ""}` : ""].filter(Boolean).join(" · ")} />
+      )}
       {dialog?.jenis === "ubah-berkas" && (
         <DialogNama judul="Ganti Nama Berkas" label="Nama berkas" awal={dialog.b.nama} onBatal={() => setDialog(null)} onSimpan={simpanDialog} />
       )}

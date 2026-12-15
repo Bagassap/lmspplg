@@ -315,7 +315,7 @@ export class BerkasPentingService {
     return { ok: true };
   }
 
-  async ambilUntukUnduh(u: Pengguna, id: string) {
+  async ambilUntukUnduh(u: Pengguna, id: string, hitung = true) {
     const b = await this.prisma.berkasPenting.findUnique({
       where: { id },
       select: { nama: true, fileName: true, path: true, mime: true, ukuran: true, uploaderId: true, uploader: { select: { role: true } } },
@@ -324,9 +324,9 @@ export class BerkasPentingService {
     if (isSiswa(u) && b.uploader.role === 'SISWA' && b.uploaderId !== u.id) throw new NotFoundException('Berkas tidak ditemukan');
     const lokasi = join(DIR_BERKAS_PENTING, b.path);
     if (!fs.existsSync(lokasi)) throw new NotFoundException('Berkas tidak ditemukan di server');
-    await this.prisma.berkasPenting.update({ where: { id }, data: { unduhan: { increment: 1 } } });
+    if (hitung) await this.prisma.berkasPenting.update({ where: { id }, data: { unduhan: { increment: 1 } } });
     const ext = extname(b.fileName);
     const nama = ext && !b.nama.toLowerCase().endsWith(ext.toLowerCase()) ? `${b.nama}${ext}` : b.nama;
-    return { lokasi, nama, mime: b.mime, ukuran: b.ukuran };
+    return { lokasi, nama, mime: b.mime, ukuran: b.ukuran, ext: ext.replace('.', '').toLowerCase() };
   }
 }
