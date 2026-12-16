@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, X, Users, FileText, Download, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
+import { Building2, Eye, X, Users, FileText, Download, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
@@ -142,13 +142,66 @@ function MobileSiswaCard({
   );
 }
 
+function RingkasanInstansi({ rekapAll, onPilih }: { rekapAll: RekapTempat[]; onPilih: (id: string) => void }) {
+  const [hanyaBelum, setHanyaBelum] = useState(false);
+  const baris = rekapAll
+    .map((r) => {
+      const total = r.siswa.length;
+      const sudah = r.siswa.filter((x) => x.status !== null).length;
+      return { id: r.tempatMagangId, nama: r.tempatMagang.namaTempat, total, sudah, belum: total - sudah };
+    })
+    .filter((r) => r.total > 0 && (!hanyaBelum || r.belum > 0))
+    .sort((a, b) => b.belum - a.belum || a.nama.localeCompare(b.nama));
+  const lengkap = rekapAll.filter((r) => r.siswa.length > 0 && r.siswa.every((x) => x.status !== null)).length;
+
+  return (
+    <div className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800">
+      <div className="flex items-center gap-2">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFE9FD] text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><Building2 size={16} /></span>
+        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Per Instansi</p>
+        <span className="shrink-0 text-[11px] font-bold tabular-nums text-slate-400">{lengkap}/{rekapAll.filter((r) => r.siswa.length > 0).length} lengkap</span>
+      </div>
+      <div className="mt-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900/60">
+        {[false, true].map((v) => (
+          <button key={String(v)} type="button" data-keep-style onClick={() => setHanyaBelum(v)}
+            className={`flex-1 rounded-lg py-1.5 text-[11px] font-bold ${hanyaBelum === v ? "bg-[#3E03B3] text-white" : "text-slate-500 dark:text-slate-400"}`}>
+            {v ? "Ada yang belum" : "Semua"}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 max-h-[26rem] space-y-1 overflow-y-auto">
+        {baris.length === 0 && <p className="py-6 text-center text-xs font-semibold text-slate-400">Semua instansi sudah lengkap</p>}
+        {baris.map((r) => (
+          <button key={r.id} type="button" onClick={() => onPilih(r.id)}
+            className="w-full rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-[#F1EDFA] dark:hover:bg-slate-700">
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-slate-800 dark:text-slate-100">{r.nama}</p>
+              {r.belum > 0
+                ? <span className="shrink-0 rounded-md bg-[#3E03B3]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">{r.belum} belum</span>
+                : <span className="shrink-0 rounded-md bg-[#22A06B]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#15803D] dark:text-[#86EFAC]">Lengkap</span>}
+            </div>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                <span className="block h-full rounded-full bg-[#7C3AED]" style={{ width: `${r.total ? (r.sudah / r.total) * 100 : 0}%` }} />
+              </span>
+              <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-400">{r.sudah}/{r.total}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const SEMUA = "semua";
+
 export default function AdminMagangAbsensiPage() {
   const router = useRouter();
   const toast = useToast();
   const [jadwalOpen, setJadwalOpen] = useState(false);
   const [dokOpen, setDokOpen] = useState(false);
   const [tempatList, setTempatList] = useState<TempatMagang[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
+  const [selectedId, setSelectedId] = useState<string>(SEMUA);
   const [tanggal, setTanggal] = useState(() => todayJakarta());
   const exportRange = useExportRange(tanggal);
   const [rekapAll, setRekapAll] = useState<RekapTempat[]>([]);
@@ -189,10 +242,18 @@ export default function AdminMagangAbsensiPage() {
 
   useEffect(() => { setTablePage(0); }, [selectedId, tanggal, activeFilter, tablePageSize, cari]);
 
-  const selected = rekapAll.find((r) => r.tempatMagangId === selectedId) ?? null;
-  const siswaList = selected?.siswa ?? [];
-  const rekap = selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
-  const pulangCount = selected?.pulangCount ?? 0;
+  const semua = selectedId === SEMUA;
+  const selected = semua ? null : rekapAll.find((r) => r.tempatMagangId === selectedId) ?? null;
+  const siswaSemua = rekapAll
+    .flatMap((r) => r.siswa.map((s) => ({ ...s, tempatMagangId: r.tempatMagangId, namaTempat: r.tempatMagang.namaTempat })))
+    .sort((a, b) => Number(a.status !== null) - Number(b.status !== null) || a.nama.localeCompare(b.nama));
+  const siswaList = semua ? siswaSemua : selected?.siswa ?? [];
+  const rekap = semua
+    ? rekapAll.reduce((acc, r) => ({ HADIR: acc.HADIR + r.rekap.HADIR, IZIN: acc.IZIN + r.rekap.IZIN, SAKIT: acc.SAKIT + r.rekap.SAKIT, ALPA: acc.ALPA + r.rekap.ALPA }), { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 })
+    : selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
+  const pulangCount = semua ? rekapAll.reduce((n, r) => n + r.pulangCount, 0) : selected?.pulangCount ?? 0;
+  const tempatId = semua ? "" : selectedId;
+  const namaPilihan = semua ? "Semua Instansi" : selected?.tempatMagang.namaTempat ?? "Pilih tempat PKL";
   const total = siswaList.length;
   const sudahAbsen = siswaList.filter((s) => s.status !== null).length;
 
@@ -214,7 +275,7 @@ export default function AdminMagangAbsensiPage() {
       : siswaList.filter((s) => s.status === activeFilter);
   const kataCari = cari.toLowerCase();
   const filteredSiswa = kataCari
-    ? statusSiswa.filter((s) => s.nama.toLowerCase().includes(kataCari) || (s.nis ?? "").toLowerCase().includes(kataCari))
+    ? statusSiswa.filter((s) => s.nama.toLowerCase().includes(kataCari) || (s.nis ?? "").toLowerCase().includes(kataCari) || (s.namaTempat ?? "").toLowerCase().includes(kataCari))
     : statusSiswa;
   const { pageItems: pagedSiswa, pageCount: tablePageCount, start: tableStart, end: tableEnd } = paginate(filteredSiswa, tablePage, tablePageSize);
 
@@ -244,13 +305,13 @@ export default function AdminMagangAbsensiPage() {
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-4 text-xs font-bold text-[#5B21B6] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
                 <NotebookPen size={14} /> Dokumentasi
               </button>
-              <UnduhLaporanButton sumber="pkl" tanggal={tanggal} kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat ?? "Tempat"} siswaList={siswaList} />
+              {!semua && <UnduhLaporanButton sumber="pkl" tanggal={tanggal} kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat ?? "Tempat"} siswaList={siswaList} />}
               <button type="button" onClick={loadRekap} disabled={loading}
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
                 <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
               </button>
             </>}
-          kelasOptions={tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))}
+          kelasOptions={[{ id: SEMUA, nama: "Semua Instansi" }, ...tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))]}
           selectedId={selectedId}
           onKelas={setSelectedId}
           tanggal={tanggal}
@@ -275,13 +336,13 @@ export default function AdminMagangAbsensiPage() {
               tablePageSize={tablePageSize}
               setTablePageSize={setTablePageSize}
               onOpenDokumen={(s, source) => { setDokumenSiswa(s); setDokumenSource(source); }}
-              tempatMagangId={selectedId}
+              tempatMagangId={tempatId}
               tanggal={tanggal}
               onStatusUpdated={loadRekap}
             />
           }
           statistik={{ total, hadir: rekap.HADIR, izin: rekap.IZIN, sakit: rekap.SAKIT, alpa: rekap.ALPA, pulang: pulangCount, sudahAbsen }}
-          samping={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat} sumber="pkl" ringkas />}
+          samping={semua ? <RingkasanInstansi rekapAll={rekapAll} onPilih={setSelectedId} /> : <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat} sumber="pkl" ringkas />}
           ikutIsi
         />
       </div>
@@ -289,7 +350,7 @@ export default function AdminMagangAbsensiPage() {
       <AbsensiMobile
         judul="Absensi PKL"
         onKembali={() => router.push("/admin/dashboard")}
-        pemilih={selected ? selected.tempatMagang.namaTempat : "Pilih tempat PKL"} onPemilih={() => setTempatPickerOpen(true)}
+        pemilih={namaPilihan} onPemilih={() => setTempatPickerOpen(true)}
         tanggal={tanggal}
         onTanggal={setTanggal}
         loading={loading}
@@ -304,11 +365,11 @@ export default function AdminMagangAbsensiPage() {
         onCari={setCari}
         siswa={filteredSiswa}
         kunci={(s) => s.siswaId}
-        renderSiswa={(s) => <MobileSiswaCard s={s} isPulangView={activeFilter === "PULANG"} tempatMagangId={selectedId} tanggal={tanggal} onStatusUpdated={loadRekap} onOpenDokumen={(sw, source) => { setDokumenSiswa(sw); setDokumenSource(source); }} />}
-        kosong={siswaList.length === 0 ? "Belum ada siswa PKL di tempat ini" : "Tidak ada siswa yang cocok"}
-        aksi={[{ ikon: CalendarClock, label: "Jadwal Shift", onClick: () => setJadwalOpen(true) }, { ikon: NotebookPen, label: "Dokumentasi", onClick: () => setDokOpen(true) }, { ikon: Download, label: "Unduh", onClick: () => setLaporanOpen(true) }]}
+        renderSiswa={(s) => <MobileSiswaCard s={s} isPulangView={activeFilter === "PULANG"} tempatMagangId={s.tempatMagangId ?? tempatId} tanggal={tanggal} onStatusUpdated={loadRekap} onOpenDokumen={(sw, source) => { setDokumenSiswa(sw); setDokumenSource(source); }} />}
+        kosong={siswaList.length === 0 ? (semua ? "Belum ada siswa PKL aktif" : "Belum ada siswa PKL di tempat ini") : "Tidak ada siswa yang cocok"}
+        aksi={[{ ikon: CalendarClock, label: "Jadwal Shift", onClick: () => setJadwalOpen(true) }, { ikon: NotebookPen, label: "Dokumentasi", onClick: () => setDokOpen(true) }, ...(semua ? [] : [{ ikon: Download, label: "Unduh", onClick: () => setLaporanOpen(true) }])]}
         belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
-        tambahan={<LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat} sumber="pkl" cta />}
+        tambahan={semua ? <RingkasanInstansi rekapAll={rekapAll} onPilih={setSelectedId} /> : <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selected?.tempatMagang.namaTempat} sumber="pkl" cta />}
       />
       {typeof document !== "undefined" && createPortal(
         <AnimatePresence>
@@ -329,6 +390,18 @@ export default function AdminMagangAbsensiPage() {
                   </button>
                 </div>
                 <div className="mt-2 overflow-y-auto px-3 pb-5">
+                  <button type="button"
+                    onClick={() => { setSelectedId(SEMUA); setTempatPickerOpen(false); }}
+                    className="flex w-full items-center justify-between rounded-2xl px-3 py-3 text-left transition-colors"
+                    style={semua ? { background: "#F1EDFA" } : undefined}>
+                    <div className="min-w-0">
+                      <p className={`truncate text-sm font-bold ${semua ? "" : "text-slate-800 dark:text-slate-100"}`} style={semua ? { color: "#3E03B3" } : undefined}>Semua Instansi</p>
+                      <p className="truncate text-[11px] text-slate-400">{siswaSemua.filter((x) => x.status !== null).length}/{siswaSemua.length} sudah absen · {siswaSemua.filter((x) => x.status === null).length} belum</p>
+                    </div>
+                    <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${semua ? "bg-[#F1EDFA] text-[#3E03B3] dark:bg-slate-700 dark:text-[#C4B5FD]" : "bg-white text-slate-500 dark:bg-slate-800 dark:text-slate-300"}`}>
+                      {siswaSemua.length > 0 ? Math.round((siswaSemua.filter((x) => x.status === "HADIR").length / siswaSemua.length) * 100) : 0}%
+                    </span>
+                  </button>
                   {tempatList.map((t) => {
                     const s = tempatStat(t);
                     const isSelected = t.id === selectedId;
@@ -429,8 +502,8 @@ export default function AdminMagangAbsensiPage() {
           <DokumenModal siswa={dokumenSiswa} tanggal={tanggal} kelas={selected?.tempatMagang.namaTempat ?? ""} source={dokumenSource} onClose={() => setDokumenSiswa(null)} />
         )}
       </AnimatePresence>
-      {jadwalOpen && <JadwalShiftModal tempatId={selectedId || undefined} onClose={() => { setJadwalOpen(false); loadRekap(); }} />}
-      {dokOpen && <DokumentasiProjectModal tempatId={selectedId || undefined} onClose={() => setDokOpen(false)} />}
+      {jadwalOpen && <JadwalShiftModal tempatId={tempatId || undefined} onClose={() => { setJadwalOpen(false); loadRekap(); }} />}
+      {dokOpen && <DokumentasiProjectModal tempatId={tempatId || undefined} onClose={() => setDokOpen(false)} />}
     </>
   );
 }
