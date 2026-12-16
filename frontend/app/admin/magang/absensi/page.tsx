@@ -5,12 +5,13 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Building2, Eye, X, Users, FileText, Download, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
+import { Eye, X, Users, FileText, Download, Check, RefreshCw, CalendarClock, NotebookPen } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { DokumenModal } from "@/components/absensi-harian/DokumenModal";
 import { BelumAbsenPanel } from "@/components/absensi-harian/BelumAbsenPanel";
 import { LaporanSeringTidakHadir } from "@/components/absensi-harian/LaporanSeringTidakHadir";
 import { AbsensiMagangTable } from "@/components/absensi-magang/AbsensiMagangTable";
+import { RingkasanInstansi, SEMUA_INSTANSI as SEMUA, gabungSemuaInstansi } from "@/components/absensi-magang/RingkasanInstansi";
 import { AbsensiDesktopShell } from "@/components/absensi-harian/AbsensiDesktopShell";
 import { UnduhLaporanButton } from "@/components/absensi-harian/UnduhLaporanButton";
 import { JadwalShiftModal } from "@/components/absensi-magang/JadwalShiftModal";
@@ -142,58 +143,6 @@ function MobileSiswaCard({
   );
 }
 
-function RingkasanInstansi({ rekapAll, onPilih }: { rekapAll: RekapTempat[]; onPilih: (id: string) => void }) {
-  const [hanyaBelum, setHanyaBelum] = useState(false);
-  const baris = rekapAll
-    .map((r) => {
-      const total = r.siswa.length;
-      const sudah = r.siswa.filter((x) => x.status !== null).length;
-      return { id: r.tempatMagangId, nama: r.tempatMagang.namaTempat, total, sudah, belum: total - sudah };
-    })
-    .filter((r) => r.total > 0 && (!hanyaBelum || r.belum > 0))
-    .sort((a, b) => b.belum - a.belum || a.nama.localeCompare(b.nama));
-  const lengkap = rekapAll.filter((r) => r.siswa.length > 0 && r.siswa.every((x) => x.status !== null)).length;
-
-  return (
-    <div className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-800">
-      <div className="flex items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFE9FD] text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]"><Building2 size={16} /></span>
-        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Per Instansi</p>
-        <span className="shrink-0 text-[11px] font-bold tabular-nums text-slate-400">{lengkap}/{rekapAll.filter((r) => r.siswa.length > 0).length} lengkap</span>
-      </div>
-      <div className="mt-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900/60">
-        {[false, true].map((v) => (
-          <button key={String(v)} type="button" data-keep-style onClick={() => setHanyaBelum(v)}
-            className={`flex-1 rounded-lg py-1.5 text-[11px] font-bold ${hanyaBelum === v ? "bg-[#3E03B3] text-white" : "text-slate-500 dark:text-slate-400"}`}>
-            {v ? "Ada yang belum" : "Semua"}
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 max-h-[26rem] space-y-1 overflow-y-auto">
-        {baris.length === 0 && <p className="py-6 text-center text-xs font-semibold text-slate-400">Semua instansi sudah lengkap</p>}
-        {baris.map((r) => (
-          <button key={r.id} type="button" onClick={() => onPilih(r.id)}
-            className="w-full rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-[#F1EDFA] dark:hover:bg-slate-700">
-            <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-slate-800 dark:text-slate-100">{r.nama}</p>
-              {r.belum > 0
-                ? <span className="shrink-0 rounded-md bg-[#3E03B3]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#3E03B3] dark:bg-[#3E03B3]/30 dark:text-[#C4B5FD]">{r.belum} belum</span>
-                : <span className="shrink-0 rounded-md bg-[#22A06B]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#15803D] dark:text-[#86EFAC]">Lengkap</span>}
-            </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <span className="block h-full rounded-full bg-[#7C3AED]" style={{ width: `${r.total ? (r.sudah / r.total) * 100 : 0}%` }} />
-              </span>
-              <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-400">{r.sudah}/{r.total}</span>
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const SEMUA = "semua";
 
 export default function AdminMagangAbsensiPage() {
   const router = useRouter();
@@ -244,14 +193,11 @@ export default function AdminMagangAbsensiPage() {
 
   const semua = selectedId === SEMUA;
   const selected = semua ? null : rekapAll.find((r) => r.tempatMagangId === selectedId) ?? null;
-  const siswaSemua = rekapAll
-    .flatMap((r) => r.siswa.map((s) => ({ ...s, tempatMagangId: r.tempatMagangId, namaTempat: r.tempatMagang.namaTempat })))
-    .sort((a, b) => Number(a.status !== null) - Number(b.status !== null) || a.nama.localeCompare(b.nama));
+  const gabung = gabungSemuaInstansi(rekapAll);
+  const siswaSemua = gabung.siswa;
   const siswaList = semua ? siswaSemua : selected?.siswa ?? [];
-  const rekap = semua
-    ? rekapAll.reduce((acc, r) => ({ HADIR: acc.HADIR + r.rekap.HADIR, IZIN: acc.IZIN + r.rekap.IZIN, SAKIT: acc.SAKIT + r.rekap.SAKIT, ALPA: acc.ALPA + r.rekap.ALPA }), { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 })
-    : selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
-  const pulangCount = semua ? rekapAll.reduce((n, r) => n + r.pulangCount, 0) : selected?.pulangCount ?? 0;
+  const rekap = semua ? gabung.rekap : selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
+  const pulangCount = semua ? gabung.pulangCount : selected?.pulangCount ?? 0;
   const tempatId = semua ? "" : selectedId;
   const namaPilihan = semua ? "Semua Instansi" : selected?.tempatMagang.namaTempat ?? "Pilih tempat PKL";
   const total = siswaList.length;
