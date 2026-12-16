@@ -291,6 +291,7 @@ model FolderBerkas {
   anak        FolderBerkas[]  @relation("FolderAnak")
   berkas      BerkasPenting[]
   pengumpulan Boolean         @default(false)
+  jenisPengumpulan String     @default("BERKAS")
   batas       DateTime?
   pembuatId   String?
   pembuat     User?           @relation(fields: [pembuatId], references: [id], onDelete: SetNull)
@@ -308,6 +309,7 @@ model BerkasPenting {
   path       String
   mime       String
   ukuran     Int
+  link       String?
   unduhan    Int           @default(0)
   folderId   String?
   folder     FolderBerkas? @relation(fields: [folderId], references: [id], onDelete: Cascade)
