@@ -82,6 +82,7 @@ model User {
   materiDibuat        Materi[]
   tugasDibuat         Tugas[]
   bankSoal            BankSoal[]
+  kunjunganPkl        KunjunganPkl[]
 
   passwordResetRequests   PasswordResetRequest[] @relation("PasswordResetRequestUser")
   processedPasswordResets PasswordResetRequest[] @relation("PasswordResetRequestProcessor")
@@ -503,6 +504,7 @@ model TempatMagang {
   laporDiri     LaporDiriMagang[]
   laporanAkhir  LaporanAkhirMagang[]
   instrukturPkl InstrukturPkl?
+  kunjunganPkl  KunjunganPkl[]
 
   @@map("tempat_magang")
 }
@@ -1027,4 +1029,25 @@ model LogAktivitas {
   @@index([createdAt])
   @@index([userId])
   @@map("log_aktivitas")
+}
+
+model KunjunganPkl {
+  id             String       @id @default(cuid())
+  tempatMagangId String
+  tempatMagang   TempatMagang @relation(fields: [tempatMagangId], references: [id], onDelete: Cascade)
+  pembuatId      String
+  pembuat        User         @relation(fields: [pembuatId], references: [id], onDelete: Cascade)
+  tanggal        DateTime     @db.Date
+  jenis          String       @default("MONITORING")
+  ditemui        String?
+  siswaIds       Json         @default("[]")
+  temuan         String       @db.Text
+  tindakLanjut   String?      @db.Text
+  foto           Json         @default("[]")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([tempatMagangId])
+  @@index([pembuatId])
+  @@map("kunjungan_pkl")
 }
