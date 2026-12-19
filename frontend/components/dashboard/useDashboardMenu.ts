@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Megaphone, Users, Briefcase,
   FileText,
   Building2, ClipboardCheck, FileBarChart,
-  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList, ClipboardPen, Award, BookOpenCheck,
+  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList, ClipboardPen, Award, BookOpenCheck, CalendarCheck2,
 } from "lucide-react";
 import type { UserPayload } from "@/lib/auth";
 
@@ -25,6 +25,7 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "absensi-harian", href: "/admin/absensi-harian", label: "Absensi Harian", icon: ClipboardCheck },
     { key: "pengumuman",   href: "/admin/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/admin/materi",       label: "Materi",      icon: BookOpen },
+    { key: "rekap-kehadiran", href: "/admin/rekap-kehadiran", label: "Rekap Kehadiran", icon: CalendarCheck2 },
     { key: "nilai",        href: "/admin/nilai",        label: "Buku Nilai",  icon: BookOpenCheck },
     { key: "data-siswa",   href: "/admin/data-siswa",   label: "Data Siswa",  icon: Users },
     {
@@ -46,6 +47,7 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "absensi-harian", href: "/guru/absensi-harian", label: "Absensi Harian", icon: ClipboardCheck },
     { key: "pengumuman",   href: "/guru/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/guru/materi",       label: "Materi & Tugas", icon: BookOpen },
+    { key: "rekap-kehadiran", href: "/guru/rekap-kehadiran", label: "Rekap Kehadiran", icon: CalendarCheck2 },
     { key: "nilai",        href: "/guru/nilai",        label: "Buku Nilai",  icon: BookOpenCheck },
     { key: "data-siswa",   href: "/guru/data-siswa",   label: "Data Siswa",  icon: Users },
     {
