@@ -149,7 +149,7 @@ export class SertifikatPklPdfService {
 
     const xKanan = 518;
     const lebarKanan = 210;
-    const tanggal = tanggalIndo(data.tanggalSelesai ?? hariIniWib());
+    const tanggal = tanggalIndo(data.tanggalSelesai ? new Date(data.tanggalSelesai.getTime() + 7 * 86400000) : hariIniWib());
     doc.font('Isi').fontSize(9).fillColor(TEKS);
     doc.text(`${TEMPAT}, ${tanggal}`, xKanan, yTtd, { width: lebarKanan });
     doc.text('Pimpinan', xKanan, yTtd + 13, { width: lebarKanan });
