@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Briefcase, CalendarClock, Camera, ChevronRight, ClipboardCheck, Clock, FileSpreadsheet, FileText, GraduationCap, Loader2, Save, Settings,
+  Briefcase, CalendarClock, Camera, ChevronRight, ClipboardCheck, Clock, FileSpreadsheet, FileText, GraduationCap, History, Loader2, Save, Settings,
   ShieldCheck, ToggleRight, UserPlus, UsersRound, X, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -15,6 +15,7 @@ import { KelolaGuruModal } from "@/components/akun/KelolaGuruModal";
 import { KelolaAdminModal } from "@/components/akun/KelolaAdminModal";
 import { ImportSiswaModal } from "@/components/akun/ImportSiswaModal";
 import { CreateAccountModal } from "@/components/akun/CreateAccountModal";
+import { LogAktivitasModal } from "@/components/akun/LogAktivitasModal";
 import type { Kelas } from "@/components/absensi-harian/types";
 
 type Pengaturan = { magangAktif: boolean; ukkAktif: boolean; absensiHarianXIIAktif: boolean };
@@ -341,6 +342,8 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
   const [kelolaAdmin, setKelolaAdmin] = useState(false);
   const [impor, setImpor] = useState(false);
   const [buatAkun, setBuatAkun] = useState(false);
+  const [lihatLog, setLihatLog] = useState(false);
+  const tutupLog = useCallback(() => setLihatLog(false), []);
   const [resetTarget, setResetTarget] = useState<TargetAkun | null>(null);
   const [lihatGuru, setLihatGuru] = useState<TargetAkun | null>(null);
 
@@ -442,6 +445,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                 <KartuAkun ikon={ShieldCheck} warna="#7C3AED" judul="Kelola Admin" keterangan="Daftar dan password admin" onClick={() => setKelolaAdmin(true)} />
                 <KartuAkun ikon={FileSpreadsheet} warna="#16A34A" judul="Impor Siswa Massal" keterangan="Tambah banyak siswa dari Excel" onClick={() => setImpor(true)} />
                 <KartuAkun ikon={UserPlus} warna="#F26A3D" judul="Buat Akun" keterangan="Admin, guru, atau siswa baru" onClick={() => setBuatAkun(true)} />
+                <KartuAkun ikon={History} warna="#0F766E" judul="Log Aktivitas" keterangan="Siapa mengubah apa dan kapan" onClick={() => setLihatLog(true)} />
               </div>
             </section>
           )}
@@ -480,6 +484,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
           <ImportSiswaModal open={impor} onClose={() => setImpor(false)} onImported={muatKelas} />
           <CreateAccountModal open={buatAkun} kelasList={kelasList.map((k) => ({ id: k.id, nama: k.nama }))}
             onClose={() => setBuatAkun(false)} onCreated={muatKelas} />
+          <LogAktivitasModal open={lihatLog} onClose={tutupLog} />
         </>
       )}
 

@@ -22,6 +22,7 @@ import { MapelModule } from './mapel/mapel.module';
 import { MagangModule } from './magang/magang.module';
 import { PengaturanModule } from './pengaturan/pengaturan.module';
 import { NilaiModule } from './nilai/nilai.module';
+import { LogAktivitasModule } from './log-aktivitas/log-aktivitas.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { NilaiModule } from './nilai/nilai.module';
     MagangModule,
     PengaturanModule,
     NilaiModule,
+    LogAktivitasModule,
   ],
   controllers: [AppController],
   providers: [AppService],
