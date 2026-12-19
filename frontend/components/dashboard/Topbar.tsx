@@ -78,6 +78,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { href: "/admin/magang/monitoring",    label: "Monitoring PKL",     desc: "Pantau perkembangan PKL",       icon: Briefcase,       roles: ["ADMIN"] },
   { href: "/admin/magang/rekap",         label: "Rekap & Laporan",    desc: "Rekapitulasi PKL",              icon: FileText,        roles: ["ADMIN"] },
   { href: "/admin/magang/penilaian",     label: "Penilaian PKL",      desc: "Nilai PKL dari instansi",       icon: FileText,        roles: ["ADMIN"] },
+  { href: "/admin/magang/sertifikat",    label: "Sertifikat PKL",     desc: "Nomor dan cetak sertifikat PKL", icon: FileText,        roles: ["ADMIN"] },
   { href: "/admin/ujian-ukk/jadwal",     label: "Jadwal UKK",         desc: "Jadwal ujian kompetensi",       icon: Calendar,        roles: ["ADMIN"] },
   { href: "/admin/ujian-ukk/soal",       label: "Soal UKK",           desc: "Berkas soal ujian",             icon: FileText,        roles: ["ADMIN"] },
   { href: "/guru/dashboard",             label: "Dashboard",          desc: "Ringkasan aktivitas",           icon: LayoutDashboard, roles: ["GURU"] },
@@ -90,6 +91,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { href: "/siswa/pengumuman",           label: "Pengumuman",         desc: "Pengumuman sekolah",            icon: MessageSquare,   roles: ["SISWA"] },
   { href: "/siswa/profil",               label: "Profil Saya",        desc: "Informasi dan pengaturan akun", icon: UserCircle,      roles: ["SISWA"] },
   { href: "/siswa/magang/penempatan",    label: "Penempatan PKL",     desc: "Pendaftaran dan penempatan PKL",             icon: Briefcase,       roles: ["SISWA"] },
+  { href: "/siswa/magang/sertifikat",    label: "Sertifikat PKL",     desc: "Sertifikat PKL saya",           icon: FileText,        roles: ["SISWA"] },
   { href: "/siswa/magang/absensi",       label: "Absensi PKL",        desc: "Data kehadiran PKL",            icon: CheckCircle2,    roles: ["SISWA"] },
   { href: "/siswa/ujian-ukk/nilai-saya", label: "Nilai Saya",         desc: "Hasil ujian kompetensi",        icon: FileText,        roles: ["SISWA"] },
 ];
@@ -144,6 +146,7 @@ const PURPLE_MOBILE_HEADER_PATHS = new Set([
   "/magang/pendaftaran",
   "/magang/rekap",
   "/magang/penilaian",
+  "/magang/sertifikat",
   "/ujian-ukk/jadwal-soal",
 ]);
 

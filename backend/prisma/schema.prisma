@@ -284,19 +284,19 @@ model Pengumuman {
 }
 
 model FolderBerkas {
-  id          String          @id @default(cuid())
-  nama        String
-  parentId    String?
-  parent      FolderBerkas?   @relation("FolderAnak", fields: [parentId], references: [id], onDelete: Cascade)
-  anak        FolderBerkas[]  @relation("FolderAnak")
-  berkas      BerkasPenting[]
-  pengumpulan Boolean         @default(false)
-  jenisPengumpulan String     @default("BERKAS")
-  batas       DateTime?
-  pembuatId   String?
-  pembuat     User?           @relation(fields: [pembuatId], references: [id], onDelete: SetNull)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id               String          @id @default(cuid())
+  nama             String
+  parentId         String?
+  parent           FolderBerkas?   @relation("FolderAnak", fields: [parentId], references: [id], onDelete: Cascade)
+  anak             FolderBerkas[]  @relation("FolderAnak")
+  berkas           BerkasPenting[]
+  pengumpulan      Boolean         @default(false)
+  jenisPengumpulan String          @default("BERKAS")
+  batas            DateTime?
+  pembuatId        String?
+  pembuat          User?           @relation(fields: [pembuatId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@index([parentId])
   @@map("folder_berkas")
@@ -551,13 +551,14 @@ model PenempatanMagang {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  absensi      AbsensiMagang[]
-  dokumentasi  DokumentasiMagang[]
-  izin         IzinMagang[]
-  laporDiri    LaporDiriMagang[]
-  laporanAkhir LaporanAkhirMagang?
-  penilaianPkl PenilaianPkl?
-  nilaiUjiPkl  NilaiUjiPkl[]
+  absensi       AbsensiMagang[]
+  dokumentasi   DokumentasiMagang[]
+  izin          IzinMagang[]
+  laporDiri     LaporDiriMagang[]
+  laporanAkhir  LaporanAkhirMagang?
+  penilaianPkl  PenilaianPkl?
+  nilaiUjiPkl   NilaiUjiPkl[]
+  sertifikatPkl SertifikatPkl?
 
   @@unique([siswaId, tempatMagangId])
   @@map("penempatan_magang")
@@ -957,4 +958,15 @@ model PengaturanSistem {
   updatedAt             DateTime  @updatedAt
 
   @@map("pengaturan_sistem")
+}
+
+model SertifikatPkl {
+  id           String           @id @default(cuid())
+  penempatanId String           @unique
+  penempatan   PenempatanMagang @relation(fields: [penempatanId], references: [id], onDelete: Cascade)
+  nomor        String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@map("sertifikat_pkl")
 }
