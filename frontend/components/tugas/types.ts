@@ -61,6 +61,10 @@ export type TugasItem = {
   _count?: { submisi: number };
   submisi?: TugasSubmisiItem[];
   soal?: TugasSoalItem[];
+  durasiMenit?: number | null;
+  acakSoal?: boolean;
+  mulaiAt?: string | null;
+  sesi?: { mulaiAt: string; batasAt: string } | null;
 };
 
 export function formatTgl(s: string) {

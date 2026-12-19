@@ -62,4 +62,16 @@ export class UpdateTugasDto {
   @IsString()
   @IsOptional()
   soal?: string;
+
+  @IsString()
+  @IsOptional()
+  durasiMenit?: string;
+
+  @IsString()
+  @IsOptional()
+  acakSoal?: string;
+
+  @IsString()
+  @IsOptional()
+  mulaiAt?: string;
 }

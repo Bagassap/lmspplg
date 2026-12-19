@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Loader2, Upload, File as FileIcon, CalendarClock, Code2, ListChecks, PenLine, Download, Link2 } from "lucide-react";
+import { X, Send, Loader2, Upload, File as FileIcon, CalendarClock, Code2, ListChecks, PenLine, Download, Link2, Timer, PlayCircle, Shuffle, Lock } from "lucide-react";
 import { CodePracticeCanvas } from "@/components/materi/CodePracticeCanvas";
-import type { TugasItem } from "./types";
-import { formatTgl } from "./types";
+import type { TugasItem, TugasSoalItem } from "./types";
+import { formatTgl, formatTglJam } from "./types";
 import { useIsAppMode } from "@/lib/pwaInstall";
 
 function LampiranGuru({ tugas }: { tugas: TugasItem }) {
@@ -235,6 +235,14 @@ function SubmitFileModal({
   );
 }
 
+function sisaWaktu(ms: number) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const j = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const d = t % 60;
+  return `${j ? `${j}:` : ""}${String(m).padStart(j ? 2 : 1, "0")}:${String(d).padStart(2, "0")}`;
+}
+
 function SubmitSoalModal({
   tugas, onClose, onSubmit,
 }: {
@@ -244,19 +252,47 @@ function SubmitSoalModal({
 }) {
   const app = useIsAppMode();
   const isPg = tugas.tipe === "PILIHAN_GANDA";
-  const soalList = tugas.soal ?? [];
+  const kunciDraf = `lms_kuis_${tugas.id}`;
+  const sudahKirim = !!tugas.submisi?.length;
+  const perluMulai = (!!tugas.durasiMenit || !!tugas.mulaiAt || !!tugas.acakSoal) && !tugas.sesi && !sudahKirim;
+  const [soalList, setSoalList] = useState<TugasSoalItem[]>(tugas.soal ?? []);
+  const [batasAt, setBatasAt] = useState<string | null>(tugas.durasiMenit && tugas.sesi ? tugas.sesi.batasAt : null);
+  const [mulai, setMulai] = useState(!perluMulai);
+  const [memulai, setMemulai] = useState(false);
+  const [galatMulai, setGalatMulai] = useState("");
+  const [sekarang, setSekarang] = useState(() => Date.now());
   const prevJawaban = tugas.submisi?.[0]?.jawaban ?? [];
   const [jawaban, setJawaban] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     for (const j of prevJawaban) init[j.soalId] = (isPg ? j.jawabanPilihan : j.jawabanEssay) ?? "";
+    if (!prevJawaban.length && typeof window !== "undefined") {
+      try { Object.assign(init, JSON.parse(localStorage.getItem(kunciDraf) ?? "{}")); } catch {}
+    }
     return init;
   });
   const [catatan, setCatatan] = useState("");
   const [saving, setSaving] = useState(false);
+  const terkirim = useRef(false);
   const warna = app ? "#3E03B3" : isPg ? "#F26A3D" : "#0EA5E9";
   const headTone = app ? "#1E293B" : isPg ? "#0F172A" : "#FFFFFF";
+  const belumDibuka = !!tugas.mulaiAt && new Date(tugas.mulaiAt).getTime() > sekarang;
+  const sisa = batasAt ? new Date(batasAt).getTime() - sekarang : null;
+  const terjawab = soalList.filter((s) => (jawaban[s.id] ?? "").trim()).length;
 
-  async function submit() {
+  useEffect(() => {
+    if (!batasAt && !belumDibuka) return;
+    const t = setInterval(() => setSekarang(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [batasAt, belumDibuka]);
+
+  useEffect(() => {
+    if (!mulai || sudahKirim) return;
+    try { localStorage.setItem(kunciDraf, JSON.stringify(jawaban)); } catch {}
+  }, [jawaban, mulai, sudahKirim, kunciDraf]);
+
+  const submit = useCallback(async () => {
+    if (terkirim.current) return;
+    terkirim.current = true;
     setSaving(true);
     try {
       const fd = new FormData();
@@ -268,11 +304,36 @@ function SubmitSoalModal({
       fd.append("jawaban", JSON.stringify(payload));
       if (catatan.trim()) fd.append("catatan", catatan.trim());
       await onSubmit(fd);
+      try { localStorage.removeItem(kunciDraf); } catch {}
     } finally {
+      terkirim.current = false;
       setSaving(false);
+    }
+  }, [tugas.id, soalList, isPg, jawaban, catatan, onSubmit, kunciDraf]);
+
+  useEffect(() => {
+    if (sisa !== null && sisa <= 0 && mulai && !sudahKirim && soalList.length) void submit();
+  }, [sisa, mulai, sudahKirim, soalList.length, submit]);
+
+  async function mulaiKuis() {
+    setMemulai(true);
+    setGalatMulai("");
+    try {
+      const r = await fetch(`/api/tugas/${encodeURIComponent(tugas.id)}/mulai`, { method: "POST" });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setGalatMulai(typeof d?.message === "string" ? d.message : "Kuis tidak dapat dimulai"); return; }
+      setSoalList(d.soal ?? []);
+      setBatasAt(tugas.durasiMenit ? d.batasAt : null);
+      setSekarang(Date.now());
+      setMulai(true);
+    } catch {
+      setGalatMulai("Server tidak dapat dijangkau");
+    } finally {
+      setMemulai(false);
     }
   }
 
+  const kritis = sisa !== null && sisa < 60000;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
@@ -289,6 +350,12 @@ function SubmitSoalModal({
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-base font-extrabold">{tugas.judul}</h2>
           </div>
+          {mulai && sisa !== null && !sudahKirim && (
+            <span className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-extrabold tabular-nums ${kritis ? "animate-pulse" : ""}`}
+              style={{ background: kritis ? "#DC2626" : "#3E03B3", color: "#FFFFFF" }}>
+              <Timer size={14} /> {sisaWaktu(sisa)}
+            </span>
+          )}
           <button onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:opacity-80"
             style={{ backgroundColor: isPg ? "#0F172A26" : "#FFFFFF26" }}>
@@ -296,66 +363,97 @@ function SubmitSoalModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
-          <LampiranGuru tugas={tugas} />
-          {tugas.deskripsi && (
-            <p className="mb-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-              {tugas.deskripsi}
-            </p>
-          )}
-          {soalList.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">Belum ada soal pada tugas ini.</p>
-          ) : (
-            <div className="space-y-4">
-              {soalList.map((s, idx) => (
-                <div key={s.id} className="rounded-xl border border-slate-100 p-4 dark:border-slate-700">
-                  <p className="mb-3 text-sm font-bold text-slate-800 dark:text-white">{idx + 1}. {s.pertanyaan}</p>
-                  {isPg ? (
-                    <div className="space-y-1.5">
-                      {(["A", "B", "C", "D"] as const).map((huruf) => {
-                        const teks = s[`pilihan${huruf}` as "pilihanA" | "pilihanB" | "pilihanC" | "pilihanD"];
-                        if (!teks) return null;
-                        const active = jawaban[s.id] === huruf;
-                        return (
-                          <button key={huruf} type="button"
-                            style={app && active ? { borderColor: "#3E03B3", background: "#F1EDFA" } : undefined}
-                            onClick={() => setJawaban((prev) => ({ ...prev, [s.id]: huruf }))}
-                            className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-all ${
-                              active ? "border-[#F26A3D] bg-[#FFFFFF] dark:bg-slate-700" : "border-slate-200 hover:border-[#FFFFFF] dark:border-slate-600"
-                            }`}>
-                            <span style={app && active ? { background: "#3E03B3", color: "#fff" } : undefined} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
-                              active ? "bg-[#3E03B3] text-[#000000] dark:text-[#C4B5FD]" : "bg-slate-100 text-slate-500 dark:bg-slate-700"
-                            }`}>{huruf}</span>
-                            <span className="text-slate-700 dark:text-slate-200">{teks}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <textarea rows={3} value={jawaban[s.id] ?? ""}
-                      onChange={(e) => setJawaban((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                      placeholder="Tulis jawabanmu..."
-                      className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#8F6DD3] dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
-                  )}
-                </div>
-              ))}
+        {!mulai ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-6 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-3xl text-white" style={{ background: "linear-gradient(135deg, #3E03B3, #7C3AED)" }}>
+              {belumDibuka ? <Lock size={28} /> : <PlayCircle size={30} />}
+            </span>
+            <div>
+              <p className="text-lg font-extrabold text-slate-900 dark:text-white">{tugas.judul}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">{tugas.mapel} · deadline {formatTglJam(tugas.deadline)}</p>
             </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 flex-col gap-3 border-t border-slate-100 p-5 dark:border-slate-700 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Catatan (opsional)</label>
-            <input value={catatan} onChange={(e) => setCatatan(e.target.value)}
-              placeholder="Tambahkan keterangan jika diperlukan..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#8F6DD3] dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
+            <div className="flex flex-wrap justify-center gap-2">
+              {tugas.durasiMenit ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-xs font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Timer size={13} /> {tugas.durasiMenit} menit</span> : null}
+              {tugas.acakSoal && <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-xs font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Shuffle size={13} /> Soal diacak</span>}
+            </div>
+            {tugas.deskripsi && <p className="max-w-md rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-700 dark:text-slate-300">{tugas.deskripsi}</p>}
+            {tugas.durasiMenit ? (
+              <p className="max-w-sm text-xs font-semibold text-slate-500 dark:text-slate-400">Waktu berjalan sejak tombol Mulai ditekan dan tidak berhenti walau halaman ditutup. Jawaban dikirim otomatis saat waktu habis.</p>
+            ) : null}
+            {galatMulai && <p className="rounded-xl bg-[#F26A3D]/10 px-4 py-2 text-xs font-bold text-[#C2410C] dark:text-[#FDBA74]">{galatMulai}</p>}
+            <button type="button" onClick={mulaiKuis} disabled={memulai || belumDibuka}
+              className="flex items-center gap-2 rounded-2xl px-7 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50" style={{ background: "#3E03B3" }}>
+              {memulai ? <Loader2 size={16} className="animate-spin" /> : <PlayCircle size={16} />}
+              {belumDibuka ? `Dibuka ${formatTglJam(tugas.mulaiAt!)}` : "Mulai Kerjakan"}
+            </button>
           </div>
-          <button onClick={submit} disabled={saving || soalList.length === 0}
-            className={`flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white shadow-sm disabled:opacity-60 ${app ? "rounded-xl" : "rounded-xl"}`}
-            style={{ background: warna }}>
-            {saving ? <><Loader2 size={14} className="animate-spin" /> Mengirim...</> : <><Send size={14} /> Kirim Jawaban</>}
-          </button>
-        </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto p-5">
+              <LampiranGuru tugas={tugas} />
+              {tugas.deskripsi && (
+                <p className="mb-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                  {tugas.deskripsi}
+                </p>
+              )}
+              {soalList.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-400">Belum ada soal pada tugas ini.</p>
+              ) : (
+                <div className="space-y-4">
+                  {soalList.map((s, idx) => (
+                    <div key={s.id} className="rounded-xl border border-slate-100 p-4 dark:border-slate-700">
+                      <p className="mb-3 whitespace-pre-line text-sm font-bold text-slate-800 dark:text-white">{idx + 1}. {s.pertanyaan}</p>
+                      {isPg ? (
+                        <div className="space-y-1.5">
+                          {(["A", "B", "C", "D"] as const).map((huruf) => {
+                            const teks = s[`pilihan${huruf}` as "pilihanA" | "pilihanB" | "pilihanC" | "pilihanD"];
+                            if (!teks) return null;
+                            const active = jawaban[s.id] === huruf;
+                            return (
+                              <button key={huruf} type="button"
+                                style={app && active ? { borderColor: "#3E03B3", background: "#F1EDFA" } : undefined}
+                                onClick={() => setJawaban((prev) => ({ ...prev, [s.id]: huruf }))}
+                                className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-all ${
+                                  active ? "border-[#F26A3D] bg-[#FFFFFF] dark:bg-slate-700" : "border-slate-200 hover:border-[#FFFFFF] dark:border-slate-600"
+                                }`}>
+                                <span style={app && active ? { background: "#3E03B3", color: "#fff" } : undefined} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
+                                  active ? "bg-[#3E03B3] text-[#000000] dark:text-[#C4B5FD]" : "bg-slate-100 text-slate-500 dark:bg-slate-700"
+                                }`}>{huruf}</span>
+                                <span className="text-slate-700 dark:text-slate-200">{teks}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <textarea rows={3} value={jawaban[s.id] ?? ""}
+                          onChange={(e) => setJawaban((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                          placeholder="Tulis jawabanmu..."
+                          className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#8F6DD3] dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-3 border-t border-slate-100 p-5 dark:border-slate-700 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Catatan (opsional)
+                  <span className="font-bold text-[#6D28D9] dark:text-[#C4B5FD]">{terjawab}/{soalList.length} terjawab</span>
+                </label>
+                <input value={catatan} onChange={(e) => setCatatan(e.target.value)}
+                  placeholder="Tambahkan keterangan jika diperlukan..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#8F6DD3] dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200" />
+              </div>
+              <button onClick={() => void submit()} disabled={saving || soalList.length === 0}
+                className="flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+                style={{ background: warna }}>
+                {saving ? <><Loader2 size={14} className="animate-spin" /> Mengirim...</> : <><Send size={14} /> Kirim Jawaban</>}
+              </button>
+            </div>
+          </>
+        )}
       </motion.div>
     </div>
   );
