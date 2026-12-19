@@ -81,6 +81,7 @@ model User {
   catatanSiswaDicatat CatatanSiswa[]
   materiDibuat        Materi[]
   tugasDibuat         Tugas[]
+  bankSoal            BankSoal[]
 
   passwordResetRequests   PasswordResetRequest[] @relation("PasswordResetRequestUser")
   processedPasswordResets PasswordResetRequest[] @relation("PasswordResetRequestProcessor")
@@ -168,6 +169,7 @@ model Siswa {
   catatanSiswa       CatatanSiswa[]
   tugasSubmisi       TugasSubmisi[]
   sertifikatUkk      SertifikatUKK?
+  tugasSesi          TugasSesi[]
 
   @@map("siswa")
 }
@@ -346,26 +348,30 @@ enum StatusTugas {
 }
 
 model Tugas {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   mapel       String
   kelasList   Kelas[]
   judul       String
-  deskripsi   String?  @db.Text
+  deskripsi   String?   @db.Text
   deadline    DateTime
-  tipe        String   @default("SUBMIT")
+  tipe        String    @default("SUBMIT")
   fileUrl     String?
   fileName    String?
-  starterHtml String?  @db.Text
-  starterCss  String?  @db.Text
-  starterJs   String?  @db.Text
+  starterHtml String?   @db.Text
+  starterCss  String?   @db.Text
+  starterJs   String?   @db.Text
+  durasiMenit Int?
+  acakSoal    Boolean   @default(false)
+  mulaiAt     DateTime?
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdBy   User      @relation(fields: [createdById], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   submisi TugasSubmisi[]
   soal    TugasSoal[]
+  sesi    TugasSesi[]
 
   @@map("tugas")
 }
@@ -969,4 +975,56 @@ model SertifikatPkl {
   updatedAt    DateTime         @updatedAt
 
   @@map("sertifikat_pkl")
+}
+
+model TugasSesi {
+  id      String   @id @default(cuid())
+  tugasId String
+  tugas   Tugas    @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+  siswaId String
+  siswa   Siswa    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  mulaiAt DateTime @default(now())
+  urutan  Json?
+
+  @@unique([tugasId, siswaId])
+  @@map("tugas_sesi")
+}
+
+model BankSoal {
+  id           String   @id @default(cuid())
+  mapel        String
+  pertanyaan   String   @db.Text
+  pilihanA     String?
+  pilihanB     String?
+  pilihanC     String?
+  pilihanD     String?
+  jawabanBenar String?
+  pembuatId    String
+  pembuat      User     @relation(fields: [pembuatId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([mapel])
+  @@map("bank_soal")
+}
+
+model LogAktivitas {
+  id           String   @id @default(cuid())
+  userId       String?
+  nama         String
+  role         String
+  loginId      String?
+  diwakiliOleh String?
+  aksi         String
+  modul        String
+  metode       String
+  path         String
+  status       Int
+  ip           String?
+  perangkat    String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("log_aktivitas")
 }

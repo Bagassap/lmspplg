@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Megaphone, Users, Briefcase,
   FileText,
   Building2, ClipboardCheck, FileBarChart,
-  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList, ClipboardPen, Award,
+  CalendarDays, Trophy, NotebookPen, BookOpen, Settings, ClipboardList, ClipboardPen, Award, BookOpenCheck,
 } from "lucide-react";
 import type { UserPayload } from "@/lib/auth";
 
@@ -25,6 +25,7 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "absensi-harian", href: "/admin/absensi-harian", label: "Absensi Harian", icon: ClipboardCheck },
     { key: "pengumuman",   href: "/admin/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/admin/materi",       label: "Materi",      icon: BookOpen },
+    { key: "nilai",        href: "/admin/nilai",        label: "Buku Nilai",  icon: BookOpenCheck },
     { key: "data-siswa",   href: "/admin/data-siswa",   label: "Data Siswa",  icon: Users },
     {
       key: "magang", label: "PKL", icon: Briefcase,
@@ -45,6 +46,7 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "absensi-harian", href: "/guru/absensi-harian", label: "Absensi Harian", icon: ClipboardCheck },
     { key: "pengumuman",   href: "/guru/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/guru/materi",       label: "Materi & Tugas", icon: BookOpen },
+    { key: "nilai",        href: "/guru/nilai",        label: "Buku Nilai",  icon: BookOpenCheck },
     { key: "data-siswa",   href: "/guru/data-siswa",   label: "Data Siswa",  icon: Users },
     {
       key: "magang", label: "PKL", icon: Briefcase,
@@ -63,6 +65,7 @@ export const MENUS: Record<string, MenuItem[]> = {
     { key: "absensi-harian", href: "/siswa/absensi-harian", label: "Absensi Harian", icon: ClipboardCheck },
     { key: "pengumuman",   href: "/siswa/pengumuman",   label: "Pengumuman",  icon: Megaphone },
     { key: "materi",       href: "/siswa/materi",       label: "Materi",      icon: BookOpen },
+    { key: "nilai",        href: "/siswa/nilai",        label: "Nilai Saya",  icon: Trophy },
     { key: "catatan-siswa", href: "/siswa/catatan-siswa", label: "Catatan Saya", icon: NotebookPen },
     {
       key: "magang", label: "PKL", icon: Briefcase,

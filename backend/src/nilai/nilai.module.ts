@@ -1,0 +1,9 @@
+import { Module } from '@nestjs/common';
+import { NilaiController } from './nilai.controller';
+import { NilaiService } from './nilai.service';
+
+@Module({
+  controllers: [NilaiController],
+  providers: [NilaiService],
+})
+export class NilaiModule {}
