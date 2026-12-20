@@ -566,6 +566,21 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
     }
   }
 
+  async function hapusGrup(g: { nama: string; berkas: BerkasItem[] }) {
+    const jumlah = g.berkas.length;
+    if (!await toast.confirm(`Hapus kiriman ${g.nama}?`, `${jumlah} ${g.berkas.every((b) => b.link) ? "link" : "berkas"} milik ${g.nama} di folder ini akan dihapus permanen.`)) return;
+    let gagal = 0;
+    let pesan = "";
+    for (const b of g.berkas) {
+      try { await kirimJson(`/api/berkas-penting/${b.id}`, "DELETE"); } catch (e) { gagal++; pesan = (e as Error).message; }
+    }
+    if (gagal) toast.error(`${gagal} dari ${jumlah} gagal dihapus`, pesan);
+    else toast.success(`Kiriman ${g.nama} dihapus`, "");
+    setSiswaAktif(null);
+    muat();
+    onBerubah();
+  }
+
   async function hapusBerkas(b: BerkasItem) {
     if (!await toast.confirm("Hapus berkas?", `"${b.nama}" akan dihapus permanen.`)) return;
     try {
@@ -799,6 +814,12 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                     <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{grupAktif.nama}</p>
                     <p className="truncate text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">{grupAktif.kelas ?? "Tanpa kelas"} · {labelIsi(grupAktif.berkas, grupAktif.ukuran)}</p>
                   </div>
+                  {grupAktif.berkas.length > 0 && grupAktif.berkas.every((b) => b.bisaHapus) && (
+                    <button type="button" onClick={() => hapusGrup(grupAktif)}
+                      className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#DC2626]/10 px-3 text-xs font-bold text-[#DC2626] hover:bg-[#DC2626]/20 dark:bg-[#DC2626]/20 dark:text-[#FCA5A5]">
+                      <Trash2 size={14} /> Hapus Semua
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -815,15 +836,19 @@ export function DriveBerkasModal({ folderAwal, onClose, onBerubah }: { folderAwa
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {grupTampil.map((g) => (
-                      <button key={g.id} type="button" onClick={() => setSiswaAktif(g.id)}
-                        className="flex min-w-0 items-center gap-3 rounded-2xl bg-white px-3.5 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
+                      <div key={g.id} role="button" tabIndex={0} onClick={() => setSiswaAktif(g.id)} onKeyDown={(e) => { if (e.key === "Enter") setSiswaAktif(g.id); }}
+                        className="flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl bg-white px-3.5 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(45,2,129,0.5)] dark:bg-[#1E293B]">
                         <Folder size={26} className="shrink-0 text-[#7C3AED]" fill="currentColor" fillOpacity={0.2} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={g.nama}>{g.nama}</span>
                           <span className="block truncate text-[11px] font-semibold text-slate-400">{g.kelas ?? "Tanpa kelas"} · {labelIsi(g.berkas, g.ukuran)}</span>
                         </span>
+                        {g.berkas.every((b) => b.bisaHapus) && (
+                          <button type="button" aria-label={`Hapus kiriman ${g.nama}`} title="Hapus" onClick={(e) => { e.stopPropagation(); hapusGrup(g); }}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-[#DC2626]/10 hover:text-[#DC2626]"><Trash2 size={14} /></button>
+                        )}
                         <ChevronRight size={15} className="shrink-0 text-slate-300" />
-                      </button>
+                      </div>
                     ))}
                   </div>
                 </section>
