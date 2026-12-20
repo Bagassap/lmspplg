@@ -77,7 +77,7 @@ function useUnduh() {
   return { proses, unduh };
 }
 
-function TombolUnduh({ params, kecil }: { params: URLSearchParams; kecil?: boolean }) {
+function TombolUnduh({ params, kecil, pdfSaja }: { params: URLSearchParams; kecil?: boolean; pdfSaja?: boolean }) {
   const { proses, unduh } = useUnduh();
   const kelas = kecil ? "h-9 px-3 text-[11px]" : "h-10 px-4 text-xs";
   return (
@@ -86,10 +86,12 @@ function TombolUnduh({ params, kecil }: { params: URLSearchParams; kecil?: boole
         className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl font-bold text-white disabled:opacity-60 ${kelas}`} style={{ background: GRADIEN }}>
         {proses === "pdf" ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}PDF
       </button>
-      <button type="button" data-keep-style onClick={() => unduh("excel", params)} disabled={!!proses}
-        className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 font-bold text-[#5B21B6] disabled:opacity-60 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE] ${kelas}`}>
-        {proses === "excel" ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}Excel
-      </button>
+      {!pdfSaja && (
+        <button type="button" data-keep-style onClick={() => unduh("excel", params)} disabled={!!proses}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 font-bold text-[#5B21B6] disabled:opacity-60 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE] ${kelas}`}>
+          {proses === "excel" ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}Excel
+        </button>
+      )}
     </div>
   );
 }
@@ -320,7 +322,7 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
           <div className={penuh ? "-mr-2 min-h-0 flex-1 overflow-y-auto pr-2" : ""}>
             <DaftarMingguDokumentasi data={minggu} />
           </div>
-          <TombolUnduh params={params} />
+          <TombolUnduh params={params} pdfSaja />
         </div>
       )}
     </div>

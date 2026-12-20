@@ -84,7 +84,7 @@ export class DokumentasiMagangController {
     res.send(buffer);
   }
 
-  @Roles(Role.ADMIN, Role.GURU, Role.SISWA)
+  @Roles(Role.ADMIN, Role.GURU)
   @Get('export-excel')
   async exportExcel(@Query('siswaId') siswaId: string, @Query('tanggal') tanggal: string, @Request() req: any, @Res() res: Response) {
     const id = await this.service.resolveSiswaId(req.user.id, req.user.role, siswaId);
