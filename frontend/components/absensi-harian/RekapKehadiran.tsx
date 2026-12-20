@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Portal } from "@/components/shared/Portal";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDownWideNarrow, CalendarCheck2, CalendarRange, Download, Loader2, Percent, Search, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowDownWideNarrow, CalendarCheck2, ChevronLeft, ChevronRight, Eye, CalendarRange, Download, Loader2, Percent, Search, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { Avatar } from "@/components/shared/Avatar";
+import { JudulKolom } from "@/components/shared/JudulKolom";
+import { PageSizeToggle, paginate } from "@/components/shared/PageSizeToggle";
+import { STATUS_CFG, avatarColor } from "./shared";
 import { HeaderHalaman } from "@/components/shared/HeaderHalaman";
 import { namaSiswa } from "@/lib/nama";
 import { daftarBulan, daftarSemester } from "@/lib/periode";
@@ -18,6 +21,8 @@ type St = "HADIR" | "IZIN" | "SAKIT" | "ALPA";
 type Baris = { siswaId: string; nis: string; nama: string; fotoProfil: string | null; HADIR: number; IZIN: number; SAKIT: number; ALPA: number; persen: number | null; tidakHadir: { tanggal: string; status: St }[] };
 type Data = { kelas: { id: string; nama: string }; dari: string; sampai: string; hariEfektif: number; siswa: Baris[] };
 type Filter = "semua" | "perhatian" | "alpa";
+
+const GRID_REKAP = "20px 32px minmax(0,2fr) minmax(0,1fr) 3.5rem 3.5rem 3.5rem 3.5rem minmax(0,1.6fr) minmax(0,1.1fr) 5.5rem";
 
 const WARNA_ST: Record<St, string> = {
   HADIR: "bg-[#22A06B]/12 text-[#15803D] dark:bg-[#22A06B]/20 dark:text-[#86EFAC]",
@@ -73,6 +78,8 @@ export function RekapKehadiran({ modal }: { modal?: boolean } = {}) {
   const [urutPersen, setUrutPersen] = useState(false);
   const [detail, setDetail] = useState<Baris | null>(null);
   const [unduh, setUnduh] = useState(false);
+  const [hal, setHal] = useState(0);
+  const [ukuran, setUkuran] = useState<number>(25);
 
   const rentang = [...bulan, ...semester].find((p) => p.key === periode) ?? bulan[0];
 
@@ -130,6 +137,10 @@ export function RekapKehadiran({ modal }: { modal?: boolean } = {}) {
     });
     return urutPersen ? [...list].sort((a, b) => (a.persen ?? 101) - (b.persen ?? 101) || b.ALPA - a.ALPA) : list;
   }, [data, cari, filter, batas, urutPersen]);
+
+  const jumlahHal = Number.isFinite(ukuran) ? Math.max(1, Math.ceil(tampil.length / ukuran)) : 1;
+  const halAktif = Math.min(hal, jumlahHal - 1);
+  const halaman = paginate(tampil, halAktif, ukuran);
 
   function gantiBatas(v: string) {
     const n = Math.max(0, Math.min(100, Number(v) || 0));
@@ -263,39 +274,83 @@ export function RekapKehadiran({ modal }: { modal?: boolean } = {}) {
               </div>
 
               <div className={`${KARTU} hidden overflow-hidden lg:block`}>
-                <table className="w-full border-collapse text-left">
-                  <thead>
-                    <tr style={{ backgroundColor: "#0F172A" }}>
-                      {["No", "Nama", "Hadir", "Izin", "Sakit", "Alpa", "Kehadiran", "Keterangan"].map((h, i) => (
-                        <th key={h} className={`px-3 py-3 text-[10px] font-bold uppercase tracking-wider text-white ${i === 0 || (i >= 2 && i <= 5) ? "text-center" : ""} ${i === 6 ? "w-56" : ""}`}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
-                    {tampil.length === 0 && <tr><td colSpan={8} className="py-12 text-center text-sm text-slate-400">Tidak ada siswa</td></tr>}
-                    {tampil.map((b, i) => (
-                      <tr key={b.siswaId} onClick={() => setDetail(b)} className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                        <td className="px-3 py-2.5 text-center text-[11px] font-bold text-slate-300 dark:text-slate-600">{i + 1}</td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <Avatar src={b.fotoProfil} nama={b.nama} sizePx={30} fallbackBg="#3E03B3" textClassName="text-[9px] font-extrabold" />
-                            <div className="min-w-0">
-                              <p className="truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">{namaSiswa(b.nama)}</p>
-                              <p className="text-[10.5px] tabular-nums text-slate-400">{b.nis}</p>
-                            </div>
-                          </div>
-                        </td>
+                <div className="grid items-center gap-2 px-3 py-3" style={{ gridTemplateColumns: GRID_REKAP, backgroundColor: "#0F172A" }}>
+                  <span />
+                  <span />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Nama</JudulKolom></span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>NIS</JudulKolom></span>
+                  {(["HADIR", "IZIN", "SAKIT", "ALPA"] as const).map((k) => (
+                    <span key={k} className="text-center text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom tengah>{STATUS_CFG[k].label}</JudulKolom></span>
+                  ))}
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Kehadiran</JudulKolom></span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom>Keterangan</JudulKolom></span>
+                  <span className="text-right text-[10px] font-bold uppercase tracking-wider text-white"><JudulKolom kanan>Aksi</JudulKolom></span>
+                </div>
+                {tampil.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800"><Users size={24} className="text-slate-300 dark:text-slate-600" /></div>
+                    <p className="text-sm font-medium text-slate-400 dark:text-slate-500">Tidak ada siswa</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-50 dark:divide-slate-700/30">
+                    {halaman.pageItems.map((b, idx) => (
+                      <motion.div key={b.siswaId} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
+                        className="grid items-center gap-2 px-3 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-600"
+                        style={{ gridTemplateColumns: GRID_REKAP }}>
+                        <span className="text-center text-[11px] font-bold text-slate-300 dark:text-slate-600">{halaman.start + idx}</span>
+                        <Avatar src={b.fotoProfil} nama={b.nama} sizePx={36} fallbackBg={avatarColor(b.nama)} textClassName="text-[10px] font-extrabold" />
+                        <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{namaSiswa(b.nama)}</p>
+                        <p className="truncate text-xs font-medium tabular-nums text-slate-400 dark:text-slate-500">{b.nis || "—"}</p>
                         {(["HADIR", "IZIN", "SAKIT", "ALPA"] as const).map((k) => (
-                          <td key={k} className="px-3 py-2.5 text-center">
-                            <span className={`inline-flex min-w-8 justify-center rounded-lg px-2 py-1 text-xs font-extrabold tabular-nums ${b[k] ? WARNA_ST[k] : "text-slate-300 dark:text-slate-600"}`}>{b[k]}</span>
-                          </td>
+                          <span key={k} className="flex justify-center">
+                            <span className="inline-flex min-w-8 justify-center rounded-lg px-2 py-1 text-[11px] font-bold tabular-nums"
+                              style={b[k] ? { backgroundColor: STATUS_CFG[k].bg, color: STATUS_CFG[k].clr } : { color: "#CBD5E1" }}>{b[k]}</span>
+                          </span>
                         ))}
-                        <td className="px-3 py-2.5"><BatangPersen persen={b.persen} batas={batas} /></td>
-                        <td className="px-3 py-2.5"><Lencana k={kategori(b, batas)} /></td>
-                      </tr>
+                        <BatangPersen persen={b.persen} batas={batas} />
+                        <span><Lencana k={kategori(b, batas)} /></span>
+                        <div className="flex justify-end">
+                          <button type="button" onClick={() => setDetail(b)}
+                            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition-all hover:scale-105 hover:shadow-md active:scale-95"
+                            style={{ background: "#3E03B3" }}>
+                            <Eye size={11} /> Lihat
+                          </button>
+                        </div>
+                      </motion.div>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                )}
+                {tampil.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                    <span className="text-xs text-slate-400 dark:text-slate-500">{halaman.start}–{halaman.end} dari {tampil.length}</span>
+                    <div className="flex items-center gap-2.5">
+                      <PageSizeToggle value={ukuran} onChange={(v) => { setUkuran(v); setHal(0); }} />
+                      {halaman.pageCount > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button type="button" onClick={() => setHal(Math.max(0, halAktif - 1))} disabled={halAktif === 0} aria-label="Sebelumnya"
+                            className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-500 dark:hover:bg-slate-700">
+                            <ChevronLeft size={14} />
+                          </button>
+                          {Array.from({ length: halaman.pageCount }, (_, i) => i)
+                            .filter((i) => i === 0 || i === halaman.pageCount - 1 || Math.abs(i - halAktif) <= 1)
+                            .map((i, n, arr) => (
+                              <span key={i} className="flex items-center">
+                                {n > 0 && arr[n - 1] !== i - 1 && <span className="px-1 text-xs font-semibold text-slate-300 dark:text-slate-600">…</span>}
+                                <button type="button" onClick={() => setHal(i)}
+                                  className={`flex h-7 w-7 items-center justify-center rounded-xl text-xs font-bold transition-colors ${i === halAktif ? "bg-[#3E03B3] text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"}`}>
+                                  {i + 1}
+                                </button>
+                              </span>
+                            ))}
+                          <button type="button" onClick={() => setHal(Math.min(halaman.pageCount - 1, halAktif + 1))} disabled={halAktif >= halaman.pageCount - 1} aria-label="Berikutnya"
+                            className="flex h-7 w-7 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-500 dark:hover:bg-slate-700">
+                            <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
               <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold disabled:opacity-60 lg:hidden" style={{ background: GRADIEN, color: "#FFFFFF" }}>
