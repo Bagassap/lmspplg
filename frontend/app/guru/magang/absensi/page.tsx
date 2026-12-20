@@ -195,7 +195,6 @@ export default function GuruMagangAbsensiPage() {
   const opsiTempat = [...(bisaSemua ? [{ id: SEMUA, nama: "Semua Instansi" }] : []), ...tempatList.map((t) => ({ id: t.id, nama: t.namaTempat }))];
   const total = siswaList.length;
   const sudahAbsen = siswaList.filter((s) => s.status !== null).length;
-  const hadirPct = total > 0 ? Math.round((rekap.HADIR / total) * 100) : 0;
 
   const statusSiswa = !activeFilter
     ? siswaList
@@ -328,9 +327,6 @@ export default function GuruMagangAbsensiPage() {
         onTanggal={setTanggal}
         loading={loading}
         onRefresh={loadRekap}
-        hadirPct={hadirPct}
-        sudahAbsen={sudahAbsen}
-        total={total}
         filterOptions={filterOptions}
         activeFilter={activeFilter}
         onFilter={setActiveFilter}

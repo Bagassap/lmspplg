@@ -258,7 +258,6 @@ export default function GuruAbsensiHarianPage() {
   const pulangCount = selected?.pulangCount ?? 0;
   const total = siswaList.length;
   const sudahAbsen = siswaList.filter((s) => s.status !== null).length;
-  const hadirPct = total > 0 ? Math.round((rekap.HADIR / total) * 100) : 0;
 
 
 
@@ -387,9 +386,6 @@ export default function GuruAbsensiHarianPage() {
         onTanggal={setTanggal}
         loading={loading}
         onRefresh={loadRekap}
-        hadirPct={hadirPct}
-        sudahAbsen={sudahAbsen}
-        total={total}
         filterOptions={filterOptions}
         activeFilter={activeFilter}
         onFilter={setActiveFilter}

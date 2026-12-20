@@ -288,7 +288,6 @@ export default function AdminAbsensiHarianPage() {
   const { pageItems: pagedSiswa, pageCount: tablePageCount, start: tableStart, end: tableEnd } = paginate(filteredSiswa, tablePage, tablePageSize);
 
 
-  const hadirPct = total > 0 ? Math.round((rekap.HADIR / total) * 100) : 0;
   const sudahAbsen = siswaList.filter((s) => s.status !== null).length;
   const filterOptions: { key: FilterAbsensi | null; label: string; icon: React.ElementType; count: number; color: string }[] = [
     { key: null, label: "Semua", icon: Users, count: total, color: "#334155" },
@@ -362,9 +361,6 @@ export default function AdminAbsensiHarianPage() {
         onTanggal={setTanggal}
         loading={loading}
         onRefresh={loadRekap}
-        hadirPct={hadirPct}
-        sudahAbsen={sudahAbsen}
-        total={total}
         filterOptions={filterOptions}
         activeFilter={activeFilter}
         onFilter={setActiveFilter}
