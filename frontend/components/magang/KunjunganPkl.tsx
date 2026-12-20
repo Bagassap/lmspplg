@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CalendarRange, Camera, ChevronLeft, ChevronRight, Download, ImagePlus, Loader2, MapPin, Pencil, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
+import { Building2, CalendarRange, Camera, Copy, ExternalLink, Link2, Link2Off, MessageCircle, RefreshCw, ChevronLeft, ChevronRight, Download, ImagePlus, Loader2, MapPin, Pencil, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { namaSiswa } from "@/lib/nama";
@@ -24,10 +24,10 @@ const JENIS = [
 const LABEL_JENIS: Record<string, string> = Object.fromEntries(JENIS.map((j) => [j.key, j.label]));
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-type SiswaInstansi = { id: string; nama: string; kelas: string };
-type Instansi = { tempatMagangId: string; namaTempat: string; alamat: string | null; pimpinan: string | null; pembimbing: string[]; siswa: SiswaInstansi[]; jumlahKunjungan: number; terakhir: string | null };
+export type SiswaInstansi = { id: string; nama: string; kelas: string };
+export type Instansi = { tempatMagangId: string; namaTempat: string; alamat: string | null; pimpinan: string | null; pembimbing: string[]; siswa: SiswaInstansi[]; jumlahKunjungan: number; terakhir: string | null };
 type DataInstansi = { tp: string; daftarTp: string[]; instansi: Instansi[] };
-type Kunjungan = {
+export type Kunjungan = {
   id: string; tempatMagangId: string; namaTempat: string; tanggal: string; jenis: string; ditemui: string | null; temuan: string; tindakLanjut: string | null;
   foto: string[]; siswa: { id: string; nama: string }[]; pembuat: { id: string; nama: string }; milikSaya: boolean;
 };
@@ -42,7 +42,8 @@ const tglPendek = (v: string | null) => {
   return `${d} ${BULAN[m - 1]} ${y}`;
 };
 const hariIni = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-const src = (u: string) => `/api/uploads${u}`;
+const srcBawaan = (u: string) => `/api/uploads${u}`;
+type SrcFoto = (u: string) => string;
 
 async function unduhPdf(url: string) {
   const res = await fetch(url, { cache: "no-store" });
@@ -64,7 +65,7 @@ function ChipJenis({ jenis }: { jenis: string }) {
   return <span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-2 py-0.5 text-[10px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{LABEL_JENIS[jenis] ?? jenis}</span>;
 }
 
-function Lightbox({ foto, awal, onClose }: { foto: string[]; awal: number; onClose: () => void }) {
+export function Lightbox({ foto, awal, onClose, src = srcBawaan }: { foto: string[]; awal: number; onClose: () => void; src?: SrcFoto }) {
   const [i, setI] = useState(awal);
   return (
     <Portal>
@@ -85,7 +86,7 @@ function Lightbox({ foto, awal, onClose }: { foto: string[]; awal: number; onClo
 
 type FotoBaru = { file: File; url: string };
 
-function FormKunjungan({ instansi, awal, onClose, onSaved }: { instansi: Instansi; awal: Kunjungan | null; onClose: () => void; onSaved: () => void }) {
+export function FormKunjungan({ instansi, awal, onClose, onSaved, src = srcBawaan, tujuan = API, tambahan }: { instansi: Instansi; awal: Kunjungan | null; onClose: () => void; onSaved: () => void; src?: SrcFoto; tujuan?: string; tambahan?: Record<string, string> }) {
   const toast = useToast();
   const [tanggal, setTanggal] = useState(awal?.tanggal ?? hariIni());
   const [jenis, setJenis] = useState(awal?.jenis ?? "MONITORING");
@@ -136,7 +137,8 @@ function FormKunjungan({ instansi, awal, onClose, onSaved }: { instansi: Instans
       fd.append("tindakLanjut", tindakLanjut);
       fd.append("fotoLama", JSON.stringify(fotoLama));
       fotoBaru.forEach((f, i) => fd.append("foto", f.file, `foto-${i + 1}.${f.file.type === "image/png" ? "png" : f.file.type === "image/webp" ? "webp" : "jpg"}`));
-      const r = await fetch(awal ? `${API}/${encodeURIComponent(awal.id)}` : API, { method: awal ? "PUT" : "POST", body: fd });
+      Object.entries(tambahan ?? {}).forEach(([k, v]) => fd.append(k, v));
+      const r = await fetch(awal ? `${tujuan}/${encodeURIComponent(awal.id)}` : tujuan, { method: awal ? "PUT" : "POST", body: fd });
       const d = await r.json().catch(() => null);
       if (!r.ok) { toast.error("Gagal menyimpan kunjungan", pesan(d, "Coba lagi")); return; }
       toast.success(awal ? "Catatan kunjungan diperbarui" : "Kunjungan dicatat", instansi.namaTempat);
@@ -263,7 +265,7 @@ function FormKunjungan({ instansi, awal, onClose, onSaved }: { instansi: Instans
   );
 }
 
-function KartuKunjungan({ k, bisaUbah, onUbah, onHapus, onFoto }: { k: Kunjungan; bisaUbah: boolean; onUbah: () => void; onHapus: () => void; onFoto: (i: number) => void }) {
+export function KartuKunjungan({ k, bisaUbah, onUbah, onHapus, onFoto, src = srcBawaan }: { k: Kunjungan; bisaUbah: boolean; onUbah?: () => void; onHapus?: () => void; onFoto: (i: number) => void; src?: SrcFoto }) {
   return (
     <div className={`rounded-2xl bg-white p-3.5 ${BAYANG} dark:bg-[#1E293B] sm:p-4`}>
       <div className="flex items-start gap-2.5">
@@ -313,6 +315,92 @@ function KartuKunjungan({ k, bisaUbah, onUbah, onHapus, onFoto }: { k: Kunjungan
         )}
         {k.ditemui && <p className="text-[10.5px] font-medium text-slate-400">Dicatat oleh {k.pembuat.nama}</p>}
       </div>
+    </div>
+  );
+}
+
+function LinkKunjungan() {
+  const toast = useToast();
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [proses, setProses] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    let batal = false;
+    queueMicrotask(() => setOrigin(window.location.origin));
+    fetch(`${API}/link`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!batal) setToken(d?.token ?? null); }).catch(() => { if (!batal) setToken(null); });
+    return () => { batal = true; };
+  }, []);
+
+  const url = token ? `${origin}/kunjungan-pkl/${token}` : "";
+  const pesanWa = `Yth. Bapak/Ibu Guru Pembimbing PKL,\n\nCatatan monitoring dan kunjungan ke instansi PKL dapat diisi langsung tanpa login melalui link berikut:\n${url}\n\nPilih nama Anda, pilih instansi, lalu isi temuan, tindak lanjut, dan foto kunjungan.\n\nTerima kasih.`;
+
+  async function aksi(jenis: "buat" | "ulang" | "hapus") {
+    if (jenis === "ulang" && !(await toast.confirm("Buat link baru?", "Link lama tidak bisa dipakai lagi.", "Ya, buat baru"))) return;
+    if (jenis === "hapus" && !(await toast.confirm("Nonaktifkan link?", "Guru tidak bisa membuka link ini lagi.", "Ya, nonaktifkan"))) return;
+    setProses(jenis);
+    try {
+      const r = await fetch(`${API}/link`, {
+        method: jenis === "hapus" ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: jenis === "hapus" ? undefined : JSON.stringify({ baru: jenis === "ulang" }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { toast.error("Gagal memproses link", pesan(d, "Coba lagi")); return; }
+      setToken(d?.token ?? null);
+      toast.success(jenis === "hapus" ? "Link dinonaktifkan" : jenis === "ulang" ? "Link baru dibuat" : "Link kunjungan dibuat");
+    } finally {
+      setProses(null);
+    }
+  }
+
+  async function salin() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link disalin", "Bagikan ke guru pembimbing");
+    } catch {
+      window.prompt("Salin link ini:", url);
+    }
+  }
+
+  if (token === undefined) return null;
+  const tombol = "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-bold disabled:opacity-60";
+
+  return (
+    <div className={`rounded-3xl bg-white p-3.5 ${BAYANG} dark:bg-[#1E293B] sm:p-4`}>
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><Link2 size={15} /></span>
+        <h2 className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE]">Link Kunjungan Guru Pembimbing</h2>
+        {!token && (
+          <button type="button" data-keep-style disabled={!!proses} onClick={() => aksi("buat")} className={tombol} style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+            {proses === "buat" ? <Loader2 size={13} className="animate-spin" /> : <Link2 size={13} />} Buat Link
+          </button>
+        )}
+      </div>
+      {token && (
+        <div className="mt-3 space-y-2.5">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-100 py-1.5 pl-3 pr-1.5 dark:bg-slate-800">
+            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-700 dark:text-slate-200">{url}</span>
+            <button type="button" data-keep-style onClick={salin} className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-bold" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
+              <Copy size={12} /> Salin
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <a href={`https://wa.me/?text=${encodeURIComponent(pesanWa)}`} target="_blank" rel="noopener noreferrer" className={`${tombol} bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]`}>
+              <MessageCircle size={13} /> Bagikan via WA
+            </a>
+            <a href={url} target="_blank" rel="noopener noreferrer" className={`${tombol} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>
+              <ExternalLink size={13} /> Buka
+            </a>
+            <button type="button" disabled={!!proses} onClick={() => aksi("ulang")} className={`${tombol} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>
+              {proses === "ulang" ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Buat ulang
+            </button>
+            <button type="button" disabled={!!proses} onClick={() => aksi("hapus")} className={`${tombol} bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300`}>
+              {proses === "hapus" ? <Loader2 size={13} className="animate-spin" /> : <Link2Off size={13} />} Nonaktifkan
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -520,6 +608,8 @@ export function KunjunganPkl({ peran }: { peran: "admin" | "guru" }) {
           <div className="-mb-4 h-7 rounded-t-[28px] bg-surface dark:bg-[#0F172A]" />
         </div>
       )}
+
+      {peran === "admin" && <div className={pilih ? "hidden lg:block" : ""}><LinkKunjungan /></div>}
 
       <div className={`${pilih ? "hidden lg:grid" : "grid"} grid-cols-2 gap-2.5 lg:grid-cols-4`}>
         {[

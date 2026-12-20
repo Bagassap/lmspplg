@@ -963,6 +963,7 @@ model PengaturanSistem {
   ukkDibuka             DateTime?
   ukkMulai              DateTime? @db.Date
   ukkSelesai            DateTime? @db.Date
+  tokenKunjunganPkl     String?   @unique
   updatedAt             DateTime  @updatedAt
 
   @@map("pengaturan_sistem")

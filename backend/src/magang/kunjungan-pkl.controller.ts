@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, Request, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Put, Query, Request, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
@@ -63,6 +63,24 @@ export class KunjunganPklController {
     res.send(buf);
   }
 
+  @Roles(Role.ADMIN)
+  @Get('link')
+  link() {
+    return this.service.linkInfo();
+  }
+
+  @Roles(Role.ADMIN)
+  @Post('link')
+  buatLink(@Body('baru') baru: boolean) {
+    return this.service.buatLink(!!baru);
+  }
+
+  @Roles(Role.ADMIN)
+  @Delete('link')
+  hapusLink() {
+    return this.service.hapusLink();
+  }
+
   @Post()
   @UseInterceptors(FilesInterceptor('foto', MAKS_FOTO, { storage: penyimpanan, ...imageUploadOptions }))
   async buat(@Request() req: any, @Body() body: MasukKunjungan, @UploadedFiles() files?: Express.Multer.File[]) {
@@ -90,5 +108,40 @@ export class KunjunganPklController {
   @Delete(':id')
   hapus(@Request() req: any, @Param('id') id: string) {
     return this.service.hapus(req.user, id);
+  }
+}
+
+@Controller('publik/kunjungan-pkl')
+export class KunjunganPklPublikController {
+  constructor(private readonly service: KunjunganPklService) {}
+
+  @Get(':token')
+  lihat(@Param('token') token: string) {
+    return this.service.publik(token);
+  }
+
+  @Get(':token/riwayat')
+  riwayat(@Param('token') token: string, @Query('guruId') guruId?: string, @Query('tp') tp?: string, @Query('tempatMagangId') tempatMagangId?: string) {
+    return this.service.publikRiwayat(token, guruId, tp, tempatMagangId || undefined);
+  }
+
+  @Get(':token/foto/:nama')
+  async foto(@Param('token') token: string, @Param('nama') nama: string, @Res() res: Response) {
+    const path = await this.service.publikFoto(token, nama);
+    if (!fs.existsSync(path)) throw new NotFoundException('Foto tidak ditemukan');
+    res.set('Cache-Control', 'private, max-age=300');
+    res.sendFile(path);
+  }
+
+  @Post(':token')
+  @UseInterceptors(FilesInterceptor('foto', MAKS_FOTO, { storage: penyimpanan, ...imageUploadOptions }))
+  async buat(@Param('token') token: string, @Body() body: MasukKunjungan & { guruId?: string }, @UploadedFiles() files?: Express.Multer.File[]) {
+    const foto = await siapkanFoto(files);
+    try {
+      return await this.service.publikBuat(token, body, foto);
+    } catch (e) {
+      await hapusFoto(foto);
+      throw e;
+    }
   }
 }

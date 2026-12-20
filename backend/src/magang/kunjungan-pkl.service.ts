@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { promises as fs } from 'fs';
+import { randomBytes } from 'crypto';
 import { join, normalize } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
@@ -8,6 +9,8 @@ import { rentangTp } from './tahun-pelajaran-pkl';
 
 export const JENIS_KUNJUNGAN = ['PENGANTARAN', 'MONITORING', 'PENJEMPUTAN', 'LAINNYA'] as const;
 export const MAKS_FOTO = 6;
+const SINGLETON_ID = 'singleton';
+const ADMIN: Pengguna = { id: '', role: 'ADMIN' };
 const POLA_TGL = /^\d{4}-\d{2}-\d{2}$/;
 const urut = (a: string, b: string) => a.localeCompare(b, 'id', { sensitivity: 'base', numeric: true });
 
@@ -178,6 +181,77 @@ export class KunjunganPklService {
     await this.prisma.kunjunganPkl.delete({ where: { id } });
     await hapusFoto(daftarJson(JSON.stringify(k.foto)));
     return { id };
+  }
+
+  async linkInfo() {
+    const p = await this.prisma.pengaturanSistem.findUnique({ where: { id: SINGLETON_ID }, select: { tokenKunjunganPkl: true } });
+    return { token: p?.tokenKunjunganPkl ?? null };
+  }
+
+  async buatLink(baru: boolean) {
+    const ada = await this.linkInfo();
+    if (ada.token && !baru) return ada;
+    const token = randomBytes(24).toString('base64url');
+    await this.prisma.pengaturanSistem.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, tokenKunjunganPkl: token }, update: { tokenKunjunganPkl: token } });
+    return { token };
+  }
+
+  async hapusLink() {
+    await this.prisma.pengaturanSistem.updateMany({ where: { id: SINGLETON_ID }, data: { tokenKunjunganPkl: null } });
+    return { token: null };
+  }
+
+  private async cekToken(token: string) {
+    const ok = typeof token === 'string' && token.length >= 20 && token.length <= 64
+      && !!(await this.prisma.pengaturanSistem.findFirst({ where: { tokenKunjunganPkl: token }, select: { id: true } }));
+    if (!ok) throw new NotFoundException('Link kunjungan tidak valid atau sudah dinonaktifkan');
+  }
+
+  private async guruDari(guruId: unknown): Promise<Pengguna> {
+    const id = typeof guruId === 'string' ? guruId : '';
+    const g = id ? await this.prisma.user.findFirst({ where: { id, role: 'GURU', isActive: true }, select: { id: true } }) : null;
+    if (!g) throw new BadRequestException('Pilih nama guru pembimbing');
+    return { id: g.id, role: 'GURU' };
+  }
+
+  async publik(token: string) {
+    await this.cekToken(token);
+    const tp = await this.penilaian.tpAktif(ADMIN);
+    const rows = await this.prisma.penempatanMagang.findMany({
+      where: { ...this.penilaian.filterPeran(ADMIN, tp), guruPembimbing: { isNot: null } },
+      select: { guruPembimbing: { select: { user: { select: { id: true, nama: true, isActive: true } } } } },
+    });
+    const peta = new Map<string, string>();
+    for (const r of rows) {
+      const u = r.guruPembimbing?.user;
+      if (u?.isActive) peta.set(u.id, u.nama);
+    }
+    const guru = await Promise.all([...peta.entries()].map(async ([id, nama]) => {
+      const d = await this.instansi({ id, role: 'GURU' }, tp);
+      return { id, nama, instansi: d.instansi };
+    }));
+    return { tp, guru: guru.sort((a, b) => urut(a.nama, b.nama)) };
+  }
+
+  async publikRiwayat(token: string, guruId: unknown, tp: unknown, tempatMagangId?: string) {
+    await this.cekToken(token);
+    const g = await this.guruDari(guruId);
+    return (await this.daftar(g, tp, tempatMagangId)).map((k) => ({ ...k, milikSaya: false }));
+  }
+
+  async publikBuat(token: string, m: MasukKunjungan & { guruId?: string }, foto: string[]) {
+    await this.cekToken(token);
+    const g = await this.guruDari(m.guruId);
+    return this.buat(g, m, foto);
+  }
+
+  async publikFoto(token: string, nama: string) {
+    await this.cekToken(token);
+    if (!/^[\w.-]+$/.test(nama)) throw new NotFoundException('Foto tidak ditemukan');
+    const url = `/uploads/kunjungan-pkl/${nama}`;
+    const ada = await this.prisma.kunjunganPkl.findFirst({ where: { foto: { array_contains: [url] } }, select: { id: true } });
+    if (!ada) throw new NotFoundException('Foto tidak ditemukan');
+    return join(process.cwd(), 'uploads', 'kunjungan-pkl', nama);
   }
 
   async namaPengguna(id: string) {

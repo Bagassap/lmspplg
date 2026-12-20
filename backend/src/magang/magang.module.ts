@@ -24,7 +24,7 @@ import { PenilaianUjiPklService } from './penilaian-uji-pkl.service';
 import { SertifikatPklController } from './sertifikat-pkl.controller';
 import { SertifikatPklService } from './sertifikat-pkl.service';
 import { SertifikatPklPdfService } from './sertifikat-pkl-pdf.service';
-import { KunjunganPklController } from './kunjungan-pkl.controller';
+import { KunjunganPklController, KunjunganPklPublikController } from './kunjungan-pkl.controller';
 import { KunjunganPklService } from './kunjungan-pkl.service';
 import { KunjunganPklPdfService } from './kunjungan-pkl-pdf.service';
 import { NotificationModule } from '../notification/notification.module';
@@ -45,6 +45,7 @@ import { AbsensiHarianModule } from '../absensi-harian/absensi-harian.module';
     PenilaianPklPublikController,
     SertifikatPklController,
     KunjunganPklController,
+    KunjunganPklPublikController,
   ],
   providers: [
     TempatMagangService,
