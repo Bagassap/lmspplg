@@ -21,7 +21,6 @@ import { TugasModule } from './tugas/tugas.module';
 import { MapelModule } from './mapel/mapel.module';
 import { MagangModule } from './magang/magang.module';
 import { PengaturanModule } from './pengaturan/pengaturan.module';
-import { NilaiModule } from './nilai/nilai.module';
 import { BankSoalModule } from './bank-soal/bank-soal.module';
 import { LogAktivitasModule } from './log-aktivitas/log-aktivitas.module';
 
@@ -49,7 +48,6 @@ import { LogAktivitasModule } from './log-aktivitas/log-aktivitas.module';
     MapelModule,
     MagangModule,
     PengaturanModule,
-    NilaiModule,
     LogAktivitasModule,
     BankSoalModule,
   ],

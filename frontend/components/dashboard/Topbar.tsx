@@ -73,9 +73,6 @@ const SEARCH_ITEMS: SearchItem[] = [
   { href: "/admin/pengumuman",           label: "Pengumuman",         desc: "Kelola pengumuman sekolah",     icon: MessageSquare,   roles: ["ADMIN"] },
   { href: "/admin/rekap-kehadiran",      label: "Rekap Kehadiran",    desc: "Persentase hadir per siswa",    icon: FileText,        roles: ["ADMIN"] },
   { href: "/guru/rekap-kehadiran",       label: "Rekap Kehadiran",    desc: "Kehadiran kelas wali Anda",     icon: FileText,        roles: ["GURU"] },
-  { href: "/admin/nilai",                label: "Buku Nilai",         desc: "Rekap nilai tugas per kelas",   icon: FileText,        roles: ["ADMIN"] },
-  { href: "/guru/nilai",                 label: "Buku Nilai",         desc: "Rekap nilai tugas per kelas",   icon: FileText,        roles: ["GURU"] },
-  { href: "/siswa/nilai",                label: "Nilai Saya",         desc: "Nilai tugas per mapel",         icon: FileText,        roles: ["SISWA"] },
   { href: "/admin/data-siswa",           label: "Data Siswa",         desc: "Kelola data siswa",             icon: Users,           roles: ["ADMIN"] },
   { href: "/admin/magang/pendaftaran",   label: "Pendaftaran PKL",    desc: "Verifikasi pendaftaran PKL",    icon: Briefcase,       roles: ["ADMIN"] },
   { href: "/admin/magang/penempatan",    label: "Penempatan PKL",     desc: "Data penempatan PKL",           icon: Briefcase,       roles: ["ADMIN"] },
@@ -154,7 +151,6 @@ const PURPLE_MOBILE_HEADER_PATHS = new Set([
   "/magang/penilaian",
   "/magang/sertifikat",
   "/magang/kunjungan",
-  "/nilai",
   "/rekap-kehadiran",
   "/ujian-ukk/jadwal-soal",
 ]);

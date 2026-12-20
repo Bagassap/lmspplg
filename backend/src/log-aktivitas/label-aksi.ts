@@ -57,7 +57,7 @@ const KATA_METODE: Record<string, string> = { POST: 'Menambah', PUT: 'Mengubah',
 export const MODUL_LABEL: Record<string, string> = {
   auth: 'Akun', users: 'Pengguna', pengaturan: 'Pengaturan', tugas: 'Tugas', materi: 'Materi', pengumuman: 'Pengumuman',
   'absensi-harian': 'Absensi Harian', magang: 'PKL', 'ujian-ukk': 'UKK', 'bank-soal': 'Bank Soal', kelas: 'Kelas', mapel: 'Mapel',
-  siswa: 'Siswa', 'catatan-siswa': 'Catatan Siswa', 'berkas-penting': 'Berkas Penting', nilai: 'Nilai',
+  siswa: 'Siswa', 'catatan-siswa': 'Catatan Siswa', 'berkas-penting': 'Berkas Penting',
 };
 
 export function labelAksi(metode: string, path: string) {
