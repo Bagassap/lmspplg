@@ -71,8 +71,6 @@ const SEARCH_ITEMS: SearchItem[] = [
   { href: "/admin/dashboard",            label: "Dashboard",          desc: "Ringkasan aktivitas",           icon: LayoutDashboard, roles: ["ADMIN"] },
   { href: "/admin/absensi-harian",       label: "Absensi Harian",     desc: "Pantau absensi harian siswa",   icon: CheckCircle2,    roles: ["ADMIN"] },
   { href: "/admin/pengumuman",           label: "Pengumuman",         desc: "Kelola pengumuman sekolah",     icon: MessageSquare,   roles: ["ADMIN"] },
-  { href: "/admin/rekap-kehadiran",      label: "Rekap Kehadiran",    desc: "Persentase hadir per siswa",    icon: FileText,        roles: ["ADMIN"] },
-  { href: "/guru/rekap-kehadiran",       label: "Rekap Kehadiran",    desc: "Kehadiran kelas wali Anda",     icon: FileText,        roles: ["GURU"] },
   { href: "/admin/data-siswa",           label: "Data Siswa",         desc: "Kelola data siswa",             icon: Users,           roles: ["ADMIN"] },
   { href: "/admin/magang/pendaftaran",   label: "Pendaftaran PKL",    desc: "Verifikasi pendaftaran PKL",    icon: Briefcase,       roles: ["ADMIN"] },
   { href: "/admin/magang/penempatan",    label: "Penempatan PKL",     desc: "Data penempatan PKL",           icon: Briefcase,       roles: ["ADMIN"] },
@@ -151,7 +149,6 @@ const PURPLE_MOBILE_HEADER_PATHS = new Set([
   "/magang/penilaian",
   "/magang/sertifikat",
   "/magang/kunjungan",
-  "/rekap-kehadiran",
   "/ujian-ukk/jadwal-soal",
 ]);
 

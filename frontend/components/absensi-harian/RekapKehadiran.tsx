@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Portal } from "@/components/shared/Portal";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowDownWideNarrow, CalendarCheck2, CalendarRange, Download, Loader2, Percent, Search, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -56,7 +57,7 @@ function BatangPersen({ persen, batas }: { persen: number | null; batas: number 
   );
 }
 
-export function RekapKehadiran() {
+export function RekapKehadiran({ modal }: { modal?: boolean } = {}) {
   const toast = useToast();
   const bulan = useMemo(() => daftarBulan(), []);
   const semester = useMemo(() => daftarSemester(), []);
@@ -152,7 +153,13 @@ export function RekapKehadiran() {
   ];
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className={modal ? "space-y-4" : "space-y-4 pb-24"}>
+      {modal ? (data && data.siswa.length > 0 && (
+        <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 sm:ml-auto sm:w-auto" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
+          {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
+        </button>
+      )) : (
       <HeaderHalaman judul="Rekap Kehadiran" ikon={CalendarCheck2}
         aksi={data && data.siswa.length > 0 ? (
           <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
@@ -160,6 +167,7 @@ export function RekapKehadiran() {
             {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
           </button>
         ) : undefined} />
+      )}
 
       {kelasList && kelasList.length === 0 ? (
         <p className={`${KARTU} px-6 py-14 text-center text-sm font-semibold text-slate-500 dark:text-slate-400`}>Rekap kehadiran tersedia untuk wali kelas</p>
@@ -338,5 +346,52 @@ export function RekapKehadiran() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export function TombolRekapKehadiran({ kartu }: { kartu?: boolean }) {
+  const [buka, setBuka] = useState(false);
+
+  useEffect(() => {
+    if (!buka) return;
+    const lama = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const tutup = (e: KeyboardEvent) => { if (e.key === "Escape") setBuka(false); };
+    window.addEventListener("keydown", tutup);
+    return () => { document.body.style.overflow = lama; window.removeEventListener("keydown", tutup); };
+  }, [buka]);
+
+  return (
+    <>
+      {kartu ? (
+        <button type="button" onClick={() => setBuka(true)}
+          className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] active:bg-slate-50 dark:bg-[#1E293B]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "#3E03B3", color: "#FFFFFF" }}><CalendarCheck2 size={16} /></span>
+          <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-slate-100">Rekap Kehadiran</span>
+          <span className="text-[11px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">Buka</span>
+        </button>
+      ) : (
+        <button type="button" onClick={() => setBuka(true)}
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
+          <CalendarCheck2 size={14} /> Rekap Kehadiran
+        </button>
+      )}
+      {buka && (
+        <Portal>
+          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={() => setBuka(false)}>
+            <div className="flex h-[94dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl dark:bg-[#0F172A] sm:h-[90vh] sm:max-w-6xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex shrink-0 items-center gap-3 px-4 py-3.5 sm:px-5" style={{ background: "linear-gradient(135deg, #2D0281 0%, #3E03B3 45%, #7C3AED 100%)", color: "#FFFFFF" }}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)" }}><CalendarCheck2 size={17} /></span>
+                <h2 className="min-w-0 flex-1 truncate text-sm font-extrabold sm:text-base" style={{ color: "#FFFFFF" }}>Rekap Kehadiran</h2>
+                <button type="button" aria-label="Tutup" onClick={() => setBuka(false)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}><X size={16} /></button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+                <RekapKehadiran modal />
+              </div>
+            </div>
+          </div>
+        </Portal>
+      )}
+    </>
   );
 }

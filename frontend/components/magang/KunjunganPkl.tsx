@@ -16,12 +16,12 @@ const MAKS_FOTO = 6;
 const BAYANG = "shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)]";
 
 const JENIS = [
-  { key: "PENGANTARAN", label: "Pengantaran" },
+  { key: "PENERJUNAN", label: "Penerjunan" },
   { key: "MONITORING", label: "Monitoring" },
   { key: "PENJEMPUTAN", label: "Penjemputan" },
   { key: "LAINNYA", label: "Lainnya" },
 ] as const;
-const LABEL_JENIS: Record<string, string> = Object.fromEntries(JENIS.map((j) => [j.key, j.label]));
+const LABEL_JENIS: Record<string, string> = { ...Object.fromEntries(JENIS.map((j) => [j.key, j.label])), PENGANTARAN: "Penerjunan" };
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 export type SiswaInstansi = { id: string; nama: string; kelas: string };

@@ -7,7 +7,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PenilaianPklService, Pengguna, STATUS_DINILAI } from './penilaian-pkl.service';
 import { rentangTp } from './tahun-pelajaran-pkl';
 
-export const JENIS_KUNJUNGAN = ['PENGANTARAN', 'MONITORING', 'PENJEMPUTAN', 'LAINNYA'] as const;
+export const JENIS_KUNJUNGAN = ['PENERJUNAN', 'MONITORING', 'PENJEMPUTAN', 'LAINNYA'] as const;
 export const MAKS_FOTO = 6;
 const SINGLETON_ID = 'singleton';
 const ADMIN: Pengguna = { id: '', role: 'ADMIN' };

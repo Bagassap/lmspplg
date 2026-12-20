@@ -14,7 +14,7 @@ const UNGU = '#3E03B3';
 const TEKS = '#1F1F1F';
 const ABU = '#64748B';
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const LABEL_JENIS: Record<string, string> = { PENGANTARAN: 'Pengantaran', MONITORING: 'Monitoring', PENJEMPUTAN: 'Penjemputan', LAINNYA: 'Lainnya' };
+const LABEL_JENIS: Record<string, string> = { PENERJUNAN: 'Penerjunan', PENGANTARAN: 'Penerjunan', MONITORING: 'Monitoring', PENJEMPUTAN: 'Penjemputan', LAINNYA: 'Lainnya' };
 
 function tgl(ymd: string) {
   const [y, m, d] = ymd.split('-').map(Number);
