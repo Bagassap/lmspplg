@@ -83,7 +83,8 @@ export class DokumentasiMagangService {
 
     const kunci = { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: status.tanggal } };
     const ada = await this.prisma.dokumentasiMagang.findUnique({ where: kunci });
-    if (!ada && !fotoUrl) throw new BadRequestException('Foto dokumentasi project wajib diunggah');
+    if (ada) throw new BadRequestException('Dokumentasi hari ini sudah dikirim dan tidak bisa diulang');
+    if (!fotoUrl) throw new BadRequestException('Foto dokumentasi project wajib diunggah');
 
     const { hour, minute } = jakartaParts();
     const waktuKirim = `${pad(hour)}.${pad(minute)}`;

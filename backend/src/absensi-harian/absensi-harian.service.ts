@@ -493,6 +493,8 @@ export class AbsensiHarianService {
     const existing = await this.prisma.absensiHarian.findUnique({
       where: { siswaId_tanggal: { siswaId: siswa.id, tanggal } },
     });
+    const jam = jakartaParts();
+    const waktuServer = `${String(jam.hour).padStart(2, '0')}.${String(jam.minute).padStart(2, '0')}`;
 
     if (tipe === 'PULANG') {
       if (window !== 'PULANG' && window !== 'BOTH') {
@@ -502,13 +504,14 @@ export class AbsensiHarianService {
             : `Waktu absen pulang hari ini sudah berakhir atau belum dibuka. Jendela pulang: ${pulangWindowLabel(override)}`,
         );
       }
+      if (existing?.waktuPulang) throw new BadRequestException('Anda sudah absen pulang dan tidak bisa mengulang');
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen pulang');
       if (!isValidGpsLokasi(extras.lokasi)) throw new BadRequestException('Lokasi (GPS) wajib diisi dan harus berupa koordinat valid untuk absen pulang');
       if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk absen pulang');
 
       const pulangData = {
         lokasiPulang: extras.lokasi,
-        waktuPulang: extras.waktuAbsen,
+        waktuPulang: waktuServer,
         ttdPulang: extras.ttd,
         fotoPulang: extras.fotoUrl,
         catatanPulang: extras.catatan,
@@ -524,7 +527,7 @@ export class AbsensiHarianService {
       throw new ForbiddenException('Absen datang hanya tersedia jam 06.00-09.00 WIB (Senin-Jumat)');
     }
     if (existing?.status) {
-      throw new BadRequestException('Anda sudah mengisi absensi hari ini');
+      throw new BadRequestException('Anda sudah mengisi absensi hari ini dan tidak bisa mengulang');
     }
     if (tipe === 'HADIR') {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen hadir');
@@ -541,7 +544,7 @@ export class AbsensiHarianService {
     const data = {
       status: tipe,
       lokasi: extras.lokasi,
-      waktuAbsen: extras.waktuAbsen,
+      waktuAbsen: waktuServer,
       ttd: extras.ttd,
       foto: extras.fotoUrl,
       catatan: extras.catatan,

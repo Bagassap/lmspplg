@@ -264,10 +264,6 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">Terkirim {hariIni.waktuKirim} WIB</p>
             <p className="mt-0.5 line-clamp-3 text-xs font-medium leading-relaxed text-slate-700 dark:text-slate-200">{hariIni.deskripsi}</p>
-            {j.buka && (
-              <button type="button" data-keep-style onClick={() => { setUbah(true); setDeskripsi(hariIni.deskripsi); }}
-                className="mt-1.5 text-[11px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">Ubah dokumentasi</button>
-            )}
           </div>
         </div>
       ) : tampilForm ? (

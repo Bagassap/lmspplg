@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
-import { todayJakarta as todayStr, effectiveWeekdaysInRange, monthToDateRange, addDaysUTC } from '../common/utils/jakarta-date.util';
+import { jakartaParts, todayJakarta as todayStr, effectiveWeekdaysInRange, monthToDateRange, addDaysUTC } from '../common/utils/jakarta-date.util';
 import { isValidGpsLokasi } from '../common/utils/gps.util';
 import { HARI_POLA, bacaPola, entriPola, geserHari, jadwalDariShift, labelEntriPola, labelMenit, ringkasJadwal, seninDari, shiftBuka, snapshotShift, statusJendelaPkl } from './jadwal-pkl.util';
 import { muatJadwalSiswa } from './jadwal-pkl.loader';
@@ -233,8 +233,11 @@ export class AbsensiMagangService {
         : `Absen hadir${hariIni.namaShift ? ` ${hariIni.namaShift}` : ''} hanya bisa pukul ${j.labelHadir}. Hubungi guru pembimbing jika jadwal shift Anda berbeda.`);
     }
     const shiftSnapshot = snapshotShift(hariIni, shiftDipilihId);
+    const jam = jakartaParts();
+    const waktuServer = `${String(jam.hour).padStart(2, '0')}.${String(jam.minute).padStart(2, '0')}`;
 
     if (tipe === 'PULANG') {
+      if (existing?.waktuPulang) throw new BadRequestException('Anda sudah absen pulang dan tidak bisa mengulang');
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen pulang');
       if (!isValidGpsLokasi(extras.lokasi)) throw new BadRequestException('Lokasi (GPS) wajib diisi dan harus berupa koordinat valid untuk absen pulang');
       if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk absen pulang');
@@ -242,7 +245,7 @@ export class AbsensiMagangService {
 
       const pulangData = {
         lokasiPulang: extras.lokasi,
-        waktuPulang: extras.waktuAbsen,
+        waktuPulang: waktuServer,
         ttdPulang: extras.ttd,
         fotoPulang: extras.fotoUrl,
         catatanPulang: extras.catatan,
@@ -255,7 +258,7 @@ export class AbsensiMagangService {
     }
 
     if (existing?.status) {
-      throw new BadRequestException('Anda sudah mengisi absensi hari ini');
+      throw new BadRequestException('Anda sudah mengisi absensi hari ini dan tidak bisa mengulang');
     }
     if (tipe === 'HADIR') {
       if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk absen hadir');
@@ -274,7 +277,7 @@ export class AbsensiMagangService {
       status: tipe,
       ...(shiftSnapshot ? { shift: shiftSnapshot } : {}),
       lokasi: extras.lokasi,
-      waktuAbsen: extras.waktuAbsen,
+      waktuAbsen: waktuServer,
       ttd: extras.ttd,
       foto: extras.fotoUrl,
       catatan: extras.catatan,
