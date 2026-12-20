@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Body, UseGuards, Request, Res, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Post, Query, Body, UseGuards, Request, Res, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
@@ -55,6 +55,12 @@ export class DokumentasiMagangController {
       if (foto) fs.promises.unlink(foto.path).catch(() => undefined);
       throw e;
     }
+  }
+
+  @Roles(Role.ADMIN, Role.GURU)
+  @Delete(':id')
+  hapus(@Param('id') id: string, @Request() req: any) {
+    return this.service.hapus(id, req.user.id, req.user.role);
   }
 
   @Roles(Role.ADMIN, Role.GURU)
