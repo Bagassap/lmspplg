@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Briefcase, CalendarClock, Camera, ChevronRight, ClipboardCheck, Clock, FileSpreadsheet, FileText, GraduationCap, History, Loader2, Save, Settings,
+  AlarmClock, Briefcase, CalendarClock, Camera, ChevronRight, ClipboardCheck, Clock, FileSpreadsheet, FileText, GraduationCap, History, Loader2, Save, Settings,
   ShieldCheck, ToggleRight, UserPlus, UsersRound, X, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
@@ -21,6 +21,8 @@ import type { Kelas } from "@/components/absensi-harian/types";
 type Pengaturan = { magangAktif: boolean; ukkAktif: boolean; absensiHarianXIIAktif: boolean };
 type Key = keyof Pengaturan;
 type AturDok = { bebas: boolean; mulai: string; selesai: string };
+type JamPkl = { hadirMulai: string; hadirSelesai: string; pulangMulai: string; pulangSelesai: string };
+const JAM_PKL_BAWAAN: JamPkl = { hadirMulai: "07:00", hadirSelesai: "10:00", pulangMulai: "15:00", pulangSelesai: "17:00" };
 type JenisJadwal = "magang" | "ukk";
 type AturJadwal = { tglBuka: string; jamBuka: string; mulai: string; selesai: string };
 
@@ -110,6 +112,88 @@ function WaktuDokumentasi({ awal, onSaved }: { awal: AturDok; onSaved: (v: AturD
     </div>
   );
 }
+function JamAbsensiPkl({ awal, onSaved }: { awal: JamPkl; onSaved: (v: JamPkl) => void }) {
+  const toast = useToast();
+  const [isi, setIsi] = useState(awal);
+  const [tersimpan, setTersimpan] = useState(awal);
+  const [simpan, setSimpan] = useState(false);
+  const menit = {
+    hadirMulai: keMenit(isi.hadirMulai), hadirSelesai: keMenit(isi.hadirSelesai),
+    pulangMulai: keMenit(isi.pulangMulai), pulangSelesai: keMenit(isi.pulangSelesai),
+  };
+  const lengkap = Object.values(menit).every((v) => v !== null);
+  const urut = lengkap && menit.hadirMulai! < menit.hadirSelesai! && menit.hadirSelesai! <= menit.pulangMulai! && menit.pulangMulai! < menit.pulangSelesai!;
+  const berubah = (Object.keys(isi) as (keyof JamPkl)[]).some((k) => isi[k] !== tersimpan[k]);
+  const bawaan = (Object.keys(isi) as (keyof JamPkl)[]).every((k) => isi[k] === JAM_PKL_BAWAAN[k]);
+
+  async function kirim() {
+    if (!urut) return;
+    setSimpan(true);
+    try {
+      const res = await fetch("/api/pengaturan", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pklHadirMulai: menit.hadirMulai, pklHadirSelesai: menit.hadirSelesai, pklPulangMulai: menit.pulangMulai, pklPulangSelesai: menit.pulangSelesai }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        throw new Error(Array.isArray(d?.message) ? d.message[0] : d?.message);
+      }
+      setTersimpan(isi);
+      onSaved(isi);
+      toast.success("Jam absensi PKL disimpan", `Datang ${isi.hadirMulai}–${isi.hadirSelesai} · Pulang ${isi.pulangMulai}–${isi.pulangSelesai} WIB`);
+    } catch (e) {
+      toast.error("Gagal menyimpan", e instanceof Error && e.message ? e.message : "Coba lagi.");
+    } finally {
+      setSimpan(false);
+    }
+  }
+
+  const masukan = (k: keyof JamPkl, label: string) => (
+    <label className="block min-w-0">
+      <span className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">{label}</span>
+      <TimeInput24 value={isi[k]} onChange={(v) => setIsi((x) => ({ ...x, [k]: v }))}
+        className="w-full rounded-xl bg-white px-2 py-2.5 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-800 dark:text-slate-100" />
+    </label>
+  );
+
+  const kolom = (judul: string, a: keyof JamPkl, b: keyof JamPkl) => (
+    <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/40">
+      <p className="mb-2 text-[12px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE]">{judul}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
+        {masukan(a, "Dibuka")}
+        <span className="pb-3 text-[11px] font-bold text-slate-400">s/d</span>
+        {masukan(b, "Ditutup")}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-3.5 py-3 dark:bg-slate-900/40">
+        <span className="min-w-0 flex-1 text-[12.5px] font-bold text-slate-600 dark:text-slate-300">Berlaku sekarang</span>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C3AED]/10 px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+          <Clock size={12} /> {tersimpan.hadirMulai}–{tersimpan.hadirSelesai} · {tersimpan.pulangMulai}–{tersimpan.pulangSelesai}
+        </span>
+      </div>
+      {kolom("Absen datang", "hadirMulai", "hadirSelesai")}
+      {kolom("Absen pulang", "pulangMulai", "pulangSelesai")}
+      <p className="text-[11.5px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">Berlaku untuk siswa dengan jadwal normal. Siswa yang diberi jam khusus, shift, pola mingguan, atau jam bebas tetap mengikuti jadwalnya sendiri.</p>
+      {lengkap && !urut && <p className="text-[11.5px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">Urutan jam harus: datang dibuka, datang ditutup, lalu pulang dibuka, pulang ditutup.</p>}
+      <div className="flex gap-2">
+        {!bawaan && (
+          <button type="button" onClick={() => setIsi(JAM_PKL_BAWAAN)}
+            className="h-11 shrink-0 rounded-xl bg-slate-100 px-4 text-xs font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">Bawaan</button>
+        )}
+        <button type="button" data-keep-style onClick={kirim} disabled={!berubah || !urut || simpan}
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+          {simpan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Simpan Jam
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const ZONA_WIB = 7 * 3600 * 1000;
 
 function dariIso(iso: string | null | undefined) {
@@ -331,10 +415,11 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
   const toast = useToast();
   const [data, setData] = useState<Pengaturan | null>(null);
   const [dok, setDok] = useState<AturDok | null>(null);
+  const [jamPkl, setJamPkl] = useState<JamPkl | null>(null);
   const [jadwal, setJadwal] = useState<Record<JenisJadwal, AturJadwal> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Key | null>(null);
-  const [bukaFitur, setBukaFitur] = useState<"magang" | "ukk" | "absensi" | "dokumentasi" | null>(null);
+  const [bukaFitur, setBukaFitur] = useState<"magang" | "ukk" | "absensi" | "dokumentasi" | "jampkl" | null>(null);
   const tutupFitur = useCallback(() => setBukaFitur(null), []);
 
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
@@ -353,6 +438,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
       .then((d) => {
         setData({ magangAktif: !!d?.magangAktif, ukkAktif: !!d?.ukkAktif, absensiHarianXIIAktif: d?.absensiHarianXIIAktif !== false });
         setDok({ bebas: !!d?.dokumentasiBebas, mulai: keJam(d?.dokumentasiMulai ?? 660), selesai: keJam(d?.dokumentasiSelesai ?? 780) });
+        setJamPkl({ hadirMulai: keJam(d?.pklHadirMulai ?? 420), hadirSelesai: keJam(d?.pklHadirSelesai ?? 600), pulangMulai: keJam(d?.pklPulangMulai ?? 900), pulangSelesai: keJam(d?.pklPulangSelesai ?? 1020) });
         setJadwal({ magang: bacaJadwal(d, "magang"), ukk: bacaJadwal(d, "ukk") });
       })
       .catch(() => toast.error("Gagal memuat pengaturan"))
@@ -424,7 +510,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                 <Loader2 size={16} className="animate-spin" /> Memuat…
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
                 <KartuAkun ikon={Briefcase} warna="#7C3AED" judul="Menu PKL" redup={!data.magangAktif}
                   keterangan={data.magangAktif && jadwal ? statusJadwal(jadwal.magang, true).label : "Nonaktif"} onClick={() => setBukaFitur("magang")} />
                 <KartuAkun ikon={FileText} warna="#0EA5E9" judul="Menu UKK" redup={!data.ukkAktif}
@@ -433,6 +519,8 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                   keterangan={data.absensiHarianXIIAktif ? "Aktif" : "Nonaktif"} onClick={() => setBukaFitur("absensi")} />
                 <KartuAkun ikon={Camera} warna="#F26A3D" judul="Dokumentasi PKL"
                   keterangan={dok ? (dok.bebas ? "Kapan saja" : `${dok.mulai}–${dok.selesai} WIB`) : "-"} onClick={() => setBukaFitur("dokumentasi")} />
+                <KartuAkun ikon={AlarmClock} warna="#3E03B3" judul="Jam Absensi PKL"
+                  keterangan={jamPkl ? `${jamPkl.hadirMulai}–${jamPkl.hadirSelesai} · ${jamPkl.pulangMulai}–${jamPkl.pulangSelesai}` : "-"} onClick={() => setBukaFitur("jampkl")} />
               </div>
             )}
           </section>
@@ -473,6 +561,12 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
       {dok && bukaFitur === "dokumentasi" && (
         <ModalFitur ikon={Camera} judul="Waktu Dokumentasi PKL" onClose={tutupFitur}>
           <WaktuDokumentasi awal={dok} onSaved={setDok} />
+        </ModalFitur>
+      )}
+
+      {jamPkl && bukaFitur === "jampkl" && (
+        <ModalFitur ikon={AlarmClock} judul="Jam Absensi PKL" onClose={tutupFitur}>
+          <JamAbsensiPkl awal={jamPkl} onSaved={setJamPkl} />
         </ModalFitur>
       )}
 

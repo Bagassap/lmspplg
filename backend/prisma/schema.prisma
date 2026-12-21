@@ -964,6 +964,10 @@ model PengaturanSistem {
   ukkMulai              DateTime? @db.Date
   ukkSelesai            DateTime? @db.Date
   tokenKunjunganPkl     String?   @unique
+  pklHadirMulai         Int       @default(420)
+  pklHadirSelesai       Int       @default(600)
+  pklPulangMulai        Int       @default(900)
+  pklPulangSelesai      Int       @default(1020)
   updatedAt             DateTime  @updatedAt
 
   @@map("pengaturan_sistem")
