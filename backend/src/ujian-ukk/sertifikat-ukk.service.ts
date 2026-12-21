@@ -23,7 +23,7 @@ export class SertifikatUkkService {
     const hasil = new Map<string, NilaiEksternal>();
     for (const r of rows) {
       const p = r.penilaian;
-      if (!p || p.rataRata === null || (p.pesanRevisi && !p.revisiSelesai)) continue;
+      if (!p || p.rataRata === null) continue;
       if (hasil.has(r.siswaId)) continue;
       hasil.set(r.siswaId, { skor: p.skor as Record<string, number>, rataRata: p.rataRata, tahapan: r.tahapan?.judul ?? 'UKK Eksternal' });
     }
