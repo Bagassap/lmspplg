@@ -419,7 +419,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
   const [jadwal, setJadwal] = useState<Record<JenisJadwal, AturJadwal> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Key | null>(null);
-  const [bukaFitur, setBukaFitur] = useState<"magang" | "ukk" | "absensi" | "dokumentasi" | "jampkl" | null>(null);
+  const [bukaFitur, setBukaFitur] = useState<"magang" | "ukk" | "absensi" | "dokumentasi" | null>(null);
   const tutupFitur = useCallback(() => setBukaFitur(null), []);
 
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
@@ -510,7 +510,7 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                 <Loader2 size={16} className="animate-spin" /> Memuat…
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 <KartuAkun ikon={Briefcase} warna="#7C3AED" judul="Menu PKL" redup={!data.magangAktif}
                   keterangan={data.magangAktif && jadwal ? statusJadwal(jadwal.magang, true).label : "Nonaktif"} onClick={() => setBukaFitur("magang")} />
                 <KartuAkun ikon={FileText} warna="#0EA5E9" judul="Menu UKK" redup={!data.ukkAktif}
@@ -519,8 +519,6 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
                   keterangan={data.absensiHarianXIIAktif ? "Aktif" : "Nonaktif"} onClick={() => setBukaFitur("absensi")} />
                 <KartuAkun ikon={Camera} warna="#F26A3D" judul="Dokumentasi PKL"
                   keterangan={dok ? (dok.bebas ? "Kapan saja" : `${dok.mulai}–${dok.selesai} WIB`) : "-"} onClick={() => setBukaFitur("dokumentasi")} />
-                <KartuAkun ikon={AlarmClock} warna="#3E03B3" judul="Jam Absensi PKL"
-                  keterangan={jamPkl ? `${jamPkl.hadirMulai}–${jamPkl.hadirSelesai} · ${jamPkl.pulangMulai}–${jamPkl.pulangSelesai}` : "-"} onClick={() => setBukaFitur("jampkl")} />
               </div>
             )}
           </section>
@@ -544,6 +542,12 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
         <ModalFitur ikon={Briefcase} judul="Menu PKL" onClose={tutupFitur}>
           <JadwalFitur jenis="magang" judul="PKL" awal={jadwal.magang} aktif={data.magangAktif} saving={saving === "magangAktif"}
             onToggle={() => toggle("magangAktif")} onSaved={(v) => setJadwal((j) => (j ? { ...j, magang: v } : j))} />
+          {jamPkl && (
+            <div className="mt-5 pt-5 shadow-[0_-1px_0_rgba(148,163,184,0.18)]">
+              <p className="mb-3 flex items-center gap-2 text-[13px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE]"><AlarmClock size={15} /> Jam Absensi PKL</p>
+              <JamAbsensiPkl awal={jamPkl} onSaved={setJamPkl} />
+            </div>
+          )}
         </ModalFitur>
       )}
       {data && jadwal && bukaFitur === "ukk" && (
@@ -561,12 +565,6 @@ export function PengaturanClient({ superAdmin = false }: { superAdmin?: boolean 
       {dok && bukaFitur === "dokumentasi" && (
         <ModalFitur ikon={Camera} judul="Waktu Dokumentasi PKL" onClose={tutupFitur}>
           <WaktuDokumentasi awal={dok} onSaved={setDok} />
-        </ModalFitur>
-      )}
-
-      {jamPkl && bukaFitur === "jampkl" && (
-        <ModalFitur ikon={AlarmClock} judul="Jam Absensi PKL" onClose={tutupFitur}>
-          <JamAbsensiPkl awal={jamPkl} onSaved={setJamPkl} />
         </ModalFitur>
       )}
 
