@@ -209,7 +209,7 @@ export class KunjunganPklService {
 
   private async guruDari(guruId: unknown): Promise<Pengguna> {
     const id = typeof guruId === 'string' ? guruId : '';
-    const g = id ? await this.prisma.user.findFirst({ where: { id, role: 'GURU', isActive: true }, select: { id: true } }) : null;
+    const g = id ? await this.prisma.user.findFirst({ where: { id, role: { in: ['GURU', 'ADMIN'] }, isActive: true, guru: { isNot: null } }, select: { id: true } }) : null;
     if (!g) throw new BadRequestException('Pilih nama guru pembimbing');
     return { id: g.id, role: 'GURU' };
   }
