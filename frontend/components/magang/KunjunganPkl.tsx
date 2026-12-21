@@ -266,55 +266,69 @@ export function FormKunjungan({ instansi, awal, onClose, onSaved, src = srcBawaa
 }
 
 export function KartuKunjungan({ k, bisaUbah, onUbah, onHapus, onFoto, src = srcBawaan }: { k: Kunjungan; bisaUbah: boolean; onUbah?: () => void; onHapus?: () => void; onFoto: (i: number) => void; src?: SrcFoto }) {
+  const adaFoto = k.foto.length > 0;
   return (
-    <div className={`rounded-2xl bg-white p-3.5 ${BAYANG} dark:bg-[#1E293B] sm:p-4`}>
-      <div className="flex items-start gap-2.5">
-        <div className="flex w-11 shrink-0 flex-col items-center rounded-xl py-1.5" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
-          <span className="text-base font-extrabold leading-none" style={{ color: "#FFFFFF" }}>{Number(k.tanggal.slice(8, 10))}</span>
-          <span className="mt-0.5 text-[9px] font-bold uppercase" style={{ color: "rgba(255,255,255,0.8)" }}>{BULAN[Number(k.tanggal.slice(5, 7)) - 1]}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ChipJenis jenis={k.jenis} />
-            <span className="text-[10.5px] font-semibold text-slate-400">{tglPendek(k.tanggal)}</span>
+    <div className={`rounded-2xl bg-white p-3.5 ${BAYANG} dark:bg-[#1E293B] sm:p-4 ${adaFoto ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] sm:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : ""}`}>
+      <div className="min-w-0">
+        <div className="flex items-start gap-2.5">
+          <div className="flex w-11 shrink-0 flex-col items-center rounded-xl py-1.5" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
+            <span className="text-base font-extrabold leading-none" style={{ color: "#FFFFFF" }}>{Number(k.tanggal.slice(8, 10))}</span>
+            <span className="mt-0.5 text-[9px] font-bold uppercase" style={{ color: "rgba(255,255,255,0.8)" }}>{BULAN[Number(k.tanggal.slice(5, 7)) - 1]}</span>
           </div>
-          <p className="mt-1 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {k.ditemui ? <>Ditemui: {k.ditemui}</> : <>Oleh {k.pembuat.nama}</>}
-          </p>
-        </div>
-        {bisaUbah && (
-          <div className="flex shrink-0 gap-1">
-            <button type="button" aria-label="Ubah" onClick={onUbah} className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"><Pencil size={12} /></button>
-            <button type="button" aria-label="Hapus" onClick={onHapus} className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-500/15"><Trash2 size={12} /></button>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ChipJenis jenis={k.jenis} />
+              <span className="text-[10.5px] font-semibold text-slate-400">{tglPendek(k.tanggal)}</span>
+            </div>
+            <p className="mt-1 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {k.ditemui ? <>Ditemui: {k.ditemui}</> : <>Oleh {k.pembuat.nama}</>}
+            </p>
           </div>
-        )}
+          {bisaUbah && (
+            <div className="flex shrink-0 gap-1">
+              <button type="button" aria-label="Ubah" onClick={onUbah} className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"><Pencil size={12} /></button>
+              <button type="button" aria-label="Hapus" onClick={onHapus} className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-500/15"><Trash2 size={12} /></button>
+            </div>
+          )}
+        </div>
+
+        <div className={`mt-3 grid gap-2.5 ${k.tindakLanjut ? "lg:grid-cols-2" : ""}`}>
+          <div className="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-900/40">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-[#6D28D9] dark:text-[#C4B5FD]">Temuan</p>
+            <p className="mt-0.5 whitespace-pre-line text-[12px] leading-relaxed text-slate-700 dark:text-slate-200">{k.temuan}</p>
+          </div>
+          {k.tindakLanjut && (
+            <div className="rounded-xl bg-[#7C3AED]/[0.06] px-3 py-2 dark:bg-[#7C3AED]/15">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#6D28D9] dark:text-[#C4B5FD]">Tindak lanjut</p>
+              <p className="mt-0.5 whitespace-pre-line text-[12px] leading-relaxed text-slate-700 dark:text-slate-200">{k.tindakLanjut}</p>
+            </div>
+          )}
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {k.siswa.length > 0 && (
+            <p className="flex min-w-0 items-start gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"><Users size={12} className="mt-0.5 shrink-0" /> {k.siswa.map((s) => namaSiswa(s.nama)).join(", ")}</p>
+          )}
+          {k.ditemui && <p className="text-[10.5px] font-medium text-slate-400">Dicatat oleh {k.pembuat.nama}</p>}
+        </div>
       </div>
 
-      <div className="mt-3 space-y-2.5">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6D28D9] dark:text-[#C4B5FD]">Temuan</p>
-          <p className="mt-0.5 whitespace-pre-line text-[12px] leading-relaxed text-slate-700 dark:text-slate-200">{k.temuan}</p>
+      {adaFoto && (
+        <div className="mt-3 sm:mt-0">
+          <button type="button" onClick={() => onFoto(0)} className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+            <img src={src(k.foto[0])} alt="" loading="lazy" className="h-full w-full object-cover" />
+            {k.foto.length > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">{k.foto.length} foto</span>}
+          </button>
+          {k.foto.length > 1 && (
+            <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+              {k.foto.slice(1).map((f, i) => (
+                <button key={f} type="button" onClick={() => onFoto(i + 1)} className="aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <img src={src(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {k.tindakLanjut && (
-          <div className="rounded-xl bg-[#7C3AED]/[0.06] px-3 py-2 dark:bg-[#7C3AED]/15">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-[#6D28D9] dark:text-[#C4B5FD]">Tindak lanjut</p>
-            <p className="mt-0.5 whitespace-pre-line text-[12px] leading-relaxed text-slate-700 dark:text-slate-200">{k.tindakLanjut}</p>
-          </div>
-        )}
-        {k.siswa.length > 0 && (
-          <p className="flex items-start gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"><Users size={12} className="mt-0.5 shrink-0" /> {k.siswa.map((s) => namaSiswa(s.nama)).join(", ")}</p>
-        )}
-        {k.foto.length > 0 && (
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-            {k.foto.map((f, i) => (
-              <button key={f} type="button" onClick={() => onFoto(i)} className="aspect-[4/3] overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                <img src={src(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
-        {k.ditemui && <p className="text-[10.5px] font-medium text-slate-400">Dicatat oleh {k.pembuat.nama}</p>}
-      </div>
+      )}
     </div>
   );
 }
@@ -546,21 +560,21 @@ export function KunjunganPkl({ peran }: { peran: "admin" | "guru" }) {
 
   const detail = pilih && (
     <div className="space-y-3">
-      <div className={`rounded-3xl bg-white p-4 ${BAYANG} dark:bg-[#1E293B]`}>
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE] sm:text-base">{pilih.namaTempat}</p>
-            {pilih.alamat && <p className="mt-0.5 flex items-start gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"><MapPin size={11} className="mt-0.5 shrink-0" /> <span className="line-clamp-2">{pilih.alamat}</span></p>}
-            {pilih.pimpinan && <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"><UserRound size={11} className="shrink-0" /> {pilih.pimpinan}</p>}
-            {peran === "admin" && pilih.pembimbing.length > 0 && <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing: {pilih.pembimbing.join(", ")}</p>}
+      <div className={`rounded-3xl bg-white p-4 ${BAYANG} dark:bg-[#1E293B] md:flex md:items-center md:gap-4`}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-extrabold text-[#2D0281] dark:text-[#DDD6FE] sm:text-base">{pilih.namaTempat}</p>
+          <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+            {pilih.alamat && <p className="flex min-w-0 items-start gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"><MapPin size={11} className="mt-0.5 shrink-0" /> <span className="line-clamp-2">{pilih.alamat}</span></p>}
+            {pilih.pimpinan && <p className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"><UserRound size={11} className="shrink-0" /> {pilih.pimpinan}</p>}
+            {peran === "admin" && pilih.pembimbing.length > 0 && <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing: {pilih.pembimbing.join(", ")}</p>}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {pilih.siswa.map((s) => (
+              <span key={s.id} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{namaSiswa(s.nama)} · {s.kelas}</span>
+            ))}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {pilih.siswa.map((s) => (
-            <span key={s.id} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{namaSiswa(s.nama)} · {s.kelas}</span>
-          ))}
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 md:mt-0 md:w-52 md:grid-cols-1">
           <button type="button" data-keep-style onClick={() => setForm({ awal: null })}
             className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[11.5px] font-bold" style={{ background: GRADIEN_PKL, color: "#FFFFFF" }}>
             <Plus size={14} /> Catat Kunjungan
