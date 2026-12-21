@@ -625,22 +625,6 @@ export function KunjunganPkl({ peran }: { peran: "admin" | "guru" }) {
 
       {peran === "admin" && <div className={pilih ? "hidden lg:block" : ""}><LinkKunjungan /></div>}
 
-      {peran !== "admin" && (
-        <div className={`${pilih ? "hidden lg:grid" : "grid"} grid-cols-2 gap-2.5 lg:grid-cols-4`}>
-          {[
-            { l: "Instansi", v: ringkas.total },
-            { l: "Sudah dikunjungi", v: ringkas.sudah },
-            { l: "Belum dikunjungi", v: ringkas.belum },
-            { l: "Total kunjungan", v: ringkas.kunjungan },
-          ].map((s, i) => (
-            <div key={s.l} className={`rounded-2xl p-3 ${i === 0 ? "" : `bg-white dark:bg-[#1E293B] ${BAYANG}`}`} style={i === 0 ? { background: GRADIEN_PKL, color: "#FFFFFF" } : undefined}>
-              <p className={`text-[10.5px] font-bold ${i === 0 ? "" : "text-slate-500 dark:text-slate-400"}`} style={i === 0 ? { color: "rgba(255,255,255,0.8)" } : undefined}>{s.l}</p>
-              <p className={`mt-0.5 text-xl font-extrabold ${i === 0 ? "" : "text-[#2D0281] dark:text-[#DDD6FE]"}`} style={i === 0 ? { color: "#FFFFFF" } : undefined}>{data ? s.v : "-"}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
       <div className={`${pilih ? "hidden lg:flex" : "flex"} flex-col gap-2.5 rounded-3xl bg-white p-2.5 ${BAYANG} dark:bg-[#1E293B] lg:flex-row lg:items-center`}>
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {FILTER.map((f) => {
