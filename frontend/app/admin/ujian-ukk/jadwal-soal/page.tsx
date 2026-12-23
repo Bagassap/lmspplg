@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { TabelPaginasi, usePaginasi } from "@/components/shared/TabelPaginasi";
 import { KategoriUkk, UkkSelInfo, UkkSelProgres, UkkThead } from "@/components/ukk/UkkTabel";
 import { UkkDriveHeader } from "@/components/ukk/UkkDriveHeader";
@@ -48,7 +49,7 @@ type StatusSubmisi = "TERKIRIM" | "DITERIMA" | "REVISI";
 interface Soal { id: string; judul: string; deskripsi?: string; fileUrl: string; fileName: string; _count?: { submisi: number }; }
 interface Tahapan { id: string; hariKe: number; judul: string; tanggal: string; tanggalSelesai?: string | null; jamMulai: string; jamSelesai: string; lokasi: string; penguji?: string; keterangan?: string; driveLink?: string | null; soal: Soal[]; }
 interface Submisi { id: string; tahapan?: { id: string; judul: string }; fileUrl: string; fileName: string; catatan?: string; pesanRevisi?: string; status: StatusSubmisi; submittedAt: string; soal: { id: string; judul: string }; siswa: { id: string; nama: string; kelasId?: string | null; kelas?: { id: string; nama: string } | null; user: { id: string; nama: string } }; }
-function formatTgl(s: string) { return new Date(s).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }); }
+function formatTgl(s: string) { return tglDMY(s); }
 function statusBadge(s: StatusSubmisi) {
   if (s === "DITERIMA") return { bg: "#F1EDFA", text: "#3E03B3", icon: <CheckCircle size={10} /> };
   if (s === "REVISI")   return { bg: "#F2F2F2", text: "#0F172A", icon: <AlertCircle size={10} /> };

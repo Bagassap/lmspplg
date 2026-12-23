@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIsAppMode } from "@/lib/pwaInstall";
@@ -154,7 +155,7 @@ function LinkInstruktur({ detail, onUbah }: { detail: Detail; onUbah: (link: Det
     <SeksiPkl ikon={Link2} judul="Link Penilaian Instruktur"
       aksi={detail.link.diisiAt ? (
         <span className="shrink-0 rounded-full bg-[#7C3AED]/10 px-3 py-1.5 text-[11px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
-          Diisi {new Date(detail.link.diisiAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" })}
+          Diisi {tglDMY(detail.link.diisiAt)}
         </span>
       ) : undefined}>
       {!token ? (

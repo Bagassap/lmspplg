@@ -1,3 +1,4 @@
+import { tglDMY } from "@/lib/tanggal";
 import { CheckCircle2, MinusCircle, AlertCircle, Thermometer, LogOut, CalendarDays, CalendarRange, CalendarCheck2 } from "lucide-react";
 import type { StatusAbsensi } from "./types";
 import type { Tone3D } from "@/components/shared/Icon3D";
@@ -85,7 +86,7 @@ export function todayJakarta(): string {
 
 export function formatTgl(tgl?: string) {
   if (!tgl) return "-";
-  return new Date(tgl).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+  return tglDMY(tgl);
 }
 
 export function formatTglSlash(tgl: string): string {

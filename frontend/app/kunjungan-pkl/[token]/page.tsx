@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
@@ -10,15 +11,13 @@ import { FormKunjungan, KartuKunjungan, Lightbox, type Instansi, type Kunjungan 
 const GRADIEN = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
 const BAYANG = "shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)]";
 const KUNCI_GURU = "lms_kunjungan_guru";
-const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 type Guru = { id: string; nama: string; instansi: Instansi[] };
 type Data = { tp: string; guru: Guru[] };
 
 const tglPendek = (v: string | null) => {
   if (!v) return "-";
-  const [y, m, d] = v.slice(0, 10).split("-").map(Number);
-  return `${d} ${BULAN[m - 1]} ${y}`;
+  return tglDMY(v.slice(0, 10));
 };
 
 export default function KunjunganPklPublikPage() {

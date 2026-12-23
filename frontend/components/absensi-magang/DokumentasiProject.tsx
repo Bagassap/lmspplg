@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, Clock, FileSpreadsheet, FileText, ImageIcon, Loader2, NotebookPen, Search, Send, Trash2, X } from "lucide-react";
@@ -43,7 +44,7 @@ function fmt(t: string, opsi: Intl.DateTimeFormatOptions) {
 
 export function labelMinggu(list: string[]) {
   if (list.length === 0) return "";
-  return `${fmt(list[0], { day: "numeric", month: "short" })} – ${fmt(list[list.length - 1], { day: "numeric", month: "short", year: "numeric" })}`;
+  return `${tglDMY(list[0])} – ${tglDMY(list[list.length - 1])}`;
 }
 
 function useUnduh() {
@@ -400,7 +401,7 @@ export function DokumentasiProjectModal({ tempatId, siswaIdAwal, tanggalAwal, on
   async function hapusDokumentasi(tanggal: string) {
     const item = minggu?.items[tanggal];
     if (!item) return;
-    const ok = await toast.confirm("Hapus dokumentasi ini?", `${fmt(tanggal, { weekday: "long", day: "numeric", month: "long" })}. Siswa bisa mengirim ulang selama jam dokumentasi hari itu masih buka.`);
+    const ok = await toast.confirm("Hapus dokumentasi ini?", `${tglDMY(tanggal, { hari: "long" })}. Siswa bisa mengirim ulang selama jam dokumentasi hari itu masih buka.`);
     if (!ok) return;
     setMenghapus(item.id);
     try {

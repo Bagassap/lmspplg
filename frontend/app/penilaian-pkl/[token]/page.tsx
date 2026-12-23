@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
@@ -42,7 +43,7 @@ function rata(d?: { skor: Record<string, string> }) {
 }
 
 function tglWaktu(iso: string) {
-  return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + " WIB";
+  return tglDMY(iso, { jam: true }) + " WIB";
 }
 
 export default function PenilaianInstrukturPage() {

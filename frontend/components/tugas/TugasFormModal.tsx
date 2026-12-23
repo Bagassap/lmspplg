@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { TanggalDMY } from "@/components/shared/TanggalDMY";
 import { DateInputID } from "@/components/shared/DateInputID";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
@@ -452,7 +453,7 @@ export function TugasFormModal({
   const kelasTerpilih = kelasList.filter((k) => kelasIds.includes(k.id));
   const opsiTipe = TIPE_OPTIONS.find((o) => o.value === tipe) ?? TIPE_OPTIONS[0];
   const soalTerisi = soalList.filter((x) => x.pertanyaan.trim()).length;
-  const tglDeadline = deadline ? new Date(`${deadline}:00+07:00`).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }) : "-";
+  const tglDeadline = deadline ? tglDMY(`${deadline}:00+07:00`, { jam: true }) : "-";
 
   const desktop = (
     <FormModalDesktop

@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { TanggalDMY } from "@/components/shared/TanggalDMY";
@@ -27,7 +28,7 @@ function jam(iso: string) {
 }
 
 function hari(iso: string) {
-  return new Date(iso).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+  return tglDMY(iso, { hari: "long" });
 }
 
 export function LogAktivitasModal({ open, onClose }: { open: boolean; onClose: () => void }) {

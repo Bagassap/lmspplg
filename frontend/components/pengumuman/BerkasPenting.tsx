@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { TanggalDMY } from "@/components/shared/TanggalDMY";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -80,7 +81,7 @@ function bukaLink(url: string) {
 }
 
 function fmtBatas(iso: string) {
-  return new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }) + " WIB";
+  return tglDMY(iso, { jam: true }) + " WIB";
 }
 
 function pisahBatas(iso: string | null) {
@@ -99,7 +100,7 @@ function LencanaIzin({ f, kecil = false }: { f: { pengumpulan: boolean; jenisPen
 }
 
 function fmtTanggal(iso: string) {
-  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+  return tglDMY(iso);
 }
 
 function urlUnduh(id: string) {

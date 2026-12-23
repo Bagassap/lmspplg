@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useEffect, useMemo, useState } from "react";
 import { Portal } from "@/components/shared/Portal";
 import { AnimatePresence, motion } from "framer-motion";
@@ -33,7 +34,7 @@ const WARNA_ST: Record<St, string> = {
 
 function tglPanjang(ymd: string) {
   const [y, m, d] = ymd.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return tglDMY(Date.UTC(y, m - 1, d), { hari: "short" });
 }
 
 function kategori(b: Baris, batas: number): "perhatian" | "alpa" | "baik" | null {

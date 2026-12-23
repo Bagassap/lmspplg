@@ -1,5 +1,6 @@
 "use client";
 
+import { tglDMY } from "@/lib/tanggal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CalendarRange, Camera, Copy, ExternalLink, Link2, Link2Off, MessageCircle, RefreshCw, ChevronLeft, ChevronRight, Download, ImagePlus, Loader2, MapPin, Pencil, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
@@ -38,8 +39,7 @@ const pesan = (d: unknown, cadangan: string) => {
 };
 const tglPendek = (v: string | null) => {
   if (!v) return "-";
-  const [y, m, d] = v.slice(0, 10).split("-").map(Number);
-  return `${d} ${BULAN[m - 1]} ${y}`;
+  return tglDMY(v.slice(0, 10));
 };
 const hariIni = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 const srcBawaan = (u: string) => `/api/uploads${u}`;
