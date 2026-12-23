@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import { join } from 'path';
 import { ASPEK_NILAI } from './aspek-nilai';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 export type NilaiPdfData = {
   nama: string;
@@ -71,7 +72,7 @@ export class UjianUkkPdfService {
       doc.font('Satoshi-Bold').fontSize(12).fillColor(UNGU).text(`Rata-rata seluruh task: ${akhir}`, margin, doc.y, { width: lebar, align: 'right' });
     }
 
-    const tanggal = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    const tanggal = tglDMY(new Date());
     const rentang = doc.bufferedPageRange();
     for (let i = rentang.start; i < rentang.start + rentang.count; i++) {
       doc.switchToPage(i);

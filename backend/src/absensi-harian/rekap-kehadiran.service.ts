@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { KelasService } from '../kelas/kelas.service';
 import { effectiveWeekdaysInRange, todayJakarta } from '../common/utils/jakarta-date.util';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 type Actor = { id: string; role: string };
 const POLA = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,7 +73,7 @@ export class RekapKehadiranService {
     ws.getCell('A1').value = `REKAP KEHADIRAN KELAS ${d.kelas.nama}`;
     ws.getCell('A1').font = { bold: true, size: 14 };
     ws.mergeCells('A2:J2');
-    ws.getCell('A2').value = `${d.dari} s/d ${d.sampai} · ${d.hariEfektif} hari efektif · batas kehadiran ${batas}%`;
+    ws.getCell('A2').value = `${tglDMY(d.dari)} s/d ${tglDMY(d.sampai)} · ${d.hariEfektif} hari efektif · batas kehadiran ${batas}%`;
     ws.getCell('A2').font = { color: { argb: 'FF64748B' } };
     const header = ws.getRow(4);
     header.values = ['No', 'NIS', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', '% Hadir', 'Keterangan', 'Tanggal tidak hadir'];

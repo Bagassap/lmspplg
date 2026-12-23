@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { ASPEK_NILAI } from './aspek-nilai';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 export type NilaiExportGroup = {
   grup: string;
@@ -203,7 +204,7 @@ export class UjianUkkExcelService {
             soal: sub.soal?.judul ?? '-',
             status: STATUS_LABEL[sub.status],
             link: sub.fileUrl,
-            waktu: `${sub.submittedAt.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta', hourCycle: 'h23' })} WIB`,
+            waktu: `${tglDMY(sub.submittedAt, { jam: true, wib: true })}`,
           });
           row.alignment = { vertical: 'middle' };
           row.getCell('status').font = { color: { argb: STATUS_COLOR[sub.status] }, bold: true };

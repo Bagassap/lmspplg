@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 import { promises as fs } from 'fs';
 import { join, normalize } from 'path';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 type Kunjungan = {
   namaTempat: string; tanggal: string; jenis: string; ditemui: string | null; temuan: string; tindakLanjut: string | null;
@@ -13,12 +14,10 @@ const FONT = (f: string) => join(process.cwd(), 'src', 'assets', 'fonts', f);
 const UNGU = '#3E03B3';
 const TEKS = '#1F1F1F';
 const ABU = '#64748B';
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const LABEL_JENIS: Record<string, string> = { PENERJUNAN: 'Penerjunan', PENGANTARAN: 'Penerjunan', MONITORING: 'Monitoring', PENJEMPUTAN: 'Penjemputan', LAINNYA: 'Lainnya' };
 
 function tgl(ymd: string) {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return `${d} ${BULAN[m - 1]} ${y}`;
+  return tglDMY(ymd);
 }
 
 async function bacaFoto(url: string) {

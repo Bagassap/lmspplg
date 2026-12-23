@@ -11,6 +11,7 @@ import { NotificationService } from '../notification/notification.service';
 const INCLUDE_USER = { select: { id: true, nama: true, role: true } };
 
 import { ASPEK_NILAI } from './aspek-nilai';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 @Injectable()
 export class UjianUkkService {
@@ -406,7 +407,7 @@ export class UjianUkkService {
     const buka = new Date(`${ymd(task.tanggal)}T${task.jamMulai}:00+07:00`);
     const tutup = new Date(`${ymd(task.tanggalSelesai ?? task.tanggal)}T${task.jamSelesai}:00+07:00`);
     const label = (d: Date) =>
-      new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d) + ' WIB';
+      tglDMY(d, { jam: true, wib: true });
     const ada = await this.prisma.submisiProjectUKK.findFirst({ where: { tahapanId: task.id, siswaId: siswa.id }, include: { penilaian: true } });
     const kirimRevisi = !!ada?.penilaian?.pesanRevisi && !ada.penilaian.revisiSelesai;
     const sekarang = new Date();

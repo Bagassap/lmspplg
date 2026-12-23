@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 
 type CatatanExportRow = {
   judul: string;
@@ -88,7 +89,7 @@ export class CatatanSiswaExcelService {
             judul: c.judul,
             catatan: c.catatan,
             poin: c.poin ?? '-',
-            tanggal: c.tanggal.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+            tanggal: tglDMY(c.tanggal),
             dicatatOleh: c.dicatatOleh.nama,
           });
           row.alignment = { vertical: 'middle', wrapText: true };
