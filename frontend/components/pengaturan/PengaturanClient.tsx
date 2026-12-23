@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
+import { TanggalDMY, keDMY } from "@/components/shared/TanggalDMY";
 import { DataSiswaHeader } from "@/components/data-siswa/DataSiswaHeader";
 import { ResetPasswordModal } from "@/components/shared/ResetPasswordModal";
 import { PasswordSiswaModal } from "@/components/shared/PasswordSiswaModal";
@@ -213,9 +214,7 @@ function bacaJadwal(d: Record<string, unknown> | null, f: JenisJadwal): AturJadw
 }
 
 function formatTgl(ymd: string) {
-  if (!ymd) return "";
-  const [y, m, d] = ymd.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return keDMY(ymd);
 }
 
 function statusJadwal(j: AturJadwal, aktif: boolean) {
@@ -225,8 +224,6 @@ function statusJadwal(j: AturJadwal, aktif: boolean) {
   if (j.selesai && new Date(`${j.selesai}T00:00:00+07:00`).getTime() + 86400000 <= now) return { label: "Sudah ditutup", warna: "slate" as const };
   return { label: "Terbuka", warna: "hijau" as const };
 }
-
-const INPUT_TGL = "w-full min-w-0 rounded-xl bg-slate-100 px-3 py-2.5 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]";
 
 function JadwalFitur({ jenis, judul, awal, aktif, saving, onToggle, onSaved }: { jenis: JenisJadwal; judul: string; awal: AturJadwal; aktif: boolean; saving: boolean; onToggle: () => void; onSaved: (v: AturJadwal) => void }) {
   const toast = useToast();
@@ -283,7 +280,7 @@ function JadwalFitur({ jenis, judul, awal, aktif, saving, onToggle, onSaved }: {
       <div>
         {label("Menu dibuka")}
         <div className="flex items-center gap-2">
-          <input type="date" value={isi.tglBuka} onChange={(e) => setIsi((x) => ({ ...x, tglBuka: e.target.value }))} className={INPUT_TGL} aria-label="Tanggal menu dibuka" />
+          <TanggalDMY value={isi.tglBuka} onChange={(v) => setIsi((x) => ({ ...x, tglBuka: v }))} ariaLabel="Tanggal menu dibuka" className="flex-1" />
           <TimeInput24 value={isi.jamBuka} onChange={(v) => setIsi((x) => ({ ...x, jamBuka: v }))}
             className="rounded-xl bg-slate-100 px-2 py-2.5 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-100" />
           <span className="shrink-0 text-[11px] font-bold text-slate-400">WIB</span>
@@ -292,11 +289,11 @@ function JadwalFitur({ jenis, judul, awal, aktif, saving, onToggle, onSaved }: {
       <div className="grid grid-cols-2 gap-3">
         <label className="block min-w-0">
           {label("Pelaksanaan mulai")}
-          <input type="date" value={isi.mulai} onChange={(e) => setIsi((x) => ({ ...x, mulai: e.target.value }))} className={INPUT_TGL} />
+          <TanggalDMY value={isi.mulai} onChange={(v) => setIsi((x) => ({ ...x, mulai: v }))} ariaLabel="Pelaksanaan mulai" />
         </label>
         <label className="block min-w-0">
           {label("Pelaksanaan selesai")}
-          <input type="date" value={isi.selesai} min={isi.mulai || undefined} onChange={(e) => setIsi((x) => ({ ...x, selesai: e.target.value }))} className={INPUT_TGL} />
+          <TanggalDMY value={isi.selesai} min={isi.mulai || undefined} onChange={(v) => setIsi((x) => ({ ...x, selesai: v }))} ariaLabel="Pelaksanaan selesai" />
         </label>
       </div>
       {(urutanSalah || bukaTerlambat) && (
