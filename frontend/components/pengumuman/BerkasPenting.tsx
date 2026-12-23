@@ -1,5 +1,6 @@
 "use client";
 
+import { TanggalDMY } from "@/components/shared/TanggalDMY";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -367,8 +368,8 @@ function DialogFolder({ judul, awal, onBatal, onSimpan }: { judul: string; awal:
               </div>
               {pakaiBatas && (
                 <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-2">
-                  <input type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} aria-label="Tanggal batas"
-                    className="h-10 w-full rounded-xl border-0 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
+                  <TanggalDMY value={tgl} onChange={setTgl} ariaLabel="Tanggal batas"
+                    kelas="h-10 w-full rounded-xl bg-white pl-3 pr-1 text-sm font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100" />
                   <div className="flex items-center gap-1.5">
                     <TimeInput24 value={jam} onChange={setJam} className="h-10 rounded-xl border-0 bg-white px-1 text-sm font-bold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-100" />
                     <span className="shrink-0 text-[10.5px] font-bold text-slate-400">WIB</span>

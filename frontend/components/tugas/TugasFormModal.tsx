@@ -1,5 +1,6 @@
 "use client";
 
+import { TanggalDMY } from "@/components/shared/TanggalDMY";
 import { DateInputID } from "@/components/shared/DateInputID";
 import { TimeInput24 } from "@/components/shared/TimeInput24";
 import { useEffect, useRef, useState } from "react";
@@ -361,8 +362,8 @@ export function TugasFormModal({
                       <span className="shrink-0 text-[11px] font-bold text-slate-600 dark:text-slate-300">Dibuka</span>
                       {mulaiAt ? (
                         <>
-                          <input type="date" value={mulaiAt.slice(0, 10)} onChange={(e) => setMulaiAt(`${e.target.value}T${mulaiAt.slice(11, 16) || "07:00"}`)}
-                            className="min-w-0 flex-1 bg-transparent text-[11px] font-bold text-slate-800 outline-none dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]" />
+                          <TanggalDMY value={mulaiAt.slice(0, 10)} onChange={(v) => v && setMulaiAt(`${v}T${mulaiAt.slice(11, 16) || "07:00"}`)} ariaLabel="Tanggal dibuka"
+                            kelas="min-w-0 flex-1 bg-transparent text-[11px] font-bold text-slate-800 dark:text-slate-100" />
                           <TimeInput24 value={mulaiAt.slice(11, 16) || "07:00"} onChange={(v) => setMulaiAt(`${mulaiAt.slice(0, 10)}T${v}`)}
                             className="bg-transparent text-[11px] font-bold text-slate-800 outline-none dark:text-slate-100" />
                           <button type="button" onClick={() => setMulaiAt("")} aria-label="Hapus waktu dibuka" className="text-slate-400 hover:text-[#C2410C]"><X size={13} /></button>
