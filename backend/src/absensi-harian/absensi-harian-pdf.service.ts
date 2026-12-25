@@ -253,8 +253,9 @@ export class AbsensiHarianPdfService {
     const colFrac = [0.19, 0.11, 0.135, 0.135, 0.13, 0.13, 0.14];
     const colWidths = colFrac.map((f) => f * contentWidth);
     const headers = ['Tanggal', 'Status', 'Waktu Hadir', 'Waktu Pulang', 'Selfie', 'TTD', 'GPS'];
-    const rowH = 22;
-    const thumb = 16;
+    const ruang = doc.page.maxY() - 24 - (y + 17);
+    const rowH = Math.max(14, Math.min(22, Math.floor(ruang / Math.max(tanggalList.length, 1))));
+    const thumb = rowH - 6;
 
     const rowMedia = await Promise.all(
       tanggalList.map(async (tgl) => {
