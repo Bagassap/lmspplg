@@ -101,7 +101,7 @@ export type ExportRange =
   | { mode: "mingguan"; tanggalMulai: string; tanggalSelesai: string }
   | { mode: "bulanan"; bulan: number; tahun: number };
 
-export function weekRangeFor(anchor: string): { start: string; end: string } {
+export function weekRangeFor(anchor: string, sampaiMinggu = false): { start: string; end: string } {
   const [y, m, d] = anchor.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   const dow = date.getUTCDay();
@@ -109,7 +109,7 @@ export function weekRangeFor(anchor: string): { start: string; end: string } {
   const monday = new Date(date);
   monday.setUTCDate(date.getUTCDate() + mondayOffset);
   const friday = new Date(monday);
-  friday.setUTCDate(monday.getUTCDate() + 4);
+  friday.setUTCDate(monday.getUTCDate() + (sampaiMinggu ? 6 : 4));
   const fmt = (dt: Date) => `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
   return { start: fmt(monday), end: fmt(friday) };
 }

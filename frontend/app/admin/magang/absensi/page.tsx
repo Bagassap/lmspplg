@@ -152,7 +152,7 @@ export default function AdminMagangAbsensiPage() {
   const [tempatList, setTempatList] = useState<TempatMagang[]>([]);
   const [selectedId, setSelectedId] = useState<string>(SEMUA);
   const [tanggal, setTanggal] = useState(() => todayJakarta());
-  const exportRange = useExportRange(tanggal);
+  const exportRange = useExportRange(tanggal, true);
   const [rekapAll, setRekapAll] = useState<RekapTempat[]>([]);
   const [loading, setLoading] = useState(false);
   const [dokumenSiswa, setDokumenSiswa] = useState<SiswaAbsensi | null>(null);

@@ -150,7 +150,7 @@ export default function GuruMagangAbsensiPage() {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<string>("");
   const [tanggal, setTanggal] = useState(() => todayJakarta());
-  const exportRange = useExportRange(tanggal);
+  const exportRange = useExportRange(tanggal, true);
   const [rekapAll, setRekapAll] = useState<RekapTempat[]>([]);
   const [jadwalOpen, setJadwalOpen] = useState(false);
   const [dokOpen, setDokOpen] = useState(false);
