@@ -5,6 +5,7 @@ import { semuaHariDalamRentang, todayJakarta } from '../common/utils/jakarta-dat
 import { tglDMY } from '../common/utils/tanggal-dmy.util';
 import { bacaShiftList, jadwalHari } from './jadwal-pkl.util';
 import { aturanAlpaPkl } from './mulai-absen-pkl.util';
+import { tambahSheetDetailAbsensi, type BarisDetailAbsensi } from '../common/utils/excel-detail-absensi.util';
 
 type Actor = { id: string; role: string };
 const POLA = /^\d{4}-\d{2}-\d{2}$/;
@@ -141,6 +142,19 @@ export class RekapKehadiranPklService {
       for (let c = 4; c <= 11; c++) row.getCell(c).alignment = { horizontal: 'center', vertical: 'middle' };
       if (ket !== 'Baik' && ket !== '-') row.getCell(11).font = { bold: true, color: { argb: 'FFC2410C' } };
     });
+    const ids = d.siswa.map((s) => s.siswaId);
+    const records = ids.length
+      ? await this.prisma.absensiMagang.findMany({ where: { tempatMagangId: d.kelas.id, siswaId: { in: ids }, tanggal: { gte: d.dari, lte: d.sampai } } })
+      : [];
+    const info = new Map(d.siswa.map((s) => [s.siswaId, s]));
+    const tercatat = records.filter((r) => r.status || r.waktuPulang);
+    const ada = new Set(tercatat.map((r) => `${r.siswaId}|${r.tanggal}`));
+    const detail: BarisDetailAbsensi[] = [
+      ...tercatat.map((r) => ({ ...r, nis: info.get(r.siswaId)?.nis ?? null, nama: info.get(r.siswaId)?.nama ?? '-' })),
+      ...d.siswa.flatMap((s) => s.tidakHadir.filter((t) => !ada.has(`${s.siswaId}|${t.tanggal}`))
+        .map((t) => ({ tanggal: t.tanggal, nis: s.nis, nama: s.nama, status: t.status }))),
+    ].sort((a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }) || a.tanggal.localeCompare(b.tanggal));
+    await tambahSheetDetailAbsensi(wb, `DETAIL ABSENSI PKL ${d.kelas.nama} · ${tglDMY(d.dari)} s/d ${tglDMY(d.sampai)}`, detail);
     return { buffer: Buffer.from(await wb.xlsx.writeBuffer()), kelas: d.kelas.nama };
   }
 }
