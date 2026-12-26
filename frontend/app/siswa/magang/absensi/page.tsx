@@ -14,6 +14,7 @@ import { compressImage, readAsDataUrl, describePhotoError } from "@/lib/compress
 import { AppEmpty } from "@/components/app/AppUI";
 import { useIsAppMode } from "@/lib/pwaInstall";
 import { DokumentasiProjectSiswa, type StatusDokumentasiSaya } from "@/components/absensi-magang/DokumentasiProject";
+import { AbsenSusulanPkl } from "@/components/absensi-magang/AbsenSusulanPkl";
 
 type StatusSaya = {
   hasPenempatan: boolean;
@@ -443,6 +444,7 @@ export default function SiswaMagangAbsensiPage() {
 
   return (
     <div className="space-y-5">
+      {hasPenempatan && <AbsenSusulanPkl onSelesai={() => loadStatus(true)} />}
 
       {loading ? (
         <>

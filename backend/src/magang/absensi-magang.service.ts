@@ -4,6 +4,7 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../generated/prisma/client';
 import { jakartaParts, todayJakarta as todayStr, semuaHariDalamRentang, monthToDateRange, addDaysUTC } from '../common/utils/jakarta-date.util';
 import { isValidGpsLokasi } from '../common/utils/gps.util';
+import { tglDMY } from '../common/utils/tanggal-dmy.util';
 import { HARI_POLA, bacaPola, bacaShiftList, jadwalHari, entriPola, geserHari, jadwalDariShift, labelEntriPola, labelMenit, ringkasJadwal, seninDari, shiftBuka, snapshotShift, statusJendelaPkl } from './jadwal-pkl.util';
 import { muatJadwalSiswa } from './jadwal-pkl.loader';
 
@@ -190,6 +191,63 @@ export class AbsensiMagangService {
       tanggal: tgl,
       record,
     };
+  }
+
+  async susulanSaya(userId: string) {
+    const siswa = await this.prisma.siswa.findUnique({ where: { userId }, select: { id: true } });
+    if (!siswa) return [];
+    const izin = await this.prisma.absenSusulanPkl.findMany({ where: { siswaId: siswa.id, dipakaiAt: null }, orderBy: { tanggal: 'asc' } });
+    if (!izin.length) return [];
+    const penempatan = await this.prisma.penempatanMagang.findFirst({ where: { siswaId: siswa.id, status: 'AKTIF' }, select: { id: true } });
+    if (!penempatan) return [];
+    const ada = await this.prisma.absensiMagang.findMany({
+      where: { penempatanId: penempatan.id, tanggal: { in: izin.map((i) => i.tanggal) } },
+      select: { tanggal: true, status: true },
+    });
+    const terisi = new Set(ada.filter((a) => a.status).map((a) => a.tanggal));
+    return izin.filter((i) => !terisi.has(i.tanggal)).map((i) => ({ id: i.id, tanggal: i.tanggal }));
+  }
+
+  async absenSusulan(
+    userId: string,
+    susulanId: string,
+    tipe: 'HADIR' | 'IZIN' | 'SAKIT',
+    extras: { lokasi?: string; ttd?: string; fotoUrl?: string; catatan?: string },
+  ) {
+    const siswa = await this.prisma.siswa.findUnique({ where: { userId }, select: { id: true } });
+    if (!siswa) throw new NotFoundException('Profil siswa tidak ditemukan');
+    const izin = await this.prisma.absenSusulanPkl.findUnique({ where: { id: susulanId } });
+    if (!izin || izin.siswaId !== siswa.id) throw new NotFoundException('Izin absen susulan tidak ditemukan');
+    if (izin.dipakaiAt) throw new BadRequestException('Absen susulan untuk tanggal ini sudah dikirim');
+    if (izin.tanggal >= todayStr()) throw new BadRequestException('Absen susulan hanya untuk hari yang sudah lewat');
+    const penempatan = await this.prisma.penempatanMagang.findFirst({ where: { siswaId: siswa.id, status: 'AKTIF' } });
+    if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
+    const kunci = { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: izin.tanggal } };
+    const existing = await this.prisma.absensiMagang.findUnique({ where: kunci });
+    if (existing?.status) throw new BadRequestException('Absensi tanggal ini sudah terisi');
+    const label = tipe === 'HADIR' ? 'absen hadir' : 'Izin/Sakit';
+    if (!extras.fotoUrl) throw new BadRequestException(`Foto wajib diisi untuk ${label}`);
+    if (!isValidGpsLokasi(extras.lokasi)) throw new BadRequestException(`Lokasi (GPS) wajib diisi dan harus berupa koordinat valid untuk ${label}`);
+    if (!extras.ttd) throw new BadRequestException(`Tanda tangan wajib diisi untuk ${label}`);
+    if (!extras.catatan?.trim()) throw new BadRequestException(`Keterangan wajib diisi untuk ${label}`);
+    const jam = jakartaParts();
+    const data = {
+      status: tipe,
+      lokasi: extras.lokasi,
+      waktuAbsen: `${String(jam.hour).padStart(2, '0')}.${String(jam.minute).padStart(2, '0')}`,
+      ttd: extras.ttd,
+      foto: extras.fotoUrl,
+      catatan: `[Absen susulan, diisi ${tglDMY(new Date(), { jam: true, wib: true })}] ${extras.catatan.trim()}`,
+    };
+    const [hasil] = await this.prisma.$transaction([
+      this.prisma.absensiMagang.upsert({
+        where: kunci,
+        update: data,
+        create: { siswaId: siswa.id, penempatanId: penempatan.id, tempatMagangId: penempatan.tempatMagangId, tanggal: izin.tanggal, ...data },
+      }),
+      this.prisma.absenSusulanPkl.update({ where: { id: izin.id }, data: { dipakaiAt: new Date() } }),
+    ]);
+    return hasil;
   }
 
   async absenSendiri(

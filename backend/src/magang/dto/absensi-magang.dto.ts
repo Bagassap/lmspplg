@@ -28,6 +28,27 @@ export class AbsenSendiriMagangDto {
   shiftId?: string;
 }
 
+export class AbsenSusulanMagangDto {
+  @IsString()
+  susulanId!: string;
+
+  @IsString()
+  @IsIn(['HADIR', 'IZIN', 'SAKIT'])
+  tipe!: 'HADIR' | 'IZIN' | 'SAKIT';
+
+  @IsString()
+  @IsOptional()
+  lokasi?: string;
+
+  @IsString()
+  @IsOptional()
+  ttd?: string;
+
+  @IsString()
+  @IsOptional()
+  catatan?: string;
+}
+
 class AbsensiMagangItemDto {
   @IsString()
   siswaId!: string;
