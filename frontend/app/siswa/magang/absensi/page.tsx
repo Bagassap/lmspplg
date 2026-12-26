@@ -1206,9 +1206,7 @@ function MobileFormAbsen({
                           </div>
                         ) : (
                           <button onClick={() => fileInputRef.current?.click()} disabled={compressingFoto}
-                            className={`flex h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-slate-400 transition-colors active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 ${
-                              fotoMissing ? "border-[#7C3AED]/50 dark:border-[#7C3AED]/60" : "border-slate-200 dark:border-slate-600"
-                            }`}>
+                            className={`flex h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-300 transition-colors active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 ${fotoMissing ? "ring-2 ring-[#7C3AED]/40" : ""}`}>
                             {compressingFoto ? (
                               <>
                                 <Loader2 size={30} className="animate-spin" />
@@ -1216,7 +1214,7 @@ function MobileFormAbsen({
                               </>
                             ) : (
                               <>
-                                <div className="flex h-16 w-16 items-center justify-center rounded-xl" style={{ backgroundColor: "#F1F5F9" }}>
+                                <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
                                   <Camera size={26} style={{ color: accentColor }} />
                                 </div>
                                 <span className="text-xs font-bold">{isIzinSakit ? "Ketuk untuk unggah foto" : "Ketuk untuk ambil foto"}</span>
@@ -1235,10 +1233,8 @@ function MobileFormAbsen({
                         <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                           <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">{isLibur ? "opsional" : "*wajib"}</span>
                         </p>
-                        <div className={`flex items-center gap-2.5 rounded-2xl border bg-slate-50 px-3.5 py-4 dark:bg-slate-900/40 ${
-                          lokasiMissing ? "border-[#7C3AED]/50 dark:border-[#7C3AED]/60" : "border-slate-100 dark:border-slate-700"
-                        }`}>
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: lokasi ? "#F26A3D18" : "#F26A3D18" }}>
+                        <div className={`flex items-center gap-2.5 rounded-2xl bg-slate-100 px-3.5 py-4 dark:bg-slate-800/80 ${lokasiMissing ? "ring-2 ring-[#7C3AED]/40" : ""}`}>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-900/70">
                             <MapPin size={16} className={lokasi ? "text-[#6D28D9] dark:text-[#C4B5FD]" : "text-[#6D28D9] dark:text-[#C4B5FD]"} />
                           </span>
                           {lokasiLoading ? (
@@ -1258,7 +1254,7 @@ function MobileFormAbsen({
                           <p className="mt-2 text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">{lokasiError ?? "Lokasi (GPS) wajib diisi"}</p>
                         )}
                         {titikLokasi && (
-                          <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-700">
+                          <div className="mt-3 overflow-hidden rounded-2xl">
                             <iframe src={`https://maps.google.com/maps?q=${titikLokasi.lat},${titikLokasi.lng}&output=embed`}
                               className="h-40 w-full border-0" loading="lazy" title="Peta lokasi" />
                           </div>
@@ -1274,17 +1270,18 @@ function MobileFormAbsen({
                           const Icon = c.icon;
                           const desc = s === "HADIR" ? "Saya hadir di tempat PKL hari ini" : s === "IZIN" ? "Saya izin tidak masuk hari ini" : s === "SAKIT" ? "Saya sakit tidak masuk hari ini" : "Tempat PKL libur hari ini, tanpa absen pulang dan dokumentasi";
                           return (
-                            <button key={s} type="button" onClick={() => setStatusPilihan(s)}
-                              className="flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition-colors"
-                              style={active ? { borderColor: c.clr, background: c.bg } : { borderColor: "#FFFFFF", background: "transparent" }}>
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "#F1F5F9" }}>
-                                <Icon size={18} style={{ color: c.clr }} />
+                            <button key={s} type="button" data-keep-style onClick={() => setStatusPilihan(s)}
+                              className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors ${active
+                                ? "bg-[#7C3AED]/12 dark:bg-[#7C3AED]/30"
+                                : "bg-slate-100 dark:bg-slate-800/80"}`}>
+                              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#6D28D9] dark:text-[#C4B5FD] ${active ? "bg-white dark:bg-[#2D0281]/60" : "bg-white dark:bg-slate-900/70"}`}>
+                                <Icon size={18} />
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold" style={{ color: active ? c.clr : "#334155" }}>{c.label}</p>
-                                <p className="text-[11px] text-slate-400">{desc}</p>
+                                <p className={`text-sm font-bold ${active ? "text-[#5B21B6] dark:text-[#EDE9FE]" : "text-slate-800 dark:text-slate-100"}`}>{c.label}</p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{desc}</p>
                               </div>
-                              {active && <CheckCircle2 size={18} className="shrink-0" style={{ color: c.clr }} />}
+                              {active && <CheckCircle2 size={18} className="shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />}
                             </button>
                           );
                         })}
@@ -1302,9 +1299,7 @@ function MobileFormAbsen({
                           </p>
                           <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
                             placeholder={isLibur ? "Tulis keterangan libur hari ini..." : isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
-                            className={`w-full resize-none rounded-2xl border bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 dark:bg-slate-900/40 dark:text-slate-200 ${
-                              catatanMissing ? "border-[#7C3AED]/50 focus:ring-[#7C3AED] dark:border-[#7C3AED]/60" : "border-slate-200 focus:ring-[#3E03B3] dark:border-slate-600"
-                            }`} />
+                            className={`w-full resize-none rounded-2xl border-0 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800/80 dark:text-slate-100 ${catatanMissing ? "ring-2 ring-[#7C3AED]/40" : ""}`} />
                           {catatanMissing && <p className="mt-2 text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">Keterangan wajib diisi</p>}
                         </div>
 
