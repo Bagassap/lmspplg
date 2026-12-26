@@ -4,8 +4,8 @@ import { Type } from 'class-transformer';
 export class AbsenSendiriMagangDto {
   @IsString()
   @IsOptional()
-  @IsIn(['HADIR', 'PULANG', 'IZIN', 'SAKIT'])
-  tipe?: 'HADIR' | 'PULANG' | 'IZIN' | 'SAKIT';
+  @IsIn(['HADIR', 'PULANG', 'IZIN', 'SAKIT', 'LIBUR'])
+  tipe?: 'HADIR' | 'PULANG' | 'IZIN' | 'SAKIT' | 'LIBUR';
 
   @IsString()
   @IsOptional()

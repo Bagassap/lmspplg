@@ -52,18 +52,21 @@ const STATUS_LABEL: Record<string, string> = {
   IZIN: 'Izin',
   SAKIT: 'Sakit',
   ALPA: 'Alpa',
+  LIBUR: 'Libur',
 };
 const STATUS_COLOR: Record<string, string> = {
   HADIR: '#00D67F',
   IZIN: '#0082FB',
   SAKIT: '#8A9E1F',
   ALPA: '#EF4444',
+  LIBUR: '#64748B',
 };
 const STATUS_BG: Record<string, string> = {
   HADIR: '#E3FBF0',
   IZIN: '#EAF3FF',
   SAKIT: '#F4FFD9',
   ALPA: '#FEE9EA',
+  LIBUR: '#F1F5F9',
 };
 
 const UPLOADS_ROOT = join(process.cwd(), 'uploads');

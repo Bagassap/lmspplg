@@ -54,18 +54,27 @@ export class DokumentasiMagangService {
     return { siswa, penempatan };
   }
 
+  private async liburPada(penempatanId: string, tanggal: string) {
+    const a = await this.prisma.absensiMagang.findUnique({
+      where: { penempatanId_tanggal: { penempatanId, tanggal } },
+      select: { status: true },
+    });
+    return a?.status === 'LIBUR';
+  }
+
   async getSaya(userId: string, tanggal?: string) {
     const { siswa, penempatan } = await this.penempatanAktifSiswa(userId);
     if (!penempatan) return { hasPenempatan: false };
     const muat = await muatJadwalSiswa(this.prisma, penempatan);
     const status = statusDokumentasi(muat.hariIni, muat.kemarin, await this.aturan());
+    const libur = await this.liburPada(penempatan.id, status.tanggal);
     const minggu = await this.getMinggu(siswa.id, tanggalValid(tanggal) ? tanggal! : status.tanggal, userId, 'SISWA');
     const hariIni = await this.prisma.dokumentasiMagang.findUnique({
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal: status.tanggal } },
     });
     return {
       hasPenempatan: true,
-      jendela: { buka: status.buka, label: status.label, tanggal: status.tanggal, bebas: status.bebas, mulai: status.mulai, selesai: status.selesai },
+      jendela: { buka: status.buka && !libur, label: libur ? 'Libur' : status.label, tanggal: status.tanggal, bebas: status.bebas, mulai: status.mulai, selesai: status.selesai, libur },
       hariIni,
       minggu,
     };
@@ -76,6 +85,9 @@ export class DokumentasiMagangService {
     if (!penempatan) throw new BadRequestException('Anda tidak memiliki penempatan PKL yang aktif saat ini');
     const muat = await muatJadwalSiswa(this.prisma, penempatan);
     const status = statusDokumentasi(muat.hariIni, muat.kemarin, await this.aturan());
+    if (await this.liburPada(penempatan.id, status.tanggal)) {
+      throw new BadRequestException('Hari ini Anda tercatat libur, tidak ada dokumentasi project.');
+    }
     if (!status.buka) {
       throw new BadRequestException(`Dokumentasi project hanya bisa dikirim pukul ${status.label}`);
     }

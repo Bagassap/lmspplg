@@ -48,10 +48,11 @@ const STATUS_LABEL: Record<string, string> = {
   IZIN: 'Izin',
   SAKIT: 'Sakit',
   ALPA: 'Alpa',
+  LIBUR: 'Libur',
 };
-const STATUS_LETTER: Record<string, string> = { HADIR: 'H', IZIN: 'I', SAKIT: 'S', ALPA: 'A' };
-const STATUS_FILL: Record<string, string> = { HADIR: 'FFE8F8F1', IZIN: 'FFF0ECFF', SAKIT: 'FFFFF5DC', ALPA: 'FFFFE9EA' };
-const STATUS_FONT: Record<string, string> = { HADIR: 'FF00D67F', IZIN: 'FF6334F4', SAKIT: 'FFE6A800', ALPA: 'FFFF3644' };
+const STATUS_LETTER: Record<string, string> = { HADIR: 'H', IZIN: 'I', SAKIT: 'S', ALPA: 'A', LIBUR: 'L' };
+const STATUS_FILL: Record<string, string> = { HADIR: 'FFE8F8F1', IZIN: 'FFF0ECFF', SAKIT: 'FFFFF5DC', ALPA: 'FFFFE9EA', LIBUR: 'FFF1F5F9' };
+const STATUS_FONT: Record<string, string> = { HADIR: 'FF00D67F', IZIN: 'FF6334F4', SAKIT: 'FFE6A800', ALPA: 'FFFF3644', LIBUR: 'FF64748B' };
 
 function formatTanggalHeader(tanggal: string): string {
   const [, m, d] = tanggal.split('-');

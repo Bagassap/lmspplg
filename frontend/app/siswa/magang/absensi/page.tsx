@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, Camera, CheckCircle2, Loader2, Clock, RefreshCw, FileSignature, MessageSquareText, LogIn, LogOut, Briefcase, AlertCircle, X, ChevronLeft, ChevronRight, ExternalLink, ClipboardCheck, NotebookPen, CalendarDays, type LucideIcon } from "lucide-react";
+import { MapPin, Camera, CheckCircle2, Loader2, Clock, RefreshCw, FileSignature, MessageSquareText, LogIn, LogOut, Briefcase, AlertCircle, X, ChevronLeft, ChevronRight, ExternalLink, ClipboardCheck, NotebookPen, CalendarDays, CalendarOff, type LucideIcon } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { SignaturePad } from "@/components/absensi-harian/SignaturePad";
 import { RiwayatAbsenSheet } from "@/components/absensi-harian/RiwayatAbsenSheet";
@@ -20,6 +20,7 @@ type StatusSaya = {
   tempatMagang?: { id: string; namaTempat: string; alamat: string } | null;
   sudahAbsen: boolean;
   sudahPulang: boolean;
+  libur?: boolean;
   status: StatusAbsensi | null;
   jadwal?: JadwalSaya;
   tanggal?: string;
@@ -143,6 +144,10 @@ function KartuJadwalSaya({ jadwal, menit, dipilih, onPilih, bisaPilih }: {
 }
 
 const GRADIEN_PKL = "linear-gradient(140deg, #2D0281 0%, #3E03B3 50%, #7C3AED 100%)";
+
+function labelFoto(s: string) {
+  return s === "LIBUR" ? "Foto Bukti Libur" : s === "IZIN" || s === "SAKIT" ? "Foto Surat Izin/Sakit" : "Foto Selfie";
+}
 
 function BagianPkl({ ikon: Ikon, judul, aksi, className = "", children }: { ikon: LucideIcon; judul: string; aksi?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
@@ -277,7 +282,7 @@ export default function SiswaMagangAbsensiPage() {
   const [compressingFoto, setCompressingFoto] = useState(false);
   const [ttd, setTtd] = useState<string | null>(null);
   const [catatan, setCatatan] = useState("");
-  const [statusPilihan, setStatusPilihan] = useState<"HADIR" | "IZIN" | "SAKIT">("HADIR");
+  const [statusPilihan, setStatusPilihan] = useState<"HADIR" | "IZIN" | "SAKIT" | "LIBUR">("HADIR");
   const [shiftDipilih, setShiftDipilih] = useState<PilihanShift | null>(null);
   const [dokStatus, setDokStatus] = useState<StatusDokumentasiSaya | null>(null);
   const [tabApp, setTabApp] = useState<"PRESENSI" | "DOKUMENTASI" | "TEMPAT">("PRESENSI");
@@ -305,7 +310,8 @@ export default function SiswaMagangAbsensiPage() {
 
   const hasPenempatan = data?.hasPenempatan ?? false;
   const needsActionDatang = hasPenempatan && !data?.sudahAbsen;
-  const needsActionPulang = hasPenempatan && !data?.sudahPulang;
+  const liburHariIni = !!data?.libur;
+  const needsActionPulang = hasPenempatan && !data?.sudahPulang && !liburHariIni;
   const needsAction = activeTab === "DATANG" ? needsActionDatang : needsActionPulang;
   const activeTipe = activeTab === "PULANG" ? "PULANG" : statusPilihan;
 
@@ -389,7 +395,7 @@ export default function SiswaMagangAbsensiPage() {
         `Absen ${tipe === "HADIR" ? "datang" : "pulang"} hanya bisa pukul ${tipe === "HADIR" ? (shiftKirim ? `${shiftKirim.labelHadir} WIB` : data?.jadwal?.labelHadir) : data?.jadwal?.labelPulang}.`);
       return;
     }
-    if (!lokasi) { toast.error("Lokasi (GPS) wajib diisi", ""); return; }
+    if (!lokasi && tipe !== "LIBUR") { toast.error("Lokasi (GPS) wajib diisi", ""); return; }
     if (!catatan.trim()) { toast.error("Keterangan wajib diisi", ""); return; }
     if (!fotoFile) { toast.error("Foto wajib diisi", ""); return; }
     if (!ttd) { toast.error("Tanda tangan wajib diisi", ""); return; }
@@ -409,7 +415,8 @@ export default function SiswaMagangAbsensiPage() {
         const successMsg =
           tipe === "HADIR" ? "Absen datang PKL berhasil dicatat!" :
           tipe === "PULANG" ? "Absen pulang PKL berhasil dicatat!" :
-          tipe === "IZIN" ? "Izin berhasil dicatat!" : "Sakit berhasil dicatat!";
+          tipe === "IZIN" ? "Izin berhasil dicatat!" :
+          tipe === "LIBUR" ? "Libur berhasil dicatat! Hari ini tidak ada absen pulang dan dokumentasi." : "Sakit berhasil dicatat!";
         toast.success(successMsg, "");
         loadStatus();
       } else {
@@ -526,7 +533,7 @@ export default function SiswaMagangAbsensiPage() {
                           desc={<>Anda tercatat <b>{cfg.label}</b> PKL hari ini</>}
                           waktu={data?.record?.waktuAbsen}
                           foto={data?.record?.foto}
-                          fotoLabel={status !== "HADIR" ? "Foto Surat Izin/Sakit" : "Foto Selfie"}
+                          fotoLabel={labelFoto(status)}
                           ttd={data?.record?.ttd}
                           lokasi={data?.record?.lokasi}
                           catatan={data?.record?.catatan}
@@ -549,6 +556,12 @@ export default function SiswaMagangAbsensiPage() {
                         />
                       </motion.div>
                     )
+                  ) : liburHariIni ? (
+                    <motion.div key="pulang-libur" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                      className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900/40">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><CalendarOff size={18} /></span>
+                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Hari ini Anda tercatat libur, tidak ada absen pulang.</p>
+                    </motion.div>
                   ) : (
                     data?.sudahPulang ? (
                       <motion.div key="pulang-sudah" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
@@ -586,7 +599,7 @@ export default function SiswaMagangAbsensiPage() {
               <div className="col-span-12 xl:relative xl:col-span-5 xl:min-h-[44rem]">
                 <div className="flex flex-col gap-5 xl:absolute xl:inset-0">
                   {data?.jadwal && <div className="shrink-0"><KartuJadwalSaya jadwal={data.jadwal} menit={menit} dipilih={shiftDipilih} onPilih={setShiftDipilih} bisaPilih={!data.sudahAbsen} /></div>}
-                  {!appMode && <div className="min-h-0 flex-1"><DokumentasiProjectSiswa onStatus={setDokStatus} penuh /></div>}
+                  {!appMode && <div className="min-h-0 flex-1"><DokumentasiProjectSiswa key={data?.status ?? "-"} onStatus={setDokStatus} penuh /></div>}
                 </div>
               </div>
             </div>
@@ -626,7 +639,7 @@ export default function SiswaMagangAbsensiPage() {
                 <div className="space-y-3">
                   {([
                     { tab: "DATANG" as const, label: "Absen Datang", icon: LogIn, done: !!data?.sudahAbsen, doneLabel: cfg.label, waktu: data?.record?.waktuAbsen, actionable: needsActionDatang, jam: data?.jadwal?.labelHadir, buka: jendelaBuka(data?.jadwal, "HADIR", menit, shiftDipilih) },
-                    { tab: "PULANG" as const, label: "Absen Pulang", icon: LogOut, done: !!data?.sudahPulang, doneLabel: "Pulang", waktu: data?.record?.waktuPulang, actionable: needsActionPulang, jam: data?.jadwal?.labelPulang, buka: jendelaBuka(data?.jadwal, "PULANG", menit) },
+                    { tab: "PULANG" as const, label: "Absen Pulang", icon: LogOut, done: !!data?.sudahPulang, doneLabel: "Pulang", waktu: data?.record?.waktuPulang, actionable: needsActionPulang, jam: liburHariIni ? "Libur, tidak ada absen pulang" : data?.jadwal?.labelPulang, buka: jendelaBuka(data?.jadwal, "PULANG", menit) },
                   ]).map((r) => (
                     <KartuAksiAbsen key={r.tab} ikon={r.icon} judul={r.label} done={r.done} doneLabel={r.doneLabel} waktu={r.waktu} jam={r.jam} buka={r.buka}
                       onAbsen={r.actionable && !r.done ? () => openWizard(r.tab) : undefined} onLihat={r.done ? () => setDetailTab(r.tab) : undefined} />
@@ -636,7 +649,7 @@ export default function SiswaMagangAbsensiPage() {
               )}
 
               <div className={tabApp === "DOKUMENTASI" ? "" : "hidden"}>
-                <DokumentasiProjectSiswa onStatus={setDokStatus} />
+                <DokumentasiProjectSiswa key={data?.status ?? "-"} onStatus={setDokStatus} />
               </div>
 
               {tabApp === "TEMPAT" && data?.tempatMagang && (
@@ -691,7 +704,7 @@ export default function SiswaMagangAbsensiPage() {
                   doneLabel="Pulang"
                   doneWaktu={data?.record?.waktuPulang}
                   actionable={needsActionPulang}
-                  windowText="Kapan saja"
+                  windowText={liburHariIni ? "Libur" : "Kapan saja"}
                   onAction={() => openWizard("PULANG")}
                   onDetail={() => setDetailTab("PULANG")}
                 />
@@ -743,7 +756,7 @@ export default function SiswaMagangAbsensiPage() {
                 statusColor={cfg.clr}
                 waktu={data?.record?.waktuAbsen}
                 foto={data?.record?.foto}
-                fotoLabel={status !== "HADIR" ? "Foto Surat Izin/Sakit" : "Foto Selfie"}
+                fotoLabel={labelFoto(status)}
                 ttd={data?.record?.ttd}
                 lokasi={data?.record?.lokasi}
                 catatan={data?.record?.catatan}
@@ -773,7 +786,7 @@ export default function SiswaMagangAbsensiPage() {
                       desc={<>Anda tercatat <b>{cfg.label}</b> PKL hari ini</>}
                       waktu={data?.record?.waktuAbsen}
                       foto={data?.record?.foto}
-                      fotoLabel={status !== "HADIR" ? "Foto Surat Izin/Sakit" : "Foto Selfie"}
+                      fotoLabel={labelFoto(status)}
                       ttd={data?.record?.ttd}
                       lokasi={data?.record?.lokasi}
                       catatan={data?.record?.catatan}
@@ -894,9 +907,9 @@ function FormAbsen({
   lokasi, lokasiLoading, lokasiError, onRetryLokasi, fotoPreview, fileInputRef, onFotoChange, compressingFoto, onFotoClear,
   catatan, setCatatan, ttd, setTtd, submitting, onSubmit,
 }: {
-  activeTipe: "HADIR" | "IZIN" | "SAKIT" | "PULANG";
-  statusPilihan: "HADIR" | "IZIN" | "SAKIT";
-  setStatusPilihan: (s: "HADIR" | "IZIN" | "SAKIT") => void;
+  activeTipe: "HADIR" | "IZIN" | "SAKIT" | "LIBUR" | "PULANG";
+  statusPilihan: "HADIR" | "IZIN" | "SAKIT" | "LIBUR";
+  setStatusPilihan: (s: "HADIR" | "IZIN" | "SAKIT" | "LIBUR") => void;
   showStatusPicker: boolean;
   lokasi: string | null;
   lokasiLoading: boolean;
@@ -914,14 +927,15 @@ function FormAbsen({
   submitting: boolean;
   onSubmit: () => void;
 }) {
-  const isIzinSakit = activeTipe === "IZIN" || activeTipe === "SAKIT";
+  const isLibur = activeTipe === "LIBUR";
+  const isIzinSakit = activeTipe === "IZIN" || activeTipe === "SAKIT" || isLibur;
   const fotoMissing = !fotoPreview;
-  const lokasiMissing = !lokasi;
+  const lokasiMissing = !lokasi && !isLibur;
   const ttdMissing = !ttd;
   const catatanMissing = !catatan.trim();
   const disabled = submitting || compressingFoto || fotoMissing || lokasiMissing || ttdMissing || catatanMissing;
 
-  const fotoLabel = isIzinSakit ? "Foto Surat Izin/Sakit" : "Foto Selfie";
+  const fotoLabel = labelFoto(activeTipe);
   const fotoField = (
     <div>
       <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -962,7 +976,7 @@ function FormAbsen({
   const lokasiField = (
     <div>
       <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
-        <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span>
+        <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">{isLibur ? "opsional" : "*wajib"}</span>
       </p>
       <div className={`flex h-18 items-center gap-2.5 rounded-xl bg-white px-3 py-2.5 shadow-sm dark:bg-slate-800 ${
         lokasiMissing ? "ring-2 ring-[#7C3AED]/40" : ""
@@ -991,8 +1005,8 @@ function FormAbsen({
     <div className="space-y-4 overflow-hidden rounded-2xl bg-slate-50 pt-5 dark:bg-slate-900/40">
       {showStatusPicker && (
         <div className="px-5">
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-white p-1.5 shadow-sm dark:bg-slate-800">
-            {(["HADIR", "IZIN", "SAKIT"] as const).map((st) => {
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 shadow-sm dark:bg-slate-800 sm:grid-cols-4">
+            {(["HADIR", "IZIN", "SAKIT", "LIBUR"] as const).map((st) => {
               const c = STATUS_CFG[st];
               const active = statusPilihan === st;
               const Ikon = c.icon;
@@ -1010,6 +1024,11 @@ function FormAbsen({
       )}
 
       <div className="space-y-4 px-5 pb-5">
+        {isLibur && (
+          <p className="rounded-xl bg-[#7C3AED]/10 px-3.5 py-2.5 text-xs font-semibold text-[#5B21B6] dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
+            Jika memilih Libur, hari ini tidak ada absen pulang dan dokumentasi project.
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {lokasiField}
           {fotoField}
@@ -1023,7 +1042,7 @@ function FormAbsen({
               : <>Keterangan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>}
           </p>
           <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
-            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
+            placeholder={isLibur ? "Tulis keterangan libur hari ini..." : isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
             className={`w-full resize-none rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-800 dark:text-slate-200 ${
               catatanMissing ? "ring-2 ring-[#7C3AED]/40" : ""
             }`} />
@@ -1059,9 +1078,9 @@ function MobileFormAbsen({
 }: {
   open: boolean;
   onClose: () => void;
-  activeTipe: "HADIR" | "IZIN" | "SAKIT" | "PULANG";
-  statusPilihan: "HADIR" | "IZIN" | "SAKIT";
-  setStatusPilihan: (s: "HADIR" | "IZIN" | "SAKIT") => void;
+  activeTipe: "HADIR" | "IZIN" | "SAKIT" | "LIBUR" | "PULANG";
+  statusPilihan: "HADIR" | "IZIN" | "SAKIT" | "LIBUR";
+  setStatusPilihan: (s: "HADIR" | "IZIN" | "SAKIT" | "LIBUR") => void;
   showStatusPicker: boolean;
   lokasi: string | null;
   lokasiLoading: boolean;
@@ -1087,20 +1106,22 @@ function MobileFormAbsen({
     if (open) { setDirection(1); setStep(0); }
   }, [open]);
 
-  const isIzinSakit = activeTipe === "IZIN" || activeTipe === "SAKIT";
+  const isLibur = activeTipe === "LIBUR";
+  const isIzinSakit = activeTipe === "IZIN" || activeTipe === "SAKIT" || isLibur;
   const fotoMissing = !fotoPreview;
-  const lokasiMissing = !lokasi;
+  const lokasiMissing = !lokasi && !isLibur;
   const ttdMissing = !ttd;
   const catatanMissing = !catatan.trim();
   const accentColor = app ? "#3E03B3" : activeTipe === "PULANG" ? PULANG_CFG.clr : BRAND_GRADIENT;
-  const fotoLabel = isIzinSakit ? "Foto Surat Izin/Sakit" : "Foto Selfie";
+  const fotoLabel = labelFoto(activeTipe);
   const titikLokasi = lokasi ? parseLokasi(lokasi) : null;
 
   const headerIcon = activeTipe === "PULANG" ? <LogOut size={16} /> : activeTipe === "HADIR" ? <LogIn size={16} /> : (() => { const Icon = STATUS_CFG[activeTipe].icon; return <Icon size={16} />; })();
   const headerTitle = activeTipe === "PULANG" ? "Absen Pulang" : `Absen ${STATUS_CFG[activeTipe].label}`;
 
-  const steps = showStatusPicker ? (["foto", "lokasi", "status", "info"] as const) : (["foto", "lokasi", "info"] as const);
-  const stepLabels: Record<(typeof steps)[number], string> = { foto: "Foto", lokasi: "Lokasi", status: "Status Kehadiran", info: "Keterangan & Tanda Tangan" };
+  type Langkah = "status" | "foto" | "lokasi" | "info";
+  const steps: Langkah[] = showStatusPicker ? (isLibur ? ["status", "foto", "info"] : ["status", "foto", "lokasi", "info"]) : ["foto", "lokasi", "info"];
+  const stepLabels: Record<Langkah, string> = { foto: "Foto", lokasi: "Lokasi", status: "Status Kehadiran", info: "Keterangan & Tanda Tangan" };
   const stepKey = steps[step];
   const lastStep = step === steps.length - 1;
   const stepValid =
@@ -1210,7 +1231,7 @@ function MobileFormAbsen({
                     {stepKey === "lokasi" && (
                       <div>
                         <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
-                          <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span>
+                          <MapPin size={12} /> Lokasi <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">{isLibur ? "opsional" : "*wajib"}</span>
                         </p>
                         <div className={`flex items-center gap-2.5 rounded-2xl border bg-slate-50 px-3.5 py-4 dark:bg-slate-900/40 ${
                           lokasiMissing ? "border-[#7C3AED]/50 dark:border-[#7C3AED]/60" : "border-slate-100 dark:border-slate-700"
@@ -1245,11 +1266,11 @@ function MobileFormAbsen({
 
                     {stepKey === "status" && (
                       <div className="space-y-2.5">
-                        {(["HADIR", "IZIN", "SAKIT"] as const).map((s) => {
+                        {(["HADIR", "IZIN", "SAKIT", "LIBUR"] as const).map((s) => {
                           const c = STATUS_CFG[s];
                           const active = statusPilihan === s;
                           const Icon = c.icon;
-                          const desc = s === "HADIR" ? "Saya hadir di tempat PKL hari ini" : s === "IZIN" ? "Saya izin tidak masuk hari ini" : "Saya sakit tidak masuk hari ini";
+                          const desc = s === "HADIR" ? "Saya hadir di tempat PKL hari ini" : s === "IZIN" ? "Saya izin tidak masuk hari ini" : s === "SAKIT" ? "Saya sakit tidak masuk hari ini" : "Tempat PKL libur hari ini, tanpa absen pulang dan dokumentasi";
                           return (
                             <button key={s} type="button" onClick={() => setStatusPilihan(s)}
                               className="flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition-colors"
@@ -1278,7 +1299,7 @@ function MobileFormAbsen({
                               : <>Keterangan <span className="text-[#6D28D9] dark:text-[#C4B5FD] normal-case">*wajib</span></>}
                           </p>
                           <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2}
-                            placeholder={isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
+                            placeholder={isLibur ? "Tulis keterangan libur hari ini..." : isIzinSakit ? "Tulis alasan izin/sakit..." : (activeTipe === "PULANG" ? "Tulis kegiatan yang dikerjakan hari ini..." : "Tulis rencana kegiatan hari ini...")}
                             className={`w-full resize-none rounded-2xl border bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 dark:bg-slate-900/40 dark:text-slate-200 ${
                               catatanMissing ? "border-[#7C3AED]/50 focus:ring-[#7C3AED] dark:border-[#7C3AED]/60" : "border-slate-200 focus:ring-[#3E03B3] dark:border-slate-600"
                             }`} />

@@ -69,7 +69,7 @@ export class AbsensiMagangService {
       : [];
     const docMap = new Map(existing.map((a) => [a.penempatanId, a]));
 
-    const rekap = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
+    const rekap = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0, LIBUR: 0 };
     let pulangCount = 0;
     const siswa = penempatanList.map((p) => {
       const doc = docMap.get(p.id) ?? null;
@@ -185,6 +185,7 @@ export class AbsensiMagangService {
       },
       sudahAbsen: !!record?.waktuAbsen,
       sudahPulang: !!record?.waktuPulang,
+      libur: record?.status === 'LIBUR',
       status: record?.status ?? null,
       tanggal: tgl,
       record,
@@ -193,7 +194,7 @@ export class AbsensiMagangService {
 
   async absenSendiri(
     userId: string,
-    tipe: 'HADIR' | 'PULANG' | 'IZIN' | 'SAKIT',
+    tipe: 'HADIR' | 'PULANG' | 'IZIN' | 'SAKIT' | 'LIBUR',
     extras: { lokasi?: string; waktuAbsen?: string; ttd?: string; fotoUrl?: string; catatan?: string; shiftId?: string } = {},
   ) {
     const siswa = await this.prisma.siswa.findUnique({ where: { userId } });
@@ -220,6 +221,9 @@ export class AbsensiMagangService {
       where: { penempatanId_tanggal: { penempatanId: penempatan.id, tanggal } },
     });
 
+    if (tipe === 'PULANG' && existing?.status === 'LIBUR') {
+      throw new BadRequestException('Hari ini Anda tercatat libur, tidak ada absen pulang.');
+    }
     if (tipe === 'PULANG' && !jendela.pulangBuka) {
       const j = ringkasJadwal(jendela.jadwalPulang);
       throw new BadRequestException(jendela.jadwalPulang.libur
@@ -266,6 +270,11 @@ export class AbsensiMagangService {
       if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk absen hadir');
       if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk absen hadir');
     }
+    if (tipe === 'LIBUR') {
+      if (!extras.fotoUrl) throw new BadRequestException('Foto wajib diisi untuk Libur');
+      if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk Libur');
+      if (!extras.ttd) throw new BadRequestException('Tanda tangan wajib diisi untuk Libur');
+    }
     if (tipe === 'IZIN' || tipe === 'SAKIT') {
       if (!extras.catatan?.trim()) throw new BadRequestException('Keterangan wajib diisi untuk Izin/Sakit');
       if (!extras.fotoUrl) throw new BadRequestException('Foto surat izin/sakit wajib diisi');
@@ -275,8 +284,8 @@ export class AbsensiMagangService {
 
     const data = {
       status: tipe,
-      ...(shiftSnapshot ? { shift: shiftSnapshot } : {}),
-      lokasi: extras.lokasi,
+      ...(shiftSnapshot && tipe !== 'LIBUR' ? { shift: shiftSnapshot } : {}),
+      lokasi: tipe === 'LIBUR' && !isValidGpsLokasi(extras.lokasi) ? null : extras.lokasi,
       waktuAbsen: waktuServer,
       ttd: extras.ttd,
       foto: extras.fotoUrl,
@@ -482,7 +491,7 @@ export class AbsensiMagangService {
         foto: rec?.foto ?? null, ttd: rec?.ttd ?? null, lokasi: rec?.lokasi ?? null,
         fotoPulang: rec?.fotoPulang ?? null, ttdPulang: rec?.ttdPulang ?? null, lokasiPulang: rec?.lokasiPulang ?? null,
       };
-      if (!status && libur(tgl)) continue;
+      if (status === 'LIBUR' || (!status && libur(tgl))) continue;
       hariEfektif++;
       const tallyKey = (status ?? 'ALPA') as keyof typeof tally;
       if (tallyKey in tally) tally[tallyKey]++;

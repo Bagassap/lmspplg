@@ -315,7 +315,7 @@ export function DokumentasiProjectSiswa({ onStatus, penuh = false }: { onStatus?
         </div>
       ) : (
         <p className="rounded-2xl bg-slate-50 px-3.5 py-3 text-xs font-semibold text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
-          Dokumentasi project hari ini dapat dikirim pukul {j.label}.
+          {j.label === "Libur" ? "Hari ini libur, tidak ada dokumentasi project." : `Dokumentasi project hari ini dapat dikirim pukul ${j.label}.`}
         </p>
       )}
 

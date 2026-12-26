@@ -196,7 +196,7 @@ export default function AdminMagangAbsensiPage() {
   const gabung = gabungSemuaInstansi(rekapAll);
   const siswaSemua = gabung.siswa;
   const siswaList = semua ? siswaSemua : selected?.siswa ?? [];
-  const rekap = semua ? gabung.rekap : selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
+  const rekap = semua ? gabung.rekap : selected?.rekap ?? { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0, LIBUR: 0 };
   const pulangCount = semua ? gabung.pulangCount : selected?.pulangCount ?? 0;
   const tempatId = semua ? "" : selectedId;
   const namaPilihan = semua ? "Semua Instansi" : selected?.tempatMagang.namaTempat ?? "Pilih tempat PKL";
@@ -232,6 +232,7 @@ export default function AdminMagangAbsensiPage() {
     { key: "IZIN", label: "Izin", icon: STATUS_CFG.IZIN.icon, count: rekap.IZIN, color: STATUS_CFG.IZIN.clr },
     { key: "SAKIT", label: "Sakit", icon: STATUS_CFG.SAKIT.icon, count: rekap.SAKIT, color: STATUS_CFG.SAKIT.clr },
     { key: "ALPA", label: "Alpa", icon: STATUS_CFG.ALPA.icon, count: rekap.ALPA, color: STATUS_CFG.ALPA.clr },
+    { key: "LIBUR", label: "Libur", icon: STATUS_CFG.LIBUR.icon, count: rekap.LIBUR ?? 0, color: STATUS_CFG.LIBUR.clr },
     { key: "PULANG", label: "Pulang", icon: PULANG_CFG.icon, count: pulangCount, color: PULANG_CFG.clr },
   ];
 
