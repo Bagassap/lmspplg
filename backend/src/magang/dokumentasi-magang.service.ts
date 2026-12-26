@@ -32,6 +32,7 @@ export type DataMingguDokumentasi = {
   guruPembimbing: { nama: string; nip: string | null } | null;
   tanggalList: string[];
   items: Record<string, { id: string; tanggal: string; waktuKirim: string; foto: string; deskripsi: string } | null>;
+  libur: string[];
 };
 
 @Injectable()
@@ -172,12 +173,17 @@ export class DokumentasiMagangService {
       select: { id: true, tanggal: true, waktuKirim: true, foto: true, deskripsi: true },
     });
     const peta = new Map(rows.map((r) => [r.tanggal, r]));
+    const absenLibur = await this.prisma.absensiMagang.findMany({
+      where: { siswaId, tanggal: { in: tanggalList }, status: 'LIBUR' },
+      select: { tanggal: true },
+    });
     return {
       siswa: { id: siswa.id, nama: siswa.user?.nama ?? siswa.nama ?? '-', nis: siswa.nis, kelas: siswa.kelas?.nama ?? null },
       tempatMagang: penempatan ? penempatan.tempatMagang : null,
       guruPembimbing: penempatan?.guruPembimbing ? { nama: penempatan.guruPembimbing.user.nama, nip: penempatan.guruPembimbing.nip } : null,
       tanggalList,
       items: Object.fromEntries(tanggalList.map((t) => [t, peta.get(t) ?? null])),
+      libur: absenLibur.map((a) => a.tanggal).filter((t) => !peta.has(t)),
     };
   }
 
@@ -190,6 +196,7 @@ export class DokumentasiMagangService {
         tempatMagang: { select: { id: true, namaTempat: true } },
         guruPembimbing: { select: { user: { select: { nama: true } } } },
         dokumentasi: { where: { tanggal: { in: tanggalList } }, select: { tanggal: true, waktuKirim: true }, orderBy: { tanggal: 'desc' } },
+        absensi: { where: { tanggal: { in: tanggalList }, status: 'LIBUR' }, select: { tanggal: true } },
       },
     });
     return {
@@ -201,6 +208,7 @@ export class DokumentasiMagangService {
           tempatMagang: p.tempatMagang,
           guruPembimbing: { nama: p.guruPembimbing?.user.nama ?? null },
           terisi: p.dokumentasi.map((d) => d.tanggal),
+          libur: p.absensi.map((a) => a.tanggal).filter((t) => !p.dokumentasi.some((d) => d.tanggal === t)),
           terakhir: p.dokumentasi[0] ?? null,
         }))
         .sort((a, b) => (a.siswa.nama ?? '').localeCompare(b.siswa.nama ?? '', 'id')),

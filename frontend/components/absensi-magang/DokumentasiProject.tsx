@@ -23,6 +23,7 @@ export type DataMinggu = {
   guruPembimbing: { nama: string; nip: string | null } | null;
   tanggalList: string[];
   items: Record<string, ItemDok | null>;
+  libur?: string[];
 };
 
 type DataSaya = {
@@ -140,7 +141,7 @@ export function DaftarMingguDokumentasi({ data, onHapus, menghapus }: { data: Da
                 )}
               </>
             ) : (
-              <p className="flex flex-1 items-center text-xs font-semibold text-slate-400">Belum ada dokumentasi</p>
+              <p className="flex flex-1 items-center text-xs font-semibold text-slate-400">{data.libur?.includes(t) ? "Libur" : "Belum ada dokumentasi"}</p>
             )}
           </div>
         );
@@ -478,7 +479,7 @@ export function DokumentasiProjectModal({ tempatId, siswaIdAwal, tanggalAwal, on
                       <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{namaSiswa(dipilih.siswa.user?.nama ?? "Siswa")}</p>
                       <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{dipilih.tempatMagang.namaTempat}</p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{terisi}/7 hari</span>
+                    <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{terisi}/{(minggu?.tanggalList.length ?? 7) - (minggu?.libur?.length ?? 0)} hari</span>
                   </div>
                   <NavMinggu list={minggu?.tanggalList ?? []} onGeser={(a) => setAcuan(geserTanggal(acuan, a * 7))} />
                   <div className="lg:max-w-md"><TombolUnduh params={params} kecil /></div>
