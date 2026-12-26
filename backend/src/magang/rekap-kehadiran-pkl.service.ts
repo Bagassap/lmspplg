@@ -6,6 +6,7 @@ import { tglDMY } from '../common/utils/tanggal-dmy.util';
 import { bacaShiftList, jadwalHari } from './jadwal-pkl.util';
 import { aturanAlpaPkl } from './mulai-absen-pkl.util';
 import { tambahSheetDetailAbsensi, type BarisDetailAbsensi } from '../common/utils/excel-detail-absensi.util';
+import { buatPdfRekapKehadiran } from '../common/utils/pdf-rekap-kehadiran.util';
 
 type Actor = { id: string; role: string };
 const POLA = /^\d{4}-\d{2}-\d{2}$/;
@@ -142,6 +143,25 @@ export class RekapKehadiranPklService {
       for (let c = 4; c <= 11; c++) row.getCell(c).alignment = { horizontal: 'center', vertical: 'middle' };
       if (ket !== 'Baik' && ket !== '-') row.getCell(11).font = { bold: true, color: { argb: 'FFC2410C' } };
     });
+    const detail = await this.detailBaris(d);
+    await tambahSheetDetailAbsensi(wb, `DETAIL ABSENSI PKL ${d.kelas.nama} · ${tglDMY(d.dari)} s/d ${tglDMY(d.sampai)}`, detail);
+    return { buffer: Buffer.from(await wb.xlsx.writeBuffer()), kelas: d.kelas.nama };
+  }
+
+  async pdf(actor: Actor, tempatMagangId?: string, dari?: string, sampai?: string, batas = 80) {
+    const d = await this.rekap(actor, tempatMagangId, dari, sampai);
+    const buffer = await buatPdfRekapKehadiran({
+      judul: `REKAP KEHADIRAN PKL ${d.kelas.nama}`,
+      periode: `${tglDMY(d.dari)} s/d ${tglDMY(d.sampai)} · libur tidak dihitung hari efektif`,
+      batas,
+      ringkasan: d.siswa,
+      detail: await this.detailBaris(d),
+      denganLibur: true,
+    });
+    return { buffer, kelas: d.kelas.nama };
+  }
+
+  private async detailBaris(d: Awaited<ReturnType<RekapKehadiranPklService['rekap']>>): Promise<BarisDetailAbsensi[]> {
     const ids = d.siswa.map((s) => s.siswaId);
     const records = ids.length
       ? await this.prisma.absensiMagang.findMany({ where: { tempatMagangId: d.kelas.id, siswaId: { in: ids }, tanggal: { gte: d.dari, lte: d.sampai } } })
@@ -154,7 +174,6 @@ export class RekapKehadiranPklService {
       ...d.siswa.flatMap((s) => s.tidakHadir.filter((t) => !ada.has(`${s.siswaId}|${t.tanggal}`))
         .map((t) => ({ tanggal: t.tanggal, nis: s.nis, nama: s.nama, status: t.status }))),
     ].sort((a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }) || a.tanggal.localeCompare(b.tanggal));
-    await tambahSheetDetailAbsensi(wb, `DETAIL ABSENSI PKL ${d.kelas.nama} · ${tglDMY(d.dari)} s/d ${tglDMY(d.sampai)}`, detail);
-    return { buffer: Buffer.from(await wb.xlsx.writeBuffer()), kelas: d.kelas.nama };
+    return detail;
   }
 }

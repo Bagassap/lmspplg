@@ -4,7 +4,7 @@ import { tglDMY } from "@/lib/tanggal";
 import { useEffect, useMemo, useState } from "react";
 import { Portal } from "@/components/shared/Portal";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDownWideNarrow, CalendarCheck2, ChevronLeft, ChevronRight, Eye, CalendarRange, Download, Loader2, Percent, Search, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowDownWideNarrow, CalendarCheck2, ChevronLeft, ChevronRight, Eye, CalendarRange, Download, FileText, Loader2, Percent, Search, Users, X } from "lucide-react";
 import { useToast } from "@/components/shared/ToastSystem";
 import { Avatar } from "@/components/shared/Avatar";
 import { JudulKolom } from "@/components/shared/JudulKolom";
@@ -85,6 +85,7 @@ export function RekapKehadiran({ modal, pkl }: { modal?: boolean; pkl?: boolean 
   const [urutPersen, setUrutPersen] = useState(false);
   const [detail, setDetail] = useState<Baris | null>(null);
   const [unduh, setUnduh] = useState(false);
+  const [unduhPdf, setUnduhPdf] = useState(false);
   const [hal, setHal] = useState(0);
   const [ukuran, setUkuran] = useState<number>(25);
 
@@ -162,6 +163,13 @@ export function RekapKehadiran({ modal, pkl }: { modal?: boolean; pkl?: boolean 
     finally { setUnduh(false); }
   }
 
+  async function unduhPdfRekap() {
+    setUnduhPdf(true);
+    try { await unduhBerkas(`${api}/pdf?${qs}&batas=${batas}`, "Rekap_Kehadiran_PKL.pdf"); }
+    catch (e) { toast.error("Gagal mengunduh", e instanceof Error ? e.message : "Coba lagi"); }
+    finally { setUnduhPdf(false); }
+  }
+
   const PILIH = "w-full min-w-0 rounded-xl bg-slate-100 px-3 py-2.5 text-[12.5px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/40 dark:bg-slate-900/60 dark:text-slate-200";
   const KARTU = "rounded-3xl bg-white shadow-[0_8px_24px_-16px_rgba(45,2,129,0.35)] dark:bg-[#1E293B]";
   const FILTER: { key: Filter; label: string; n: number }[] = [
@@ -173,10 +181,18 @@ export function RekapKehadiran({ modal, pkl }: { modal?: boolean; pkl?: boolean 
   return (
     <div className={modal ? "space-y-4" : "space-y-4 pb-24"}>
       {modal ? (data && data.siswa.length > 0 && (
-        <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 sm:ml-auto sm:w-auto" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
-          {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
-        </button>
+        <div className="flex gap-2 sm:justify-end">
+          {pkl && (
+            <button type="button" data-keep-style onClick={unduhPdfRekap} disabled={unduhPdf}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-4 py-2.5 text-xs font-bold text-[#5B21B6] disabled:opacity-60 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE] sm:flex-none">
+              {unduhPdf ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Unduh PDF
+            </button>
+          )}
+          <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 sm:flex-none" style={{ background: "#3E03B3", color: "#FFFFFF" }}>
+            {unduh ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Unduh Excel
+          </button>
+        </div>
       )) : (
       <HeaderHalaman judul="Rekap Kehadiran" ikon={CalendarCheck2}
         aksi={data && data.siswa.length > 0 ? (
@@ -360,10 +376,18 @@ export function RekapKehadiran({ modal, pkl }: { modal?: boolean; pkl?: boolean 
                   </div>
                 )}
               </div>
-              <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold disabled:opacity-60 lg:hidden" style={{ background: GRADIEN, color: "#FFFFFF" }}>
-                {unduh ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Unduh Excel
-              </button>
+              <div className="flex gap-2 lg:hidden">
+                {pkl && (
+                  <button type="button" data-keep-style onClick={unduhPdfRekap} disabled={unduhPdf}
+                    className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#7C3AED]/10 text-sm font-bold text-[#5B21B6] disabled:opacity-60 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
+                    {unduhPdf ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />} Unduh PDF
+                  </button>
+                )}
+                <button type="button" data-keep-style onClick={unduhExcel} disabled={unduh}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-bold disabled:opacity-60" style={{ background: GRADIEN, color: "#FFFFFF" }}>
+                  {unduh ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Unduh Excel
+                </button>
+              </div>
             </>
           )}
         </>
