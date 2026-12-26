@@ -17,6 +17,12 @@ export class RekapKehadiranPklController {
     return this.service.instansiTersedia(req.user);
   }
 
+  @Roles(Role.SISWA)
+  @Get('saya')
+  saya(@Request() req: any, @Query('dari') dari?: string, @Query('sampai') sampai?: string) {
+    return this.service.rekapSaya(req.user.id, dari, sampai);
+  }
+
   @Get()
   rekap(@Request() req: any, @Query('kelasId') kelasId?: string, @Query('dari') dari?: string, @Query('sampai') sampai?: string) {
     return this.service.rekap(req.user, kelasId, dari, sampai);

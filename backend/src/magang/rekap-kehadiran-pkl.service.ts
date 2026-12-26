@@ -44,7 +44,42 @@ export class RekapKehadiranPklService {
       include: { siswa: { select: { id: true, nis: true, nama: true, user: { select: { nama: true, fotoProfil: true } } } } },
     });
     if (guruId && penempatan.length === 0) throw new ForbiddenException('Anda bukan pembimbing di instansi ini');
+    const hasil = await this.hitung(penempatan, tempat.shiftPkl, dari, sampai);
+    const hariKerja = hasil.siswa.length ? Math.max(...hasil.siswa.map((x) => x.hariEfektif)) : 0;
+    return {
+      kelas: { id: tempat.id, nama: tempat.namaTempat },
+      dari,
+      sampai: hasil.akhir,
+      hariEfektif: hariKerja,
+      totalLibur: hasil.siswa.reduce((n, x) => n + x.LIBUR, 0),
+      siswa: hasil.siswa,
+    };
+  }
 
+  async rekapSaya(userId: string, dari?: string, sampai?: string) {
+    if (!dari || !sampai || !POLA.test(dari) || !POLA.test(sampai) || dari > sampai) throw new BadRequestException('Rentang tanggal tidak valid');
+    const penempatan = await this.prisma.penempatanMagang.findFirst({
+      where: { status: 'AKTIF', siswa: { userId } },
+      include: {
+        siswa: { select: { id: true, nis: true, nama: true, user: { select: { nama: true, fotoProfil: true } } } },
+        tempatMagang: { select: { id: true, namaTempat: true, shiftPkl: true } },
+      },
+    });
+    if (!penempatan) return { hasPenempatan: false };
+    const hasil = await this.hitung([penempatan], penempatan.tempatMagang.shiftPkl, dari, sampai);
+    return {
+      hasPenempatan: true,
+      instansi: penempatan.tempatMagang.namaTempat,
+      dari,
+      sampai: hasil.akhir,
+      rekap: hasil.siswa[0],
+    };
+  }
+
+  private async hitung<P extends {
+    id: string; tanggalMulai: Date; jadwalMode: string; hadirMulai: number | null; hadirSelesai: number | null; pulangMulai: number | null; pulangSelesai: number | null; catatanJadwal: string | null; polaShift: unknown;
+    siswa: { id: string; nis: string; nama: string | null; user: { nama: string; fotoProfil: string | null } | null };
+  }>(penempatan: P[], shiftPkl: unknown, dari: string, sampai: string) {
     const hariIni = todayJakarta();
     const akhir = sampai > hariIni ? hariIni : sampai;
     const kandidat = dari <= akhir ? semuaHariDalamRentang(dari, akhir) : [];
@@ -55,7 +90,7 @@ export class RekapKehadiranPklService {
         })
       : [];
     const peta = new Map(records.map((r) => [`${r.penempatanId}|${r.tanggal}`, r]));
-    const shiftList = bacaShiftList(tempat.shiftPkl);
+    const shiftList = bacaShiftList(shiftPkl);
     const kemarin = addDaysUTC(hariIni, -1);
 
     const hasil = penempatan.map((p) => {
@@ -78,16 +113,7 @@ export class RekapKehadiranPklService {
       const nama = p.siswa.user?.nama ?? p.siswa.nama ?? '-';
       return { siswaId: p.siswa.id, nis: p.siswa.nis, nama, fotoProfil: p.siswa.user?.fotoProfil ?? null, ...jumlah, hariEfektif: efektif, persen, tidakHadir };
     }).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }));
-
-    const hariKerja = hasil.length ? Math.max(...hasil.map((s) => s.hariEfektif)) : 0;
-    return {
-      kelas: { id: tempat.id, nama: tempat.namaTempat },
-      dari,
-      sampai: akhir,
-      hariEfektif: hariKerja,
-      totalLibur: hasil.reduce((n, s) => n + s.LIBUR, 0),
-      siswa: hasil,
-    };
+    return { akhir, siswa: hasil };
   }
 
   async excel(actor: Actor, tempatMagangId?: string, dari?: string, sampai?: string, batas = 80) {
