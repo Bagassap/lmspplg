@@ -7,6 +7,7 @@ import { isValidGpsLokasi } from '../common/utils/gps.util';
 import { tglDMY } from '../common/utils/tanggal-dmy.util';
 import { HARI_POLA, bacaPola, bacaShiftList, jadwalHari, entriPola, geserHari, jadwalDariShift, labelEntriPola, labelMenit, ringkasJadwal, seninDari, shiftBuka, snapshotShift, statusJendelaPkl } from './jadwal-pkl.util';
 import { muatJadwalSiswa } from './jadwal-pkl.loader';
+import { aturanAlpaPkl } from './mulai-absen-pkl.util';
 
 type BimbinganPenempatan = { id: string; siswaId: string; tempatMagangId: string };
 
@@ -537,6 +538,7 @@ export class AbsensiMagangService {
       fotoPulang?: string | null; ttdPulang?: string | null; lokasiPulang?: string | null;
     }>,
     libur: (tanggal: string) => boolean = () => false,
+    bolehAlpa: (tanggal: string) => boolean = () => true,
   ): RangeSiswaRow {
     const byTanggal: RangeSiswaRow['byTanggal'] = {};
     const tally = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
@@ -552,6 +554,7 @@ export class AbsensiMagangService {
         fotoPulang: rec?.fotoPulang ?? null, ttdPulang: rec?.ttdPulang ?? null, lokasiPulang: rec?.lokasiPulang ?? null,
       };
       if (liburHari) { jumlahLibur++; continue; }
+      if (!status && !bolehAlpa(tgl)) continue;
       hariEfektif++;
       const tallyKey = (status ?? 'ALPA') as keyof typeof tally;
       if (tallyKey in tally) tally[tallyKey]++;
@@ -585,9 +588,10 @@ export class AbsensiMagangService {
       : [];
     const recMap = new Map(records.map((r) => [`${r.siswaId}|${r.tanggal}`, r]));
     const libur = await this.penentuLibur(penempatanList, records);
+    const bolehAlpa = await aturanAlpaPkl(this.prisma, penempatanList);
 
     const siswa = penempatanList.map((p) =>
-      this.buildRangeSiswaRow(p.siswaId, p.siswa.user?.nama ?? p.siswa.nama, p.siswa.nis, tanggalList, recMap, libur(p)),
+      this.buildRangeSiswaRow(p.siswaId, p.siswa.user?.nama ?? p.siswa.nama, p.siswa.nis, tanggalList, recMap, libur(p), bolehAlpa(p)),
     );
 
     return { tempatMagang: { namaTempat: tempat.namaTempat }, tanggalMulai: start, tanggalSelesai: end, tanggalList, siswa };
@@ -640,12 +644,13 @@ export class AbsensiMagangService {
     });
     const recMap = new Map(records.map((r) => [`${r.siswaId}|${r.tanggal}`, r]));
     const libur = await this.penentuLibur(penempatanList, records);
+    const bolehAlpa = await aturanAlpaPkl(this.prisma, penempatanList);
 
     const siswa = penempatanList
       .map((p) => {
         const mulai = p.tanggalMulai.toISOString().slice(0, 10);
         const hari = tanggalList.filter((t) => t >= mulai);
-        const row = this.buildRangeSiswaRow(p.siswaId, p.siswa.user?.nama ?? p.siswa.nama, p.siswa.nis, hari, recMap, libur(p));
+        const row = this.buildRangeSiswaRow(p.siswaId, p.siswa.user?.nama ?? p.siswa.nama, p.siswa.nis, hari, recMap, libur(p), bolehAlpa(p));
         return {
           siswaId: row.siswaId,
           nama: row.nama,
@@ -739,7 +744,8 @@ export class AbsensiMagangService {
       : [];
     const recMap = new Map(records.map((r) => [`${r.siswaId}|${r.tanggal}`, r]));
     const libur = penempatan ? (await this.penentuLibur([penempatan], records))(penempatan) : undefined;
-    const row = this.buildRangeSiswaRow(siswa.id, siswa.user?.nama ?? siswa.nama, siswa.nis, tanggalList, recMap, libur);
+    const bolehAlpa = penempatan ? (await aturanAlpaPkl(this.prisma, [penempatan]))(penempatan) : () => false;
+    const row = this.buildRangeSiswaRow(siswa.id, siswa.user?.nama ?? siswa.nama, siswa.nis, tanggalList, recMap, libur, bolehAlpa);
 
     return {
       tempatMagang: penempatan ? { namaTempat: penempatan.tempatMagang.namaTempat } : null,

@@ -1,9 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
-import { addDaysUTC, semuaHariDalamRentang, todayJakarta } from '../common/utils/jakarta-date.util';
+import { semuaHariDalamRentang, todayJakarta } from '../common/utils/jakarta-date.util';
 import { tglDMY } from '../common/utils/tanggal-dmy.util';
 import { bacaShiftList, jadwalHari } from './jadwal-pkl.util';
+import { aturanAlpaPkl } from './mulai-absen-pkl.util';
 
 type Actor = { id: string; role: string };
 const POLA = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,7 +78,7 @@ export class RekapKehadiranPklService {
   }
 
   private async hitung<P extends {
-    id: string; tanggalMulai: Date; jadwalMode: string; hadirMulai: number | null; hadirSelesai: number | null; pulangMulai: number | null; pulangSelesai: number | null; catatanJadwal: string | null; polaShift: unknown;
+    id: string; tempatMagangId: string; tanggalMulai: Date; jadwalMode: string; hadirMulai: number | null; hadirSelesai: number | null; pulangMulai: number | null; pulangSelesai: number | null; catatanJadwal: string | null; polaShift: unknown;
     siswa: { id: string; nis: string; nama: string | null; user: { nama: string; fotoProfil: string | null } | null };
   }>(penempatan: P[], shiftPkl: unknown, dari: string, sampai: string) {
     const hariIni = todayJakarta();
@@ -91,19 +92,18 @@ export class RekapKehadiranPklService {
       : [];
     const peta = new Map(records.map((r) => [`${r.penempatanId}|${r.tanggal}`, r]));
     const shiftList = bacaShiftList(shiftPkl);
-    const kemarin = addDaysUTC(hariIni, -1);
+    const bolehAlpa = await aturanAlpaPkl(this.prisma, penempatan);
 
     const hasil = penempatan.map((p) => {
-      const mulai = p.tanggalMulai.toISOString().slice(0, 10);
+      const alpa = bolehAlpa(p);
       const jumlah: Record<Status, number> = { HADIR: 0, IZIN: 0, SAKIT: 0, LIBUR: 0, ALPA: 0 };
       const tidakHadir: { tanggal: string; status: Status }[] = [];
       for (const t of kandidat) {
-        if (t < mulai) continue;
         const rec = peta.get(`${p.id}|${t}`);
         let st: Status;
         if (rec?.status && (STATUS as readonly string[]).includes(rec.status)) st = rec.status as Status;
         else if (jadwalHari(p, shiftList, t, rec?.shift).libur) st = 'LIBUR';
-        else if (t > kemarin) continue;
+        else if (!alpa(t)) continue;
         else st = 'ALPA';
         jumlah[st]++;
         if (st !== 'HADIR') tidakHadir.push({ tanggal: t, status: st });
