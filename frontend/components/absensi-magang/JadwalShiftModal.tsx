@@ -145,7 +145,7 @@ function PilihanMode({ aktif, ikon: Ikon, judul, keterangan, onClick }: { aktif:
   );
 }
 
-const INPUT_JAM = "w-full rounded-xl border-0 bg-slate-50 px-1.5 py-2.5 text-sm font-bold tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100";
+const INPUT_JAM = "w-full min-w-0 rounded-xl border-0 bg-slate-50 px-1 py-2 text-[13px] font-bold lg:px-1.5 lg:py-2.5 lg:text-sm tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-slate-900/60 dark:text-slate-100";
 const KARTU = "space-y-3 rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.15)] dark:bg-slate-800 lg:p-4";
 
 function EmpatJam({ jam, setJam }: { jam: [string, string, string, string]; setJam: (j: [string, string, string, string]) => void }) {
@@ -153,18 +153,18 @@ function EmpatJam({ jam, setJam }: { jam: [string, string, string, string]; setJ
   return (
     <>
       <div>
-        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen datang <span className="text-slate-400">(WIB)</span></p>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <p className="mb-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 lg:text-xs">Absen datang <span className="text-slate-400">(WIB)</span></p>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 lg:gap-2">
           <TimeInput24 value={jam[0]} onChange={(v) => ubah(0, v)} className={INPUT_JAM} />
-          <span className="text-xs font-bold text-slate-400">s/d</span>
+          <span className="text-[10.5px] font-bold text-slate-400 lg:text-xs">s/d</span>
           <TimeInput24 value={jam[1]} onChange={(v) => ubah(1, v)} className={INPUT_JAM} />
         </div>
       </div>
       <div>
-        <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Absen pulang <span className="text-slate-400">(WIB)</span></p>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <p className="mb-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 lg:text-xs">Absen pulang <span className="text-slate-400">(WIB)</span></p>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 lg:gap-2">
           <TimeInput24 value={jam[2]} onChange={(v) => ubah(2, v)} className={INPUT_JAM} />
-          <span className="text-xs font-bold text-slate-400">s/d</span>
+          <span className="text-[10.5px] font-bold text-slate-400 lg:text-xs">s/d</span>
           <TimeInput24 value={jam[3]} onChange={(v) => ubah(3, v)} className={INPUT_JAM} />
         </div>
       </div>
@@ -229,7 +229,7 @@ function DaftarShiftInstansi({ tempat, shifts, onTersimpan }: { tempat: { id: st
     <div className={KARTU}>
       <div className="flex items-center gap-2">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7C3AED]/10 text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]"><CalendarClock size={15} /></span>
-        <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">Daftar Shift {tempat.namaTempat}</p>
+        <p className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-slate-900 dark:text-white lg:text-sm">Daftar Shift {tempat.namaTempat}</p>
       </div>
       <p className="text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">Berlaku untuk semua siswa di instansi ini.</p>
 
@@ -277,11 +277,11 @@ function DaftarShiftInstansi({ tempat, shifts, onTersimpan }: { tempat: { id: st
       </div>
 
       {(berubah || galat) && (
-        <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">{galat}</p>
+        <div className="space-y-2 lg:flex lg:items-center lg:gap-2 lg:space-y-0">
+          {galat && <p className="min-w-0 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5] lg:flex-1">{galat}</p>}
           {berubah && (
             <button type="button" data-keep-style onClick={kirim} disabled={simpan}
-              className="flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60" style={{ background: GRADIEN }}>
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60 lg:ml-auto lg:w-auto" style={{ background: GRADIEN }}>
               {simpan && <Loader2 size={13} className="animate-spin" />}Simpan daftar shift
             </button>
           )}
@@ -484,14 +484,14 @@ function Editor({ baris, rekan, onBatal, onTersimpan, onShiftTempat }: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4 lg:space-y-4 lg:p-5">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.15)] dark:bg-slate-800 lg:gap-3 lg:bg-transparent lg:p-0 lg:shadow-none lg:dark:bg-transparent">
           <button type="button" data-keep-style onClick={onBatal} aria-label="Kembali ke daftar"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 lg:hidden dark:bg-slate-700 dark:text-slate-300">
-            <ChevronLeft size={17} />
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#6D28D9] lg:hidden dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">
+            <ChevronLeft size={16} />
           </button>
-          <Avatar src={baris.siswa.user?.fotoProfil} nama={nama} sizePx={40} fallbackBg={warnaInisial(nama)} textClassName="text-xs font-bold" />
+          <Avatar src={baris.siswa.user?.fotoProfil} nama={nama} sizePx={36} fallbackBg={warnaInisial(nama)} textClassName="text-[11px] font-bold" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{nama}</p>
+            <p className="truncate text-[13px] font-extrabold text-slate-900 dark:text-white lg:text-sm">{nama}</p>
             <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{baris.tempatMagang.namaTempat}</p>
           </div>
         </div>
@@ -615,8 +615,8 @@ export function JadwalShiftModal({ tempatId, onClose }: { tempatId?: string; onC
       <div data-plain className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center lg:p-6">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" />
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 26, stiffness: 320 }}
-          className="relative z-10 flex h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[24px] bg-slate-100 shadow-2xl dark:bg-slate-900 lg:h-[86dvh] lg:rounded-[28px]">
-          <div className="relative flex shrink-0 items-center gap-2.5 overflow-hidden px-4 py-3 text-white lg:gap-3 lg:px-6 lg:py-4" style={{ background: GRADIEN }}>
+          className="relative z-10 flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-slate-100 shadow-2xl dark:bg-slate-900 lg:h-[86dvh] lg:rounded-[28px]">
+          <div className="relative flex shrink-0 items-center gap-2.5 overflow-hidden px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white lg:gap-3 lg:px-6 lg:py-4" style={{ background: GRADIEN }}>
             <span className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
             <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl lg:h-10 lg:w-10 lg:rounded-2xl" style={{ background: "rgba(255,255,255,0.16)" }}>
               <CalendarClock size={17} />
@@ -631,16 +631,16 @@ export function JadwalShiftModal({ tempatId, onClose }: { tempatId?: string; onC
           <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_27rem]">
             <div className={`min-h-0 flex-col ${baris ? "hidden lg:flex" : "flex"}`}>
               <div className="shrink-0 space-y-2 p-3 lg:space-y-2.5 lg:p-4">
-                <label className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-[#7C3AED] dark:bg-slate-800">
-                  <Search size={15} className="shrink-0 text-slate-400" />
+                <label className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm lg:py-2.5 focus-within:ring-2 focus-within:ring-[#7C3AED] dark:bg-slate-800">
+                  <Search size={14} className="shrink-0 text-slate-400" />
                   <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari siswa atau instansi..." aria-label="Cari siswa atau instansi"
-                    className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100" />
+                    className="min-w-0 flex-1 bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 lg:text-sm focus:outline-none dark:text-slate-100" />
                 </label>
                 {tempatId && (
                   <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm dark:bg-slate-800">
                     {([[true, "Tempat terpilih"], [false, "Semua tempat"]] as const).map(([v, l]) => (
                       <button key={l} type="button" data-keep-style onClick={() => setHanyaTempat(v)}
-                        className={`flex-1 rounded-lg py-1.5 text-xs font-bold ${hanyaTempat === v ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
+                        className={`flex-1 rounded-lg py-1.5 text-[11px] font-bold lg:text-xs ${hanyaTempat === v ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
                         style={hanyaTempat === v ? { background: GRADIEN } : undefined}>{l}</button>
                     ))}
                   </div>
