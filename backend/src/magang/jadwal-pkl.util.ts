@@ -140,7 +140,6 @@ export function jadwalPenempatan(p: SumberJadwal): JadwalPkl {
 }
 
 function jadwalEntri(entri: string | undefined, shiftList: ShiftPkl[], catatan: string | null): JadwalPkl {
-  if (entri === 'LIBUR') return { ...dasar('NORMAL', 'POLA', catatan), libur: true };
   if (entri === 'BEBAS') return dasar('BEBAS', 'POLA', catatan);
   const s = shiftList.find((x) => x.id === entri);
   if (s) return jadwalDariShift(s, 'POLA', catatan);
@@ -152,7 +151,6 @@ function jadwalEntri(entri: string | undefined, shiftList: ShiftPkl[], catatan: 
 export function jadwalHari(p: SumberJadwal, shiftList: ShiftPkl[], tanggal: string, snapshot?: unknown): JadwalPkl {
   if (snapshot && typeof snapshot === 'object') {
     const snap = snapshot as Record<string, unknown>;
-    if (snap.libur === true) return { ...dasar('NORMAL', 'POLA', p.catatanJadwal ?? null), libur: true };
     if (shiftValid(snap)) return jadwalDariShift(snap, (snapshot as { sumber?: string }).sumber === 'POLA' ? 'POLA' : 'PILIHAN', p.catatanJadwal ?? null);
   }
   if (p.jadwalMode === 'POLA') {
@@ -214,7 +212,6 @@ export function ringkasJadwal(j: JadwalPkl) {
 }
 
 export function labelEntriPola(entri: string | undefined, shiftList: ShiftPkl[]) {
-  if (entri === 'LIBUR') return 'Libur';
   if (entri === 'BEBAS') return 'Jam bebas';
   return shiftList.find((s) => s.id === entri)?.nama ?? bacaEntriJam(entri)?.nama ?? 'Normal';
 }

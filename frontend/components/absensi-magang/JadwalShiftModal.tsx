@@ -340,13 +340,10 @@ function PolaEditor({ shifts, minggu, setMinggu, mingguIni, setMingguIni }: {
     { value: "NORMAL", label: "Normal 07–17" },
     { value: "JAM", label: "Atur jam…" },
     { value: "BEBAS", label: "Jam bebas" },
-    { value: "LIBUR", label: "Libur" },
   ];
   const dua = minggu.length === 2;
   const ubah = (w: number, h: number, v: string) => setMinggu(minggu.map((m, i) => (i === w ? m.map((x, k) => (k === h ? v : x)) : m)));
-  const warna = (v: string) => v === "LIBUR"
-    ? "bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-400"
-    : v === "NORMAL" ? "bg-slate-50 text-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
+  const warna = (v: string) => v === "NORMAL" ? "bg-slate-50 text-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
       : "bg-[#7C3AED]/10 text-[#5B21B6] dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]";
 
   return (
@@ -421,8 +418,8 @@ function Editor({ baris, rekan, onBatal, onTersimpan, onShiftTempat }: {
   ]);
   const [minggu, setMinggu] = useState<string[][]>(() => {
     const p = baris.polaShift;
-    const awal = p?.minggu?.length ? p.minggu : [["NORMAL", "NORMAL", "NORMAL", "NORMAL", "NORMAL", "LIBUR", "LIBUR"]];
-    return awal.map((m) => m.map((e) => (["NORMAL", "LIBUR", "BEBAS"].includes(e) || idShift.has(e) || bacaJam(e) ? e : "NORMAL")));
+    const awal = p?.minggu?.length ? p.minggu : [["NORMAL", "NORMAL", "NORMAL", "NORMAL", "NORMAL", "NORMAL", "NORMAL"]];
+    return awal.map((m) => m.map((e) => (["NORMAL", "BEBAS"].includes(e) || idShift.has(e) || bacaJam(e) ? e : "NORMAL")));
   });
   const [mingguIni, setMingguIni] = useState(() => (baris.polaShift?.minggu?.length ? indeksMinggu(baris.polaShift, hariIniJakarta()) : 0));
   const [bolehPilih, setBolehPilih] = useState(baris.bolehPilihShift);
