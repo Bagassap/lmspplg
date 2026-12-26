@@ -14,6 +14,7 @@ import { AbsensiMagangTable } from "@/components/absensi-magang/AbsensiMagangTab
 import { RingkasanInstansi, SEMUA_INSTANSI as SEMUA, gabungSemuaInstansi } from "@/components/absensi-magang/RingkasanInstansi";
 import { AbsensiDesktopShell } from "@/components/absensi-harian/AbsensiDesktopShell";
 import { UnduhLaporanButton } from "@/components/absensi-harian/UnduhLaporanButton";
+import { TombolRekapKehadiran } from "@/components/absensi-harian/RekapKehadiran";
 import { JadwalShiftModal } from "@/components/absensi-magang/JadwalShiftModal";
 import { DokumentasiProjectModal } from "@/components/absensi-magang/DokumentasiProject";
 import { ExportButtons } from "@/components/absensi-magang/ExportButtons";
@@ -278,6 +279,7 @@ export default function GuruMagangAbsensiPage() {
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#7C3AED]/10 px-4 text-xs font-bold text-[#5B21B6] hover:bg-[#7C3AED]/20 dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE]">
                 <NotebookPen size={14} /> Dokumentasi
               </button>
+              <TombolRekapKehadiran pkl />
               {!semua && <UnduhLaporanButton sumber="pkl" tanggal={tanggal} kelasId={selectedId} kelasNama={selectedTempat?.namaTempat ?? "Tempat"} siswaList={siswaList} />}
               <button type="button" onClick={loadRekap} disabled={loading}
                 className="flex h-10 items-center gap-1.5 rounded-xl bg-[#F26A3D] px-4 text-xs font-bold text-white disabled:opacity-60">
@@ -339,7 +341,7 @@ export default function GuruMagangAbsensiPage() {
         kosong={siswaList.length === 0 ? "Belum ada siswa PKL di tempat ini" : "Tidak ada siswa yang cocok"}
         aksi={[{ ikon: CalendarClock, label: "Jadwal Shift", onClick: () => setJadwalOpen(true) }, { ikon: NotebookPen, label: "Dokumentasi", onClick: () => setDokOpen(true) }, ...(semua ? [] : [{ ikon: Download, label: "Unduh", onClick: () => setLaporanOpen(true) }])]}
         belumAbsen={<BelumAbsenPanel siswaList={siswaList} compact />}
-        tambahan={semua ? <RingkasanInstansi rekapAll={rekapAll} onPilih={setSelectedId} /> : <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}
+        tambahan={<><TombolRekapKehadiran kartu pkl />{semua ? <RingkasanInstansi rekapAll={rekapAll} onPilih={setSelectedId} /> : <LaporanSeringTidakHadir kelasId={selectedId} kelasNama={selectedTempat?.namaTempat} sumber="pkl" cta />}</>}
       />
 
       {typeof document !== "undefined" && createPortal(
