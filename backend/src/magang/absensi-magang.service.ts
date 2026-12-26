@@ -9,7 +9,7 @@ import { muatJadwalSiswa } from './jadwal-pkl.loader';
 
 type BimbinganPenempatan = { id: string; siswaId: string; tempatMagangId: string };
 
-export type RangeSiswaSummary = { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; totalHariEfektif: number; persentaseKehadiran: number };
+export type RangeSiswaSummary = { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; LIBUR?: number; totalHariEfektif: number; persentaseKehadiran: number };
 export type RangeSiswaRow = {
   siswaId: string;
   nama: string | null;
@@ -483,22 +483,24 @@ export class AbsensiMagangService {
     const byTanggal: RangeSiswaRow['byTanggal'] = {};
     const tally = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPA: 0 };
     let hariEfektif = 0;
+    let jumlahLibur = 0;
     for (const tgl of tanggalList) {
       const rec = recMap.get(`${siswaId}|${tgl}`);
-      const status = rec?.status ?? null;
+      const liburHari = rec?.status === 'LIBUR' || (!rec?.status && libur(tgl));
+      const status = liburHari ? 'LIBUR' : rec?.status ?? null;
       byTanggal[tgl] = {
         status, waktuAbsen: rec?.waktuAbsen ?? null, waktuPulang: rec?.waktuPulang ?? null,
         foto: rec?.foto ?? null, ttd: rec?.ttd ?? null, lokasi: rec?.lokasi ?? null,
         fotoPulang: rec?.fotoPulang ?? null, ttdPulang: rec?.ttdPulang ?? null, lokasiPulang: rec?.lokasiPulang ?? null,
       };
-      if (status === 'LIBUR' || (!status && libur(tgl))) continue;
+      if (liburHari) { jumlahLibur++; continue; }
       hariEfektif++;
       const tallyKey = (status ?? 'ALPA') as keyof typeof tally;
       if (tallyKey in tally) tally[tallyKey]++;
     }
     const totalHariEfektif = hariEfektif;
     const persentaseKehadiran = totalHariEfektif > 0 ? Math.round((tally.HADIR / totalHariEfektif) * 1000) / 10 : 0;
-    return { siswaId, nama, nis, byTanggal, summary: { ...tally, totalHariEfektif, persentaseKehadiran } };
+    return { siswaId, nama, nis, byTanggal, summary: { ...tally, LIBUR: jumlahLibur, totalHariEfektif, persentaseKehadiran } };
   }
 
   async getRekapTempatRangeForExport(

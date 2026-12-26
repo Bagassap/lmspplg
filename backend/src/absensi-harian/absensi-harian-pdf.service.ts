@@ -37,7 +37,7 @@ type RangeSiswaRow = {
     foto: string | null; ttd: string | null; lokasi: string | null;
     fotoPulang: string | null; ttdPulang: string | null; lokasiPulang: string | null;
   }>;
-  summary: { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; totalHariEfektif: number; persentaseKehadiran: number };
+  summary: { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; LIBUR?: number; totalHariEfektif: number; persentaseKehadiran: number };
 };
 type RekapRangeData = {
   kelas: { nama: string } | null;
@@ -234,6 +234,7 @@ export class AbsensiHarianPdfService {
       { label: 'Hadir', count: summary.HADIR, clr: STATUS_COLOR.HADIR, bg: STATUS_BG.HADIR },
       { label: 'Izin', count: summary.IZIN, clr: STATUS_COLOR.IZIN, bg: STATUS_BG.IZIN },
       { label: 'Sakit', count: summary.SAKIT, clr: STATUS_COLOR.SAKIT, bg: STATUS_BG.SAKIT },
+      ...(summary.LIBUR !== undefined ? [{ label: 'Libur', count: summary.LIBUR, clr: STATUS_COLOR.LIBUR, bg: STATUS_BG.LIBUR }] : []),
       { label: 'Alpa', count: summary.ALPA, clr: STATUS_COLOR.ALPA, bg: STATUS_BG.ALPA },
     ];
     const pctW = 130;

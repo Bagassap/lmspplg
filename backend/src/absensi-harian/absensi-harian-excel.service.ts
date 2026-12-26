@@ -33,7 +33,7 @@ type RangeSiswaRow = {
   nama: string | null;
   nis: string | null;
   byTanggal: Record<string, { status: string | null; waktuAbsen: string | null; waktuPulang: string | null }>;
-  summary: { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; totalHariEfektif: number; persentaseKehadiran: number };
+  summary: { HADIR: number; IZIN: number; SAKIT: number; ALPA: number; LIBUR?: number; totalHariEfektif: number; persentaseKehadiran: number };
 };
 type RekapRangeData = {
   kelas: { nama: string } | null;
@@ -215,6 +215,7 @@ export class AbsensiHarianExcelService {
     const ws = wb.addWorksheet('Rekap Absensi', { views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }] });
 
     const dateCols = rekap.tanggalList.map((tgl) => ({ header: formatTanggalHeader(tgl), key: `d_${tgl}`, width: 6 }));
+    const adaLibur = rekap.siswa.some((s) => s.summary.LIBUR !== undefined);
     ws.columns = [
       { header: 'Nama', key: 'nama', width: 26 },
       { header: 'NIS', key: 'nis', width: 14 },
@@ -222,6 +223,7 @@ export class AbsensiHarianExcelService {
       { header: 'Hadir', key: 'totalHadir', width: 8 },
       { header: 'Izin', key: 'totalIzin', width: 8 },
       { header: 'Sakit', key: 'totalSakit', width: 8 },
+      ...(adaLibur ? [{ header: 'Libur', key: 'totalLibur', width: 8 }] : []),
       { header: 'Alpa', key: 'totalAlpa', width: 8 },
       { header: 'Kehadiran', key: 'persentase', width: 12 },
     ];
@@ -240,6 +242,7 @@ export class AbsensiHarianExcelService {
         totalIzin: s.summary.IZIN,
         totalSakit: s.summary.SAKIT,
         totalAlpa: s.summary.ALPA,
+        ...(adaLibur ? { totalLibur: s.summary.LIBUR ?? 0 } : {}),
         persentase: `${s.summary.persentaseKehadiran}%`,
       };
       for (const tgl of rekap.tanggalList) {
@@ -306,6 +309,7 @@ export class AbsensiHarianExcelService {
       ws.addRow({ tanggal: 'Total Hadir', status: String(s.summary.HADIR) });
       ws.addRow({ tanggal: 'Total Izin', status: String(s.summary.IZIN) });
       ws.addRow({ tanggal: 'Total Sakit', status: String(s.summary.SAKIT) });
+      if (s.summary.LIBUR !== undefined) ws.addRow({ tanggal: 'Total Libur', status: String(s.summary.LIBUR) });
       ws.addRow({ tanggal: 'Total Alpa', status: String(s.summary.ALPA) });
       const pctRow = ws.addRow({ tanggal: 'Persentase Kehadiran', status: `${s.summary.persentaseKehadiran}%` });
       pctRow.font = { name: FONT_NAME, bold: true, color: { argb: 'FF3B7CE8' } };
