@@ -73,6 +73,12 @@ function hariWajib(list: string[], r: RekapDok) {
   return list.length - (r.libur?.length ?? 0);
 }
 
+function ChipLibur({ r }: { r: RekapDok }) {
+  const n = r.libur?.length ?? 0;
+  if (!n) return null;
+  return <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">Libur {n} hari</span>;
+}
+
 function TitikMinggu({ list, terisi, libur = [] }: { list: string[]; terisi: string[]; libur?: string[] }) {
   const ada = new Set(terisi);
   const off = new Set(libur);
@@ -137,6 +143,7 @@ function TabelDokumentasi({ rows, list, loading, onLihat, tampilPembimbing }: {
                     <div className="flex items-center gap-2">
                       <TitikMinggu list={list} terisi={r.terisi} libur={r.libur} />
                       <span className="text-xs font-extrabold tabular-nums text-slate-700 dark:text-slate-200">{r.terisi.length}/{hariWajib(list, r)}</span>
+                      <ChipLibur r={r} />
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
@@ -176,7 +183,10 @@ function DaftarDokumentasiApp({ rows, list, onLihat }: { rows: RekapDok[]; list:
               </div>
               <span className="shrink-0 rounded-md bg-[#7C3AED]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[#6D28D9] dark:bg-[#7C3AED]/25 dark:text-[#C4B5FD]">{r.terisi.length}/{hariWajib(list, r)}</span>
             </div>
-            <TitikMinggu list={list} terisi={r.terisi} libur={r.libur} />
+            <div className="flex items-center justify-between gap-2">
+              <TitikMinggu list={list} terisi={r.terisi} libur={r.libur} />
+              <ChipLibur r={r} />
+            </div>
           </button>
         );
       })}

@@ -303,7 +303,7 @@ export class AbsensiHarianPdfService {
       cx += colWidths[1];
       doc.fontSize(8).fillColor('#334155').text(rec?.waktuAbsen || '-', cx, rowMidY, { width: colWidths[2], align: 'center' });
       cx += colWidths[2];
-      doc.fontSize(8).fillColor('#334155').text(rec?.waktuPulang || '-', cx, rowMidY, { width: colWidths[3], align: 'center' });
+      doc.fontSize(8).fillColor('#334155').text(status === 'LIBUR' ? 'Libur' : rec?.waktuPulang || '-', cx, rowMidY, { width: colWidths[3], align: 'center' });
       cx += colWidths[3];
 
       const fotoX = cx + (colWidths[4] - thumb) / 2;
@@ -412,7 +412,7 @@ export class AbsensiHarianPdfService {
     doc.fillColor('#94a3b8').fontSize(8).text('WAKTU HADIR', margin, y, { width: colW - 10 });
     doc.fillColor('#94a3b8').fontSize(8).text('WAKTU PULANG', margin + colW, y, { width: colW - 10 });
     doc.fillColor('#334155').fontSize(10).text(s.waktuAbsen || '-', margin, y + 11, { width: colW - 10 });
-    doc.fillColor('#334155').fontSize(10).text(s.waktuPulang || '-', margin + colW, y + 11, { width: colW - 10 });
+    doc.fillColor('#334155').fontSize(10).text(s.status === 'LIBUR' ? 'Libur' : s.waktuPulang || '-', margin + colW, y + 11, { width: colW - 10 });
     y += rowH;
 
     const lokasiUrl = googleMapsUrl(s.lokasi);

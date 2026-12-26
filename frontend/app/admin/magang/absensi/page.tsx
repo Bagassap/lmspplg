@@ -43,7 +43,8 @@ function MobileSiswaCard({
   const [saving, setSaving] = useState(false);
   const canEdit = !!tempatMagangId && !!tanggal && !isPulangView;
   const ac = avatarColor(s.nama);
-  const waktu = isPulangView ? s.waktuPulang : s.waktuAbsen;
+  const liburPulang = isPulangView && s.status === "LIBUR";
+  const waktu = liburPulang ? "Libur" : isPulangView ? s.waktuPulang : s.waktuAbsen;
   const lokasiRaw = isPulangView ? s.lokasiPulang : s.lokasi;
   const fotoRaw = isPulangView ? s.fotoPulang : s.foto;
   const ttdRaw = isPulangView ? s.ttdPulang : s.ttd;
@@ -123,7 +124,9 @@ function MobileSiswaCard({
         )}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        {isPulangView ? (
+        {liburPulang ? (
+          <StatusBadge status="LIBUR" />
+        ) : isPulangView ? (
           <span className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold"
             style={{ backgroundColor: PULANG_CFG.bg, color: PULANG_CFG.clr }}>
             <PULANG_CFG.icon size={9} /> Pulang
@@ -218,7 +221,7 @@ export default function AdminMagangAbsensiPage() {
   const statusSiswa = !activeFilter
     ? siswaList
     : activeFilter === "PULANG"
-      ? siswaList.filter((s) => !!s.waktuPulang)
+      ? siswaList.filter((s) => !!s.waktuPulang || s.status === "LIBUR").sort((a, b) => Number(a.status === "LIBUR") - Number(b.status === "LIBUR"))
       : siswaList.filter((s) => s.status === activeFilter);
   const kataCari = cari.toLowerCase();
   const filteredSiswa = kataCari

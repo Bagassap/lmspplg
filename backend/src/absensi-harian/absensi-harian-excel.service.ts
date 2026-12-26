@@ -159,7 +159,7 @@ export class AbsensiHarianExcelService {
         nis: s.nis || '-',
         status: s.status ? (STATUS_LABEL[s.status] ?? s.status) : '-',
         waktuAbsen: s.waktuAbsen || '-',
-        waktuPulang: s.waktuPulang || '-',
+        waktuPulang: s.status === 'LIBUR' ? 'Libur' : s.waktuPulang || '-',
         lokasi: s.lokasi || '-',
         lokasiPulang: s.lokasiPulang || '-',
         catatan: [s.catatan, s.catatanPulang].filter(Boolean).join(' | ') || '-',
@@ -295,7 +295,7 @@ export class AbsensiHarianExcelService {
         tanggal: formatTanggalFull(tgl),
         status: status ? (STATUS_LABEL[status] ?? status) : '-',
         waktuAbsen: rec?.waktuAbsen || '-',
-        waktuPulang: rec?.waktuPulang || '-',
+        waktuPulang: rec?.status === 'LIBUR' ? 'Libur' : rec?.waktuPulang || '-',
       });
       row.alignment = { vertical: 'middle' };
       row.getCell('status').font = status ? { name: FONT_NAME, bold: true, color: { argb: STATUS_FONT[status] ?? 'FF334155' } } : NA_FONT;
